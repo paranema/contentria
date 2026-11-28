@@ -20,12 +20,11 @@ import java.time.Clock
 import java.util.UUID
 
 /**
- * docs/contexts/member/01-rules.md, 흐름 4의 탈퇴.
+ * 회원 탈퇴 유스케이스 구현체입니다 (`docs/contexts/member/01-rules.md`, 흐름 4의 탈퇴).
  *
- * ACTIVE only; a SUSPENDED account is refused and handled by contact. The account and its profile
- * change in one transaction, the second exception to "one aggregate per transaction" after
- * sign-up: a closed account with an unmarked profile would show a departed member as present,
- * and no other flow changes both at once.
+ * `ACTIVE` 상태의 계정만 탈퇴할 수 있으며, `SUSPENDED` 계정은 별도 문의를 통해 처리합니다.
+ * 종료된 계정의 프로필에 탈퇴 표시가 누락되면 탈퇴 회원이 활동 중인 회원으로 표시되므로,
+ * 회원가입에 이어 단일 트랜잭션에서 계정과 프로필 두 애그리거트를 함께 변경합니다.
  */
 @Service
 class WithdrawalService(
@@ -66,7 +65,7 @@ class WithdrawalService(
             account.close()
             profiles.findById(accountId)?.markWithdrawn(clock.instant())
 
-            // Nothing that could reach the account again survives it.
+            // 탈퇴 이후 계정에 다시 접근할 수 있는 모든 인증 시도와 토큰·세션을 정리합니다.
             attempts.deleteByAccountId(accountId)
             emailChanges.deleteByAccountId(accountId)
             loginAttempts.deleteByEmail(previousEmail)

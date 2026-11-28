@@ -14,9 +14,9 @@ import java.time.LocalDate
 import java.util.UUID
 
 /**
- * docs/contexts/analytics/01-rules.md, 흐름 3, 4. Today from the visits, past days from the daily
- * statistics. A past day the job has not counted yet reads 0 until it has. Its own read-only
- * transaction, as it will be behind a network call.
+ * 블로그 트래픽 및 조회수 조회를 수행합니다 (docs/contexts/analytics/01-rules.md, 흐름 3, 4).
+ * 오늘 데이터는 방문 기록에서, 과거 데이터는 일별 통계에서 조회하며 아직 집계되지 않은 과거 일자는 0으로 반환됩니다.
+ * 향후 네트워크 호출 분리를 고려하여 자체 읽기 전용 트랜잭션으로 동작합니다.
  */
 @Service
 class TrafficQueryService(
@@ -66,7 +66,7 @@ class TrafficQueryService(
     private fun startOf(day: LocalDate) = day.atStartOfDay(DailyStatisticsService.SEOUL).toInstant()
 
     private companion object {
-        /** The longest dashboard range, with room to spare. */
+        /** 대시보드 조회가 허용하는 최대 일수입니다. */
         const val MAX_DAYS = 366
     }
 }

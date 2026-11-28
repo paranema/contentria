@@ -1,6 +1,6 @@
 plugins {
-    id("org.jetbrains.kotlin.plugin.jpa")        // noarg - @Entity에 no-arg 생성자 합성
-    id("org.jetbrains.kotlin.plugin.allopen")    // final 해제 - 지연 로딩 프록시용
+    id("org.jetbrains.kotlin.plugin.jpa")        // JPA 엔티티용 기본 생성자를 합성합니다.
+    id("org.jetbrains.kotlin.plugin.allopen")    // 지연 로딩 프록시 생성을 위해 클래스를 open으로 변경합니다.
 }
 
 allOpen {

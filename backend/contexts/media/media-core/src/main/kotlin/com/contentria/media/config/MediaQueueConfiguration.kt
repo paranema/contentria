@@ -19,9 +19,8 @@ import org.springframework.transaction.support.TransactionTemplate
 import java.time.Clock
 
 /**
- * Video transcoding: the queue, ffmpeg and the poller (docs/contexts/media/02-implementation.md, 영상).
- * Loaded by apps/worker only, with [MediaCoreConfiguration]; nothing here is scanned, so no other
- * process needs the worker's settings or ffmpeg.
+ * 메시지 큐, `ffmpeg` 트랜스코더, 폴러를 등록하는 영상 변환 전용 설정입니다 (`docs/contexts/media/02-implementation.md`, 영상).
+ * 컴포넌트 스캔을 사용하지 않고 `apps/worker`에서만 [MediaCoreConfiguration]과 함께 로드하므로, 다른 프로세스에는 워커 설정이나 `ffmpeg`가 필요하지 않습니다.
  */
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling

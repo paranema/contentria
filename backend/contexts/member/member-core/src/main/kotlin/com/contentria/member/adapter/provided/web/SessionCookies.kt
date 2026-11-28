@@ -12,7 +12,7 @@ import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 
-/** docs/conventions/security.md, 쿠키: HttpOnly, Secure from configuration, SameSite=Lax. */
+/** 세션 쿠키를 생성하고 만료 처리합니다 (`docs/conventions/security.md`, 쿠키: `HttpOnly`, 설정 기반 `Secure`, `SameSite=Lax`). */
 @Component
 class SessionCookies(
     private val properties: MemberProperties,
@@ -24,13 +24,13 @@ class SessionCookies(
             .header(HttpHeaders.SET_COOKIE, *cookiesFor(session))
             .body(SessionResponse(session.accountId, session.accessTokenExpiresAt))
 
-    /** Expires both cookies: the browser forgets a session the server has ended. */
+    /** 서버에서 종료된 세션을 브라우저에서도 제거하도록 두 쿠키를 즉시 만료시킵니다. */
     fun cleared(status: ResponseEntity.BodyBuilder): ResponseEntity<Void> =
         status
             .header(HttpHeaders.SET_COOKIE, expired(SessionCookieNames.ACCESS_TOKEN), expired(SessionCookieNames.REFRESH_TOKEN))
             .build()
 
-    /** For responses that are redirects rather than bodies, such as the social login callback. */
+    /** 소셜 로그인 콜백처럼 응답 본문 없이 리다이렉트하는 응답에 세션 쿠키를 기록합니다. */
     fun write(response: HttpServletResponse, session: IssuedSession) {
         cookiesFor(session).forEach { response.addHeader(HttpHeaders.SET_COOKIE, it) }
     }

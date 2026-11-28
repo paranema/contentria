@@ -9,8 +9,9 @@ import org.springframework.mail.javamail.JavaMailSender
 import org.springframework.stereotype.Component
 
 /**
- * The token goes in the fragment (`#token=`). A browser never sends the fragment to a server, so
- * the token stays out of access logs and Referer headers; the frontend reads it and posts it.
+ * 토큰을 URL 프래그먼트(`#token=`)에 담아 비밀번호 링크 메일을 발송합니다.
+ * 브라우저는 프래그먼트를 서버로 전송하지 않으므로 토큰이 액세스 로그나 `Referer` 헤더에 남지 않으며,
+ * 프론트엔드가 프래그먼트에서 토큰을 읽어 API로 전달합니다.
  */
 @Component
 @ConditionalOnProperty(name = ["contentria.member.mail.mode"], havingValue = "smtp", matchIfMissing = true)

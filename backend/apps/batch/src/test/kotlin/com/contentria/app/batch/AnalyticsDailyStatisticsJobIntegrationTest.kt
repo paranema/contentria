@@ -14,7 +14,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
 
-/** The daily statistics job through a real PostgreSQL (analytics 01-rules 흐름 2). */
+/** 실제 PostgreSQL을 대상으로 일별 통계 집계 배치 잡을 검증합니다(analytics 01-rules 흐름 2). */
 class AnalyticsDailyStatisticsJobIntegrationTest : BatchIntegrationTest() {
 
     @Autowired
@@ -55,7 +55,7 @@ class AnalyticsDailyStatisticsJobIntegrationTest : BatchIntegrationTest() {
 
     private var visitors = 0
 
-    /** A visit by a new visitor each time. */
+    /** 호출할 때마다 서로 다른 방문자의 방문 기록을 저장합니다. */
     private fun visit(blog: UUID, post: UUID?, at: Instant): UUID {
         val id = UUID.randomUUID()
         BatchTestEnvironment.execute(

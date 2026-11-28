@@ -14,8 +14,8 @@ import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
 /**
- * docs/contexts/interaction/01-rules.md, 흐름 1과 2. PUT and DELETE describe the state to reach,
- * so sending either twice gives the same answer.
+ * 블로그 구독과 게시글 좋아요 API 컨트롤러입니다 (docs/contexts/interaction/01-rules.md, 흐름 1과 2).
+ * PUT과 DELETE는 도달할 상태를 나타내므로 같은 요청을 반복해도 동일한 결과를 반환합니다.
  */
 @RestController
 class SubscriptionLikeController(
@@ -54,7 +54,7 @@ class SubscriptionLikeController(
         return ResponseEntity.noContent().build()
     }
 
-    /** Which of these posts the caller has liked. At most [MAX_IDS] ids. */
+    /** 주어진 게시글 목록 중 호출자가 좋아요를 누른 게시글 ID를 반환하며, 최대 [MAX_IDS]개까지 요청할 수 있습니다. */
     @GetMapping("/me/likes")
     fun myLikes(@AuthenticationPrincipal accountId: UUID, @RequestParam postIds: Set<UUID>): LikedPosts =
         LikedPosts(likes.likedBy(accountId, postIds.limited()))

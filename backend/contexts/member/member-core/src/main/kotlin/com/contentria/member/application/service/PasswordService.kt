@@ -23,7 +23,7 @@ import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
 import java.util.UUID
 
-/** docs/contexts/member/01-rules.md, 흐름 4의 비밀번호 최초 설정, 변경, 분실 */
+/** 비밀번호 최초 설정, 변경, 재설정을 처리하는 유스케이스 구현체입니다 (`docs/contexts/member/01-rules.md`, 흐름 4). */
 @Service
 class PasswordService(
     private val accounts: AccountRepository,
@@ -48,7 +48,7 @@ class PasswordService(
         return setPassword(account, newPassword)
     }
 
-    /** 링크를 통해서만. A signed-in session alone does not add a password. */
+    /** 로그인 세션만으로는 최초 비밀번호를 바로 등록할 수 없으며, 발송된 링크를 통해서만 설정합니다. */
     @Transactional
     override fun requestSetupLink(accountId: UUID) {
         val account = accounts.loadActive(accountId)
@@ -56,7 +56,7 @@ class PasswordService(
         sendLink(account, PasswordLinkPurpose.SETUP)
     }
 
-    /** No link for an unknown address or an account that cannot sign in; the caller cannot tell. */
+    /** 미가입 이메일이거나 로그인할 수 없는 계정에는 링크를 발송하지 않으며, 외부 응답으로는 구분할 수 없습니다. */
     @Transactional
     override fun requestResetLink(email: String) {
         val account = accounts.findByEmail(EmailAddresses.normalize(email))
@@ -76,7 +76,7 @@ class PasswordService(
         return setPassword(account, newPassword)
     }
 
-    /** Spends every outstanding link, the one just used included, and ends the other sessions. */
+    /** 방금 사용한 토큰을 포함한 모든 미사용 비밀번호 링크 토큰을 삭제하고 다른 세션을 모두 종료합니다. */
     private fun setPassword(account: Account, newPassword: String): IssuedSession {
         account.setPassword(hasher.hash(newPassword))
         tokens.deleteByAccountId(account.id)
@@ -84,7 +84,7 @@ class PasswordService(
         return sessions.restartFor(account)
     }
 
-    /** A new link makes every earlier one useless. */
+    /** 새 링크를 발급하면 이전에 발급된 모든 비밀번호 링크 토큰을 무효화합니다. */
     private fun sendLink(account: Account, purpose: PasswordLinkPurpose) {
         tokens.deleteByAccountId(account.id)
         val issued = PasswordToken.issue(account.id, clock.instant())

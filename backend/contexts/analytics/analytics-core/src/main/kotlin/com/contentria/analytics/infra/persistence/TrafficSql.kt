@@ -9,35 +9,35 @@ import java.time.LocalDate
 import java.util.UUID
 
 /**
- * Reads for the dashboard and view counts. Two sources, never both for one day: the visits from
- * [since] on (today), and the daily statistics before [today].
+ * 대시보드 및 조회수 조회를 위한 읽기 전용 SQL 쿼리 모음입니다.
+ * 하루에 대해 두 원천을 중복 사용하지 않으며, [since] 이후(오늘)는 방문 기록에서, 오늘 이전은 일별 통계에서 조회합니다.
  */
 @Component
 class TrafficSql(jdbc: JdbcTemplate) {
 
     private val named = NamedParameterJdbcTemplate(jdbc)
 
-    /** Visitors and views of [blogId] from [since] on, from the visits. */
+    /** [since] 이후 방문 기록에서 [blogId]의 실시간 방문자 수와 조회수를 조회합니다. */
     fun live(blogId: UUID, since: Instant): Counts = named.queryForObject(
         "SELECT count(DISTINCT visitor_key) AS visitors, count(*) AS views FROM analytics.visits WHERE blog_id = :blog AND visited_at >= :since",
         mapOf("blog" to blogId, "since" to Timestamp.from(since)),
     ) { rs, _ -> Counts(rs.getLong("visitors"), rs.getLong("views")) }!!
 
-    /** The blog's daily totals in [from, to]. */
+    /** `[from, to]` 기간의 블로그 일별 합계를 조회합니다. */
     fun days(blogId: UUID, from: LocalDate, to: LocalDate): Map<LocalDate, Counts> = named.query(
         "SELECT stat_date, visitors, views FROM analytics.daily_statistics " +
             "WHERE blog_id = :blog AND post_id IS NULL AND stat_date BETWEEN :from AND :to",
         mapOf("blog" to blogId, "from" to from, "to" to to),
     ) { rs, _ -> rs.getDate("stat_date").toLocalDate() to Counts(rs.getLong("visitors"), rs.getLong("views")) }.toMap()
 
-    /** The blog's totals over every day before [today]. */
+    /** [today] 이전 모든 날짜에 대한 블로그 누적 합계를 조회합니다. */
     fun totalBefore(blogId: UUID, today: LocalDate): Counts = named.queryForObject(
         "SELECT coalesce(sum(visitors), 0) AS visitors, coalesce(sum(views), 0) AS views FROM analytics.daily_statistics " +
             "WHERE blog_id = :blog AND post_id IS NULL AND stat_date < :today",
         mapOf("blog" to blogId, "today" to today),
     ) { rs, _ -> Counts(rs.getLong("visitors"), rs.getLong("views")) }!!
 
-    /** Posts by views over [from, today), from the statistics, plus today's visits from [since]. */
+    /** `[from, today)` 기간의 일별 통계와 [since] 이후 오늘의 방문 기록을 합산하여 조회수 상위 게시글을 조회합니다. */
     fun popular(blogId: UUID, from: LocalDate, today: LocalDate, since: Instant, limit: Int): List<Pair<UUID, Long>> = named.query(
         """
         SELECT post_id, sum(views) AS views FROM (
@@ -55,7 +55,7 @@ class TrafficSql(jdbc: JdbcTemplate) {
         mapOf("blog" to blogId, "from" to from, "today" to today, "since" to Timestamp.from(since), "limit" to limit),
     ) { rs, _ -> rs.getObject("post_id", UUID::class.java) to rs.getLong("views") }
 
-    /** Each post's views over every day before [today] and from [since] on. Posts without any are absent. */
+    /** [today] 이전 일별 통계와 [since] 이후 방문 기록을 합산하여 게시글별 누적 조회수를 조회합니다. 기록이 없는 게시글은 결과에서 제외됩니다. */
     fun postViews(postIds: Set<UUID>, today: LocalDate, since: Instant): Map<UUID, Long> = named.query(
         """
         SELECT post_id, sum(views) AS views FROM (

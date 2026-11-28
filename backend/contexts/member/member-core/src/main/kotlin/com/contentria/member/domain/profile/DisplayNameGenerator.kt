@@ -4,15 +4,10 @@ import java.security.SecureRandom
 import java.util.Random
 
 /**
- * Produces a display name for accounts that arrive without a usable one — every email
- * sign-up, and any social provider that returns no name.
+ * 신규 가입 계정을 위한 무작위 표시 이름을 생성합니다.
  *
- * Uniqueness is not this class's job. It cannot be: checking a candidate and then inserting
- * it is a race two concurrent sign-ups will lose. The caller retries with a fresh candidate
- * when the unique constraint on `profiles.display_name` rejects one.
- *
- * Plain class rather than a Spring bean so it stays callable from a unit test with a seeded
- * [Random]; the application module registers the instance.
+ * 유일성 보장은 이 클래스의 책임이 아니며, 호출자가 중복 여부를 확인하거나 `profiles.display_name` 유일성 제약조건 충돌 시 새 후보로 재시도합니다.
+ * 단위 테스트에서 시드가 고정된 [Random]을 주입할 수 있도록 일반 클래스로 두고 애플리케이션 설정에서 빈으로 등록합니다.
  */
 class DisplayNameGenerator(
     private val random: Random = SecureRandom(),

@@ -8,7 +8,7 @@ import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
 import java.util.UUID
 
-/** docs/contexts/media/01-rules.md, 흐름 3, 4. Each image decides for itself whether it may be attached; a deleted post lets go of its video too. */
+/** 게시글과 이미지의 첨부 관계를 동기화하고 해제합니다 (`docs/contexts/media/01-rules.md`, 흐름 3, 4). 첨부 가능 여부는 각 이미지 엔티티가 스스로 판단하며, 게시글 삭제 시에는 첨부된 영상 연결도 함께 해제합니다. */
 @Service
 class PostImageAttachmentService(
     private val media: MediaRepository,

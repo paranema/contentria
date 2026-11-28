@@ -14,7 +14,7 @@ interface CommentRepository : Repository<Comment, UUID> {
     fun existsByParentId(parentId: UUID): Boolean
     fun findByParentIdInOrderByCreatedAtAscIdAsc(parentIds: Collection<UUID>): List<Comment>
 
-    /** [Comment]'s named queries of the same names. */
+    /** [Comment]에 정의된 동명의 네임드 쿼리를 실행합니다. */
     fun findForUpdate(id: UUID): Comment?
     fun findTopLevelOnPost(postId: UUID, afterAt: Instant, afterId: UUID): List<Comment>
     fun countByPosts(postIds: Collection<UUID>): List<CountRow>

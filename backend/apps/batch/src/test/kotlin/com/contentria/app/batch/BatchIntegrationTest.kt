@@ -10,8 +10,8 @@ import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 
 /**
- * The one batch application every job test runs against, sharing one context. No job runs at
- * start-up; a test starts the one it checks. A subclass must not add its own @DynamicPropertySource.
+ * 모든 배치 잡 통합 테스트가 단일 Spring 컨텍스트를 공유하기 위한 기반 클래스입니다.
+ * 시작 시 자동 실행을 끄고 각 테스트가 대상 잡만 실행하며, 하위 클래스는 별도의 @DynamicPropertySource를 두지 않습니다.
  */
 @SpringBootTest(properties = ["spring.batch.job.enabled=false"])
 abstract class BatchIntegrationTest {
@@ -19,7 +19,7 @@ abstract class BatchIntegrationTest {
     @Autowired
     private lateinit var jobOperator: JobOperator
 
-    /** Runs [job] once with fresh parameters, as each scheduled run is. */
+    /** 매 스케줄 실행과 동일하게 새 파라미터로 [job]을 1회 실행합니다. */
     protected fun run(job: Job): BatchStatus =
         jobOperator.start(job, JobParametersBuilder().addLong("run", System.nanoTime()).toJobParameters()).status
 

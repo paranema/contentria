@@ -45,9 +45,8 @@ import java.time.Duration
 class ApiApplication {
 
     /**
-     * One clock for every context this process hosts. It ticks in microseconds, PostgreSQL's
-     * timestamp precision: Linux JDKs give nanoseconds, so a time returned before saving would
-     * differ from the same time read back.
+     * 프로세스가 호스팅하는 모든 컨텍스트가 공유하는 시계입니다.
+     * PostgreSQL 타임스탬프 정밀도와 일치하도록 마이크로초 단위로 절삭해 저장 전후 시각 차이를 방지합니다.
      */
     @Bean
     fun clock(): Clock = Clock.tick(Clock.systemUTC(), Duration.ofNanos(1_000))

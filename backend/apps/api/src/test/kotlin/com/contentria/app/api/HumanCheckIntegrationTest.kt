@@ -7,7 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.web.server.LocalServerPort
 import java.util.UUID
 
-/** The human check before sign-up, login and mailing a code or link (member 01-rules, 사람 확인). */
+/** 가입, 로그인, 코드·링크 발송 전 수행하는 사람 확인(reCAPTCHA) 규칙을 검증합니다(member 01-rules, 사람 확인). */
 class HumanCheckIntegrationTest : ApiIntegrationTest() {
 
     @LocalServerPort

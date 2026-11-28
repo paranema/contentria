@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
-/** docs/contexts/member/01-rules.md, 흐름 3. 수동 연동과 흐름 4의 연동 해제 */
+/** 소셜 공급자 수동 연동과 연동 해제를 처리하는 서비스입니다 (`docs/contexts/member/01-rules.md`, 흐름 3 및 흐름 4). */
 @Service
 class SocialCredentialService(
     private val accounts: AccountRepository,
@@ -23,20 +23,19 @@ class SocialCredentialService(
     private val events: ApplicationEventPublisher,
 ) : LinkSocialProviderUseCase, UnlinkSocialProviderUseCase, GetMyCredentialsQuery {
 
-    /** `email_verified`를 보지 않는다. 로그인 상태이고 공급자 인증도 통과했다. */
+    /** 이미 로그인된 상태에서 공급자 인증까지 통과했으므로 `email_verified` 클레임은 확인하지 않습니다. */
     @Transactional
     override fun link(accountId: UUID, identity: VerifiedSocialIdentity) {
-        // 1번: 다른 계정 소유면 실패. 같은 계정이면 아래 2번에 걸린다.
+        // 다른 계정에 연동된 신원이면 거부하며, 같은 계정에 이미 연동된 경우는 아래 도메인 메서드에서 거부합니다 (흐름 3의 1~3번).
         val owner = accounts.findBySocialIdentity(identity.provider, identity.providerUserId)
         if (owner != null && owner.id != accountId) throw MemberUseCaseException.SocialIdentityLinkedElsewhere()
 
-        // 2, 3번
         val account = load(accountId)
         account.linkSocialProvider(identity.provider, identity.providerUserId)
         events.publishEvent(AccountNoticeRequested(account.email, AccountNotice.SocialProviderLinked(identity.provider, automatic = false)))
     }
 
-    /** Social providers only. Removing the password is not what "unlinking" means. */
+    /** 소셜 공급자만 연동 해제할 수 있으며 비밀번호 제거는 대상이 아닙니다. */
     @Transactional
     override fun unlink(accountId: UUID, provider: AuthProvider): IssuedSession {
         require(!provider.usesPassword) { "$provider is not a social provider" }
@@ -51,7 +50,7 @@ class SocialCredentialService(
     override fun get(accountId: UUID): Set<AuthProvider> =
         load(accountId).credentials.map { it.provider }.toSet()
 
-    /** A valid access token whose account is gone reads as a session that no longer holds. */
+    /** 액세스 토큰이 아직 만료되지 않았더라도 계정이 존재하지 않으면 유효하지 않은 세션으로 처리합니다. */
     private fun load(accountId: UUID): Account =
         accounts.findById(accountId) ?: throw MemberUseCaseException.InvalidSession()
 }

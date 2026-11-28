@@ -7,7 +7,7 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 
-/** A client that keeps cookies between requests and does not follow redirects, like one browser tab. */
+/** 단일 브라우저 탭처럼 요청 간 쿠키를 유지하고 리다이렉트를 자동으로 따라가지 않는 HTTP 클라이언트입니다. */
 class TestBrowser(private val port: Int) {
 
     private val cookies = CookieManager()
@@ -26,12 +26,12 @@ class TestBrowser(private val port: Int) {
 
     fun cookie(name: String): String? = cookies.cookieStore.cookies.firstOrNull { it.name == name }?.value
 
-    /** Replaces a cookie's value, as a visitor editing their own browser could. */
+    /** 브라우저 쿠키 변조 상황을 재현하기 위해 저장된 쿠키 값을 교체합니다. */
     fun rewriteCookie(name: String, transform: (String) -> String) {
         val uri = URI.create("http://localhost:$port/")
         val existing = cookies.cookieStore.cookies.single { it.name == name }
         cookies.cookieStore.remove(uri, existing)
-        // Version 0: a version 1 cookie goes out quoted in RFC 2965 form, which the server would not read.
+        // 버전 1 쿠키는 서버가 읽지 않는 RFC 2965 따옴표 형식으로 전송되므로 버전 0으로 지정합니다.
         cookies.cookieStore.add(uri, HttpCookie(name, transform(existing.value)).apply { path = "/"; version = 0 })
     }
 

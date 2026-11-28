@@ -7,9 +7,8 @@ import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
 /**
- * Like, comment and subscriber counts anyone may see (01-rules, 공개 범위), by id batch so a list
- * asks once. Open to readers who are not signed in; the host's filter chain allows
- * `GET /interactions/counts`.
+ * 누구나 볼 수 있는 좋아요·댓글·구독자 수를 ID 묶음 단위로 조회하는 컨트롤러입니다 (01-rules, 공개 범위).
+ * 비로그인 독자에게도 호스트 보안 필터 체인에서 `GET /interactions/counts`를 허용합니다.
  */
 @RestController
 class InteractionCountController(private val counts: GetInteractionCountsQuery) {
@@ -27,7 +26,7 @@ class InteractionCountController(private val counts: GetInteractionCountsQuery) 
 
 data class InteractionCounts(val likes: Map<UUID, Long>, val comments: Map<UUID, Long>, val subscribers: Map<UUID, Long>)
 
-/** One list page asks for at most this many ids at once. */
+/** 한 번의 목록 요청에서 조회할 수 있는 최대 ID 개수입니다. */
 internal const val MAX_IDS = 100
 
 internal fun Set<UUID>.limited(): Set<UUID> {

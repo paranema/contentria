@@ -17,9 +17,9 @@ import kotlin.io.path.isRegularFile
 import kotlin.io.path.relativeTo
 
 /**
- * ffprobe to check, ffmpeg to make the HLS ladder (720p and 480p, never above the source) and a
- * poster, then the outputs up under the video's prefix (docs/contexts/media/01-rules.md, 영상).
- * A bad input is [NotAVideo]; an ffmpeg failure after a good probe is transient and retried.
+ * `ffprobe`로 입력 영상을 검증하고 `ffmpeg`로 HLS 화질 계층(원본 해상도를 넘지 않는 720p·480p)과 포스터 이미지를 생성한 뒤,
+ * 영상의 출력 프리픽스 하위에 업로드합니다 (`docs/contexts/media/01-rules.md`, 영상).
+ * 유효하지 않은 입력 파일은 [NotAVideo]로 즉시 실패 처리하며, `ffprobe` 통과 이후 발생하는 `ffmpeg` 실패는 일시적 오류로 간주해 재시도합니다.
  */
 @OptIn(kotlin.io.path.ExperimentalPathApi::class)
 class FfmpegTranscoder(
@@ -79,7 +79,7 @@ class FfmpegTranscoder(
         return Probe(width, height, (seconds * 1000).toLong(), streams.any { it.path("codec_type").asString("") == "audio" })
     }
 
-    /** The fixed ladder, without any rung above the source; a source below the lowest gets one at its own height. */
+    /** 원본 해상도를 초과하는 화질은 제외하며, 원본이 최소 화질(480p)보다 작으면 원본 높이(짝수 보정) 단일 화질로 구성합니다. */
     private fun renditionsFor(sourceHeight: Int): List<Rendition> {
         val even = sourceHeight - sourceHeight % 2
         return LADDER.filter { it.height <= even }.ifEmpty { listOf(LADDER.last().copy(height = even.coerceAtLeast(2))) }
@@ -107,7 +107,7 @@ class FfmpegTranscoder(
         return args
     }
 
-    /** One frame a second in, or halfway through a shorter video, no taller than 720. */
+    /** 영상 시작 1초 지점(2초 미만 영상은 절반 지점)에서 최대 높이 720px로 단일 프레임을 추출합니다. */
     private fun poster(input: Path, target: Path, durationMs: Long): List<String> {
         val at = minOf(1000L, durationMs / 2) / 1000.0
         return listOf(properties.ffmpegPath, "-y", "-ss", at.toString(), "-i", input.toString(), "-frames:v", "1", "-vf", "scale=-2:'min(720,ih)'", "-q:v", "3", target.toString())
@@ -115,7 +115,7 @@ class FfmpegTranscoder(
 
     private fun run(command: List<String>, what: String) {
         val result = processes.run(command, properties.processTimeout)
-        // After a good probe a failing ffmpeg is taken as transient: the queue tries again, then sets it aside.
+        // ffprobe 검증을 통과한 뒤 발생하는 ffmpeg 실패는 일시적 오류로 보아 예외를 던져 큐가 재시도하도록 합니다.
         check(result.succeeded) { "ffmpeg $what failed (exit ${result.exitCode}): ${result.stderr.takeLast(500)}" }
     }
 

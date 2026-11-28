@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
-/** docs/contexts/publishing/01-rules.md, 흐름 1. The principal is the account id put there by the host app. */
+/** 블로그 생성, 조회, 설정 변경을 처리하는 컨트롤러입니다 (docs/contexts/publishing/01-rules.md, 흐름 1). 인증 주체는 호스트 애플리케이션이 주입한 계정 ID입니다. */
 @RestController
 class BlogController(
     private val createBlog: CreateBlogUseCase,

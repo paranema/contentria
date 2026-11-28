@@ -13,7 +13,7 @@ import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.UUID
 
-/** The notification inbox over HTTP (notification 01-rules 흐름 3) and its 90 days. */
+/** 알림함 HTTP 조회·읽음 처리와 90일 보관 정책을 검증합니다(notification 01-rules 흐름 3). */
 class NotificationInboxIntegrationTest : ApiIntegrationTest() {
 
     @LocalServerPort
@@ -137,7 +137,7 @@ class NotificationInboxIntegrationTest : ApiIntegrationTest() {
         return browser to browser.signUpAsNewMember(codes)
     }
 
-    /** A new-post notification for [recipient], straight into the table. */
+    /** [recipient] 앞으로 새 글 알림 행을 직접 적재합니다. */
     private fun insert(recipient: UUID, at: Instant = Instant.now()): UUID {
         val id = UUID.randomUUID()
         ApiTestEnvironment.execute(

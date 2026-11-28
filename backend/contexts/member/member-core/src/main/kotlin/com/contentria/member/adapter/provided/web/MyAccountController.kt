@@ -17,8 +17,8 @@ import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
 /**
- * docs/contexts/member/01-rules.md, 흐름 4. 계정 관리, for the signed-in account. Everything that
- * changes how the account is reached answers with a new session: the others have ended.
+ * 로그인한 사용자의 계정 관리 엔드포인트입니다 (`docs/contexts/member/01-rules.md`, 흐름 4. 계정 관리).
+ * 계정의 접근 수단을 변경하는 모든 작업은 다른 세션을 모두 종료하고 새 세션을 발급합니다.
  */
 @RestController
 @RequestMapping("/me")
@@ -39,7 +39,7 @@ class MyAccountController(
     ): ResponseEntity<SessionResponse> =
         cookies.respond(ResponseEntity.ok(), changePassword.change(accountId, request.currentPassword, request.newPassword))
 
-    /** Social-only accounts. The password itself is set through the mailed link. */
+    /** 소셜 전용 계정을 위한 요청이며, 실제 비밀번호 설정은 발송된 메일 링크를 통해 진행됩니다. */
     @PostMapping("/password/setup-link")
     fun requestSetupLink(@AuthenticationPrincipal accountId: UUID): ResponseEntity<Void> {
         requestSetupLink.requestSetupLink(accountId)
@@ -66,7 +66,7 @@ class MyAccountController(
     fun startWithdrawal(@AuthenticationPrincipal accountId: UUID): ResponseEntity<CodeSentResponse> =
         ResponseEntity.status(HttpStatus.ACCEPTED).body(CodeSentResponse(startWithdrawal.start(accountId)))
 
-    /** Every session ends, this one included; the cookies are expired in the same response. */
+    /** 현재 세션을 포함한 모든 세션을 종료하고 응답에서 쿠키를 함께 만료시킵니다. */
     @PostMapping("/withdrawal/complete")
     fun completeWithdrawal(
         @AuthenticationPrincipal accountId: UUID,

@@ -5,12 +5,12 @@ spring:
   application:
     name: contentria-worker
 
-  # worker_app has DML on the media schema only, and no DDL.
+  # worker_app 롤은 media 스키마에 대한 DML 권한만 가집니다.
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/contentria}
     username: ${DATABASE_USERNAME:worker_app}
     password: ${DATABASE_PASSWORD}
-    # One job at a time: the pool only needs a couple of connections.
+    # 한 번에 하나의 변환 작업만 처리하므로 소규모 커넥션 풀을 사용합니다.
     hikari:
       maximum-pool-size: 2
 
@@ -28,7 +28,7 @@ contentria:
       region: auto
       access-key-id: ${R2_ACCESS_KEY_ID}
       secret-access-key: ${R2_SECRET_ACCESS_KEY}
-    # docs/operations/cloudflare-video-pipeline.md#워커-설정
+    # 워커 세부 설정입니다(docs/operations/cloudflare-video-pipeline.md#워커-설정).
     worker:
       poll-interval: ${WORKER_POLL_INTERVAL:5s}
       queue:

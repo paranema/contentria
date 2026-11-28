@@ -22,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.support.TransactionTemplate
 import java.util.UUID
 
-/** docs/contexts/publishing/01-rules.md, 흐름 1과 블로그 설정 */
+/** 블로그 개설, 조회, 설정 변경을 처리하는 서비스입니다 (docs/contexts/publishing/01-rules.md, 흐름 1, 블로그 설정). */
 @Service
 class BlogService(
     private val blogs: BlogRepository,
@@ -34,27 +34,27 @@ class BlogService(
 ) : CreateBlogUseCase, ChangeBlogSettingsUseCase, GetBlogQuery {
 
     /**
-     * Blog, category tree and sample drafts in one transaction: newly created aggregates have no
-     * one to contend with (02-implementation, 한 트랜잭션에 여러 애그리거트를 만드는 경우).
+     * 새로 생성되는 애그리거트는 경합 대상이 없으므로 블로그, 카테고리 트리, 샘플 글을 단일 트랜잭션에서 생성합니다
+     * (02-implementation, 한 트랜잭션에 여러 애그리거트를 만드는 경우).
      */
     override fun create(command: CreateBlogCommand): BlogView {
-        // 1번. Asked before the transaction opens: member may one day be a network call away.
+        // 흐름 1의 1번: 향후 원격 호출 분리를 고려하여 트랜잭션 시작 전에 계정 활성 상태를 확인합니다.
         if (!bloggers.canPublish(command.ownerId)) throw PublishingUseCaseException.BloggerNotActive()
 
         return try {
             transactions.execute { createInTransaction(command) }!!
         } catch (e: DataIntegrityViolationException) {
-            // 5번, when two requests race for the same address past the check below.
+            // 흐름 1의 5번: 아래 사전 검사를 동시에 통과한 두 요청이 같은 주소로 경합한 경우 처리합니다.
             throw PublishingUseCaseException.BlogSlugTaken()
         }
     }
 
     private fun createInTransaction(command: CreateBlogCommand): BlogView {
-        // 2번
+        // 흐름 1의 2번: 소유자의 최대 블로그 개설 한도를 확인합니다.
         if (blogs.countByOwnerId(command.ownerId) >= Blog.MAX_PER_OWNER) throw PublishingUseCaseException.BlogLimitReached()
-        // 3, 4번
+        // 흐름 1의 3, 4번: 블로그 입력값 및 예약어 여부를 검증하며 생성합니다.
         val blog = Blog.create(command.ownerId, command.slug, command.title, command.description)
-        // 5번
+        // 흐름 1의 5번: 슬러그 중복 여부를 확인합니다.
         if (blogs.existsBySlug(blog.slug)) throw PublishingUseCaseException.BlogSlugTaken()
 
         val saved = blogs.save(blog)

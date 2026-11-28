@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
 
-/** This context's failures as HTTP responses, for its own controllers only. */
+/** interaction 컨텍스트 컨트롤러에서 발생한 예외를 HTTP 응답으로 변환합니다. */
 @RestControllerAdvice(basePackageClasses = [SubscriptionLikeController::class])
 class InteractionWebExceptionHandler {
 

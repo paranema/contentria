@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
 
-/** This context's failures as HTTP responses, for its own controllers only. Messages never echo input. */
+/** 미디어 컨텍스트 컨트롤러에서 발생한 예외를 HTTP 응답으로 변환합니다. 보안상 클라이언트 입력값은 오류 메시지에 반사하지 않습니다. */
 @RestControllerAdvice(basePackageClasses = [ImageUploadController::class])
 class MediaWebExceptionHandler {
 

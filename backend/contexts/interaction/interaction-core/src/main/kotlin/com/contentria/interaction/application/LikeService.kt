@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.support.TransactionTemplate
 import java.util.UUID
 
-/** docs/contexts/interaction/01-rules.md, 흐름 2. 좋아요. Repeats succeed, as with subscriptions. */
+/** 게시글 좋아요 및 취소를 처리합니다 (docs/contexts/interaction/01-rules.md, 흐름 2). 구독과 마찬가지로 중복 요청도 성공으로 처리합니다. */
 @Service
 class LikeService(
     private val likes: LikeRepository,
@@ -29,16 +29,16 @@ class LikeService(
                 if (!likes.existsByAccountIdAndPostId(accountId, postId)) likes.save(Like.of(accountId, postId, post.blogId))
             }
         } catch (e: DataIntegrityViolationException) {
-            // A concurrent duplicate: the like exists.
+            // 동시 요청으로 이미 좋아요가 등록된 경우 정상 처리합니다.
         }
     }
 
-    /** Whatever the account's or the post's state (01-rules 전제 5): no one is asked. */
+    /** 계정이나 게시글의 현재 상태와 무관하게 다른 컨텍스트 조회 없이 좋아요를 취소합니다 (01-rules 전제 5). */
     fun unlike(accountId: UUID, postId: UUID) {
         transactions.executeWithoutResult { likes.deleteByAccountIdAndPostId(accountId, postId) }
     }
 
-    /** Which of [postIds] the account has liked. */
+    /** 주어진 [postIds] 중 해당 계정이 좋아요를 누른 게시글 ID 집합을 반환합니다. */
     @Transactional(readOnly = true)
     fun likedBy(accountId: UUID, postIds: Set<UUID>): Set<UUID> =
         if (postIds.isEmpty()) emptySet() else likes.findPostsLikedBy(accountId, postIds).toSet()

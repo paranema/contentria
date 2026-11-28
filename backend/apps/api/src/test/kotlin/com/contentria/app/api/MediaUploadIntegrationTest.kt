@@ -16,7 +16,7 @@ import java.net.http.HttpResponse
 import java.util.UUID
 import javax.imageio.ImageIO
 
-/** Image uploads through a real S3 API (media 01-rules 흐름 1, 2, 5). */
+/** 실제 S3 API를 통한 이미지 업로드·검증·삭제 흐름을 확인합니다(media 01-rules 흐름 1, 2, 5). */
 class MediaUploadIntegrationTest : ApiIntegrationTest() {
 
     @LocalServerPort
@@ -166,7 +166,6 @@ class MediaUploadIntegrationTest : ApiIntegrationTest() {
 
     private fun member(): TestBrowser = TestBrowser(port).also { it.signUpAsNewMember(codes) }
 
-    /** A PNG prepared, put and completed; returns its id. */
     private fun uploaded(member: TestBrowser): String = member.uploadPng().id.toString()
 
     private fun request(contentType: String, size: Number, fileName: String) =
@@ -181,7 +180,7 @@ class MediaUploadIntegrationTest : ApiIntegrationTest() {
 
     private fun png(): ByteArray = pngBytes()
 
-    /** A JPEG with an APP1 Exif segment right after its start marker, carrying [SECRET]. */
+    /** 시작 마커 직후에 [SECRET] 정보를 담은 APP1 Exif 세그먼트를 삽입한 JPEG 바이트 배열을 생성합니다. */
     private fun jpegWithExif(): ByteArray {
         val plain = encodeImage(BufferedImage(8, 8, BufferedImage.TYPE_INT_RGB), "jpeg")
         val payload = "Exif\u0000\u0000MM\u0000*\u0000\u0000\u0000\u0008$SECRET".toByteArray(Charsets.ISO_8859_1)

@@ -8,7 +8,7 @@ import org.springframework.boot.test.web.server.LocalServerPort
 import java.net.http.HttpResponse
 import java.util.UUID
 
-/** docs/contexts/publishing/01-rules.md, 흐름 1과 흐름 2, over HTTP. */
+/** HTTP를 통해 블로그 생성·설정 및 카테고리 트리 편집 흐름을 검증합니다(docs/contexts/publishing/01-rules.md, 흐름 1, 2). */
 class PublishingBlogIntegrationTest : ApiIntegrationTest() {
 
     @LocalServerPort
@@ -72,7 +72,7 @@ class PublishingBlogIntegrationTest : ApiIntegrationTest() {
         val ownerId = owner.signUpAsNewMember(codes)
         val slug = newSlug().also { assertThat(owner.post("/blogs", blog(it)).statusCode()).isEqualTo(201) }
 
-        // 정지 API가 아직 없다. 액세스 토큰은 정지 뒤에도 만료까지 통과하므로 출판이 직접 회원에게 묻는다.
+        // 정지 API가 아직 없으므로 직접 상태를 바꾸고, 토큰이 유효한 동안 출판 컨텍스트가 회원 상태를 조회해 차단하는지 확인합니다.
         ApiTestEnvironment.execute("update member.accounts set status = 'SUSPENDED' where id = ?", ownerId)
 
         assertThat(owner.post("/blogs", blog(newSlug())).body()).contains("ACCOUNT_NOT_ACTIVE")
@@ -150,7 +150,7 @@ class PublishingBlogIntegrationTest : ApiIntegrationTest() {
         val orphaning = owner.put("/blogs/$slug/categories", edit(v, """{"key":"$reading","name":"독서","parentKey":"$record"}""", """{"key":"$daily","name":"일상"}"""))
         assertThat(orphaning.body()).contains("CATEGORY_HAS_CHILDREN")
 
-        // 샘플 글이 일상에 있다
+        // 샘플 글이 일상 카테고리에 속해 있으므로 삭제가 거부됩니다.
         val inUse = owner.put("/blogs/$slug/categories", edit(v, """{"key":"$record","name":"기록"}""", """{"key":"$reading","name":"독서","parentKey":"$record"}"""))
         assertThat(inUse.statusCode()).isEqualTo(409)
         assertThat(inUse.body()).contains("CATEGORIES_IN_USE")
@@ -166,7 +166,7 @@ class PublishingBlogIntegrationTest : ApiIntegrationTest() {
 
     private fun edit(version: Long, vararg nodes: String) = """{"version":$version,"categories":[${nodes.joinToString(",")}]}"""
 
-    /** The tree as it is, as an edit that changes nothing. */
+    /** 현재 카테고리 트리를 변경 없이 그대로 저장 요청 배열로 변환합니다. */
     private fun keep(tree: HttpResponse<String>): Array<String> =
         CATEGORY.findAll(tree.body()).map { m ->
             val (id, name, parent) = m.destructured
@@ -182,7 +182,7 @@ class PublishingBlogIntegrationTest : ApiIntegrationTest() {
     private fun TestBrowser.put(path: String, json: String) = send("PUT", path, json)
 
     companion object {
-        /** One category of a tree response: id, name, parentId (quoted or null). */
+        /** 카테고리 트리 응답의 개별 노드(id, name, parentId)를 추출하는 정규식입니다. */
         private val CATEGORY = Regex("\\{\"id\":\"([^\"]+)\",\"name\":\"([^\"]+)\",\"slug\":\"[^\"]*\",\"parentId\":(null|\"[^\"]+\")")
     }
 }

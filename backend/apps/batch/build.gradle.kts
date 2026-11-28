@@ -3,7 +3,7 @@ plugins {
 }
 
 dependencies {
-    // 배치 잡을 가진 컨텍스트의 -core
+    // 배치 잡을 제공하는 컨텍스트의 코어 모듈입니다.
     implementation(project(":contexts:media:media-core"))
     implementation(project(":contexts:analytics:analytics-core"))
 
@@ -13,7 +13,7 @@ dependencies {
     testImplementation(project(":platform:architecture-rules"))
     testImplementation(libs.archunit.junit5)
 
-    // 잡을 실제 PostgreSQL과 S3 API(MinIO)로 검증한다
+    // 실제 PostgreSQL과 S3 호환 저장소(MinIO) 컨테이너로 배치 잡을 검증합니다.
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.testcontainers:testcontainers-postgresql")
     testImplementation("org.testcontainers:testcontainers-minio")

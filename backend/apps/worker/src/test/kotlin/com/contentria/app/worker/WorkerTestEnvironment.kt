@@ -18,9 +18,8 @@ import java.nio.file.Path
 import java.sql.DriverManager
 
 /**
- * One PostgreSQL, one MinIO and one ffmpeg for every worker test in this JVM. The worker's scratch
- * directory is bound into the ffmpeg container at the same path, so the paths the transcoder hands
- * to ffmpeg mean the same file on both sides.
+ * JVM 내 모든 워커 통합 테스트가 공유하는 PostgreSQL, MinIO, ffmpeg 환경입니다.
+ * 워커의 임시 작업 디렉터리를 ffmpeg 컨테이너에도 같은 경로로 마운트해 양쪽에서 동일한 파일 경로를 사용합니다.
  */
 object WorkerTestEnvironment {
 
@@ -34,15 +33,14 @@ object WorkerTestEnvironment {
             .schemas("media").defaultSchema("media").locations("classpath:db/migration/media").load().migrate()
     }
 
-    /** MinIO no longer publishes images on Docker Hub; Chainguard's build offers only `latest` free of charge. */
+    /** 공식 MinIO Docker Hub 이미지 배포가 중단되어 무료로 제공되는 Chainguard의 `latest` 이미지를 사용합니다. */
     private val minio = MinIOContainer(
         DockerImageName.parse("cgr.dev/chainguard/minio:latest").asCompatibleSubstituteFor("minio/minio"),
     ).apply { start() }
 
     /**
-     * The image's entrypoint is ffmpeg itself; it is kept idle here and each run is an exec. It runs
-     * as the owner of [workDir], as the worker image runs ffmpeg as its own user: as root on Linux it
-     * would leave root-owned outputs the transcoder cannot delete.
+     * 컨테이너를 대기 상태로 띄워 두고 매 변환을 exec으로 실행합니다.
+     * Linux에서 root 소유 결과물이 남아 삭제에 실패하지 않도록 [workDir] 소유자 UID·GID로 실행합니다.
      */
     val ffmpeg: GenericContainer<*> = GenericContainer(DockerImageName.parse("jrottenberg/ffmpeg:7.1-ubuntu2404"))
         .withCreateContainerCmdModifier {
@@ -63,8 +61,7 @@ object WorkerTestEnvironment {
     private val fixtures = mutableMapOf<String, Path>()
 
     /**
-     * A test video made by ffmpeg's own sources: [height] lines tall, 16:9, [seconds] long, with a
-     * tone when [withAudio]. Made once per shape.
+     * ffmpeg 내장 소스로 [height] 해상도(16:9), [seconds]초 길이의 테스트용 영상을 조합별로 1회 생성합니다.
      */
     fun sample(height: Int, seconds: Int, withAudio: Boolean): Path = synchronized(fixtures) {
         val name = "sample-$height-$seconds-$withAudio.mp4"
@@ -89,7 +86,7 @@ object WorkerTestEnvironment {
         }
     }
 
-    /** The first row of [sql] as column name to value, or null. */
+    /** [sql] 실행 결과의 첫 행을 컬럼명-값 맵으로 반환하며, 결과가 없으면 null을 반환합니다. */
     fun row(sql: String, vararg args: Any?): Map<String, Any?>? =
         DriverManager.getConnection(postgres.jdbcUrl, postgres.username, postgres.password).use { connection ->
             connection.prepareStatement(sql).use { statement ->

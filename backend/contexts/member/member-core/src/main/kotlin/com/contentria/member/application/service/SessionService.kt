@@ -15,12 +15,11 @@ import java.time.Clock
 import java.util.UUID
 
 /**
- * Starts and rotates sessions (docs/conventions/security.md, 리프레시 토큰 회전).
+ * 세션 시작과 리프레시 토큰 회전을 담당합니다 (`docs/conventions/security.md`, 리프레시 토큰 회전).
  *
- * A presented refresh token is deleted before a new one is issued, so a token that has already
- * been rotated is simply unknown. Concurrent refreshes with the same token are not given a grace
- * window yet; the second one fails (docs/design-notes/refresh-token-grace-window.md describes the
- * legacy approach).
+ * 제출된 리프레시 토큰은 새 토큰을 발급하기 전에 즉시 삭제되므로 이미 회전된 토큰은 조회되지 않습니다.
+ * 동일 토큰으로 들어온 동시 갱신 요청에 대한 유예 구간은 아직 두지 않아 두 번째 요청은 실패합니다
+ * (기존 방식은 `docs/design-notes/refresh-token-grace-window.md`를 참고합니다).
  */
 @Service
 class SessionService(
@@ -31,7 +30,7 @@ class SessionService(
     private val clock: Clock,
 ) : RefreshSessionUseCase, LogoutUseCase {
 
-    /** Called inside the caller's transaction, after the account has been authenticated. */
+    /** 계정 인증을 마친 뒤 호출자의 트랜잭션 안에서 새 세션을 발급합니다. */
     fun startFor(account: Account): IssuedSession {
         val now = clock.instant()
         val access = accessTokens.issue(account.id, account.roles, now)
@@ -47,20 +46,20 @@ class SessionService(
     }
 
     /**
-     * Ends every session of the account and starts a new one for the caller (01-rules 공통, 세션
-     * 무효화). Access tokens already issued elsewhere still pass until they expire.
+     * 계정의 모든 기존 세션을 종료하고 호출자를 위한 새 세션을 시작합니다 (`docs/contexts/member/01-rules.md`, 공통, 세션 무효화).
+     * 다른 기기에 이미 발급된 액세스 토큰은 만료 시각까지 유효합니다.
      */
     fun restartFor(account: Account): IssuedSession {
         endAllFor(account.id)
         return startFor(account)
     }
 
-    /** Every refresh token of the account goes; no device can renew its session. */
+    /** 계정의 모든 리프레시 토큰을 삭제하여 어떤 기기에서도 세션을 갱신할 수 없게 합니다. */
     fun endAllFor(accountId: UUID) {
         refreshTokens.deleteByAccountId(accountId)
     }
 
-    /** The access token stays valid until it expires; the browser drops it with the cookies. */
+    /** 액세스 토큰 자체는 만료 전까지 유효하며, 브라우저에서는 만료된 쿠키 응답을 통해 제거됩니다. */
     @Transactional
     override fun logout(refreshToken: String?) {
         refreshToken ?: return

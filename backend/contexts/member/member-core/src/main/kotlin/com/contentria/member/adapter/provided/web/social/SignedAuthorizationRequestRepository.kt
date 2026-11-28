@@ -19,15 +19,12 @@ import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * Keeps the pending authorization request (state, nonce, PKCE verifier, intent) in a cookie,
- * because the API holds no HTTP session.
+ * 서버가 HTTP 세션을 유지하지 않으므로 진행 중인 인가 요청(`state`, `nonce`, PKCE 검증자, 요청 의도)을 쿠키에 보관합니다.
  *
- * The cookie is signed with a key derived from the access-token secret. Without the signature
- * a visitor could rewrite the linking account and attach their own social identity to someone
- * else's account. It is not encrypted: everything in it already sits in the visitor's browser.
+ * 쿠키는 액세스 토큰 비밀키에서 파생한 키로 서명합니다. 서명이 없으면 공격자가 연동 대상 계정을 변조해
+ * 타인의 계정에 자신의 소셜 신원을 연결할 수 있습니다. 쿠키 내용은 이미 브라우저에 노출되는 값이므로 별도로 암호화하지 않습니다.
  *
- * The request is also kept on the callback request after removal, so the success handler can
- * read the intent ([completed]).
+ * 쿠키에서 제거한 인가 요청은 콜백 요청 속성에 남겨 두어 성공 핸들러가 [completed]로 요청 의도를 읽을 수 있게 합니다.
  */
 @Component
 class SignedAuthorizationRequestRepository(
@@ -107,14 +104,14 @@ class SignedAuthorizationRequestRepository(
         ResponseCookie.from(COOKIE, value)
             .httpOnly(true)
             .secure(properties.cookie.secure)
-            // Lax: the provider sends the browser back with a top-level GET, which Lax allows.
+            // 공급자가 최상위 GET 탐색으로 브라우저를 돌려보내므로 SameSite=Lax로도 쿠키가 전송됩니다.
             .sameSite("Lax")
             .path("/")
             .maxAge(maxAge)
             .build()
             .toString()
 
-    /** Only the fields a code-flow request with OIDC and PKCE carries. Every value is a string. */
+    /** OIDC와 PKCE를 사용하는 인가 코드 흐름 요청의 필수 문자열 필드만 직렬화합니다. */
     private data class Stored(
         val authorizationUri: String,
         val clientId: String,
@@ -132,13 +129,13 @@ class SignedAuthorizationRequestRepository(
         private const val COMPLETED_ATTRIBUTE = "com.contentria.member.oauth2.completed-authorization-request"
         private const val HMAC = "HmacSHA256"
 
-        /** Separates this key from the access-token signing key, though both come from one secret. */
+        /** 동일한 비밀키를 공유하더라도 액세스 토큰 서명 키와 용도를 분리하기 위한 상수입니다. */
         private const val KEY_PURPOSE = "contentria.member.oauth2-authorization-request"
 
         private val MAX_AGE: Duration = Duration.ofMinutes(10)
         private val BASE64 = Base64.getUrlEncoder().withoutPadding()
 
-        /** The authorization request this callback completed, if the repository removed one. */
+        /** 저장소가 제거를 마친 현재 콜백의 완료된 인가 요청을 반환합니다. */
         fun completed(request: HttpServletRequest): OAuth2AuthorizationRequest? =
             request.getAttribute(COMPLETED_ATTRIBUTE) as? OAuth2AuthorizationRequest
 

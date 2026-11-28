@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
-/** The principal is the account id, put there by the host app's access-token filter. */
+/** 인증 주체(principal)는 호스트 애플리케이션의 액세스 토큰 필터가 설정한 계정 ID입니다. */
 @RestController
 @RequestMapping("/me/profile")
 class MyProfileController(

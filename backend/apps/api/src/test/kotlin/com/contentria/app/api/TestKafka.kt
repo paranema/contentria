@@ -11,12 +11,12 @@ import org.apache.kafka.common.serialization.StringSerializer
 import java.time.Duration
 import java.util.UUID
 
-/** Reading and writing the test Kafka directly, and waiting for what consumers do. */
+/** 테스트용 Kafka에 메시지를 직접 읽고 쓰며 비동기 컨슈머 처리를 대기하는 유틸리티입니다. */
 object TestKafka {
 
     val TIMEOUT: Duration = Duration.ofSeconds(30)
 
-    /** Waits until [condition] holds, polling the way a reader would. */
+    /** 제한 시간 내에 [condition]이 참이 될 때까지 주기적으로 확인합니다. */
     fun eventually(condition: () -> Boolean) {
         val deadline = System.nanoTime() + TIMEOUT.toNanos()
         while (!condition()) {
@@ -25,7 +25,7 @@ object TestKafka {
         }
     }
 
-    /** The value of the first message on [topic], read from its start, that [matches]. */
+    /** [topic]의 처음부터 읽어 [matches] 조건을 만족하는 첫 메시지의 값을 반환합니다. */
     fun read(topic: String, matches: (ConsumerRecord<String, String>) -> Boolean): String {
         val config = mapOf<String, Any>(
             ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG to ApiTestEnvironment.kafka.bootstrapServers,

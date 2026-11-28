@@ -7,16 +7,12 @@ dependencies {
     api(project(":contexts:interaction:interaction-api"))
     implementation(project(":shared-kernel"))
 
-    // infra/client만 쓴다 (ArchUnit이 강제)
+    // infra/client 패키지에서만 참조하며 ArchUnit으로 강제합니다.
     implementation(project(":contexts:member:member-api"))
     implementation(project(":contexts:publishing:publishing-api"))
 
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
-
-    // infra/messaging: 아웃박스 기록
     implementation(project(":platform:messaging"))
-
-    // presentation/web
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("tools.jackson.module:jackson-module-kotlin")
     implementation("org.springframework.security:spring-security-core")
@@ -25,7 +21,7 @@ dependencies {
     testImplementation(project(":platform:architecture-rules"))
     testImplementation(libs.archunit.junit5)
 
-    // 마이그레이션이 엔티티 매핑과 맞는지 실제 PostgreSQL로 검증한다
+    // 마이그레이션 스키마와 엔티티 매핑의 정합성을 실제 PostgreSQL로 검증합니다.
     testImplementation("org.testcontainers:testcontainers-postgresql")
     testImplementation("org.flywaydb:flyway-core")
     testImplementation("org.flywaydb:flyway-database-postgresql")

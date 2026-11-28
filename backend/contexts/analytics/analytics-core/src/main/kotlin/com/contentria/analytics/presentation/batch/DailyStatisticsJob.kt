@@ -12,8 +12,8 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 
 /**
- * docs/contexts/analytics/01-rules.md, 흐름 2, as a one-shot job that apps/batch runs once a day.
- * The step is not transactional: every day counted has its own transaction in the use case.
+ * apps/batch에서 하루 한 번 실행하는 일별 통계 집계 단발성 배치 잡입니다 (docs/contexts/analytics/01-rules.md, 흐름 2).
+ * 각 집계 일자가 유스케이스 내부에서 개별 트랜잭션을 사용하므로 스텝 자체에는 트랜잭션을 걸지 않습니다.
  */
 @Configuration(proxyBeanMethods = false)
 class DailyStatisticsJob {

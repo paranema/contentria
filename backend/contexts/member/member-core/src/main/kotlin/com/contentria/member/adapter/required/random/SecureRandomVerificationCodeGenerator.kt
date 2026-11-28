@@ -4,7 +4,7 @@ import com.contentria.member.application.required.VerificationCodeGenerator
 import org.springframework.stereotype.Component
 import java.security.SecureRandom
 
-/** Six digits from a cryptographically secure source (01-rules, 가입 시도: 코드 생성). */
+/** 암호학적으로 안전한 난수 생성기로 6자리 숫자 인증 코드를 생성합니다 (`docs/contexts/member/01-rules.md`, 흐름 1: 코드 생성). */
 @Component
 class SecureRandomVerificationCodeGenerator : VerificationCodeGenerator {
 

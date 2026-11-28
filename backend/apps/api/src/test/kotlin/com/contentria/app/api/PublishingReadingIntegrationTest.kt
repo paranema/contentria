@@ -13,7 +13,7 @@ import java.net.URLEncoder
 import java.net.http.HttpResponse
 import java.util.UUID
 
-/** Reading as anyone: published posts only, pages, categories, and old slugs (01-rules 흐름 4, 글 slug). */
+/** 독자 관점의 공개 게시글 목록·상세·카테고리 필터·이전 slug 리다이렉트를 검증합니다(01-rules 흐름 4, 글 slug). */
 class PublishingReadingIntegrationTest : ApiIntegrationTest() {
 
     @LocalServerPort
@@ -52,7 +52,7 @@ class PublishingReadingIntegrationTest : ApiIntegrationTest() {
     fun `numbered pages`() {
         val (owner, blog) = blogger()
         val all = (1..23).map { publish(owner, blog, "글 $it") }
-        // 모두 같은 시각에 발행된 것으로 만들어 ID만으로 순서가 갈리게 한다
+        // 발행 시각을 모두 동일하게 맞춰 ID만으로 페이지 순서가 결정되는지 검증합니다.
         ApiTestEnvironment.execute(
             "update publishing.posts set published_at = '2026-01-01T00:00:00Z' where status = 'PUBLISHED' and blog_id = (select id from publishing.blogs where slug = ?)",
             blog,
@@ -97,7 +97,7 @@ class PublishingReadingIntegrationTest : ApiIntegrationTest() {
         assertThat(found.statusCode()).isEqualTo(200)
         assertThat(found.field("postId")).isEqualTo(id)
         assertThat(found.field("body")).isEqualTo("**본문**입니다")
-        // The author is the blog's owner; the screen asks member for the profile
+        // 작성자는 블로그 소유자이며 화면에서는 회원 컨텍스트에 프로필을 조회합니다.
         assertThat(found.field("authorId")).isEqualTo(owner.get("/me/profile").field("accountId"))
 
         assertThat(reader.get("/blogs/$blog/posts/${enc(draft)}").statusCode()).isEqualTo(404)
@@ -195,7 +195,6 @@ class PublishingReadingIntegrationTest : ApiIntegrationTest() {
         return browser to slug
     }
 
-    /** Writes and publishes a post; returns its id. */
     private fun publish(owner: TestBrowser, blog: String, title: String, body: String = "본문", category: String? = null): String {
         val categoryId = category?.let { name ->
             Regex("\\{\"id\":\"([^\"]+)\",\"name\":\"$name\"").find(reader.get("/blogs/$blog/categories").body())!!.groupValues[1]

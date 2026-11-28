@@ -22,8 +22,8 @@ import java.nio.file.Path
 import java.time.Duration
 
 /**
- * The bucket over the S3 API, which Cloudflare R2 speaks (and MinIO, in tests). The presigned
- * upload signs the content type and length, so the storage refuses any other file.
+ * Cloudflare R2(및 테스트 환경의 MinIO)와 호환되는 S3 API 기반 오브젝트 스토리지 어댑터입니다.
+ * Presigned 업로드 URL 생성 시 Content-Type과 파일 크기를 서명에 포함하여 선언과 다른 파일 업로드를 스토리지 수준에서 차단합니다.
  */
 @Component
 class S3ObjectStorage(
@@ -65,7 +65,7 @@ class S3ObjectStorage(
         s3.putObject(PutObjectRequest.builder().bucket(bucket).key(key).contentType(contentType).build(), RequestBody.fromFile(source))
     }
 
-    /** A thousand at a time, the most one DeleteObjects takes. */
+    /** S3 `DeleteObjects` 요청 한도인 한 번에 최대 1,000개 단위로 페이지네이션하며 일괄 삭제합니다. */
     override fun deletePrefix(prefix: String) {
         s3.listObjectsV2Paginator(ListObjectsV2Request.builder().bucket(bucket).prefix(prefix).build()).forEach { page ->
             val keys = page.contents().map { ObjectIdentifier.builder().key(it.key()).build() }

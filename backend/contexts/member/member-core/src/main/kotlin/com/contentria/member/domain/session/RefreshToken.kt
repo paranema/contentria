@@ -15,11 +15,10 @@ import java.util.Base64
 import java.util.UUID
 
 /**
- * One live refresh token (docs/conventions/security.md, 리프레시 토큰 회전).
+ * 활성 상태의 단일 리프레시 토큰 애그리거트입니다 (`docs/conventions/security.md`, 리프레시 토큰 회전).
  *
- * Its own aggregate: it refers to the account by id only, and is created and destroyed on a
- * different rhythm from the account. Only a hash of the token is stored. The raw value is a
- * bearer credential and exists only in the response that hands it out.
+ * 계정을 ID로만 참조하며 계정과 독립적인 주기로 생성·소멸합니다.
+ * 데이터베이스에는 토큰 해시만 저장하며, 무기명 자격증명인 원문 값은 발급 응답에서만 전달됩니다.
  */
 @Entity
 @Table(name = "refresh_tokens", schema = MemberSchema.NAME)
@@ -50,7 +49,7 @@ class RefreshToken private constructor(
 
     override fun hashCode(): Int = id.hashCode()
 
-    /** The stored token and the raw value to hand to the client. */
+    /** 저장할 리프레시 토큰 엔티티와 클라이언트에 전달할 원문 값을 함께 보관합니다. */
     class Issued(val token: RefreshToken, val rawValue: String)
 
     companion object {

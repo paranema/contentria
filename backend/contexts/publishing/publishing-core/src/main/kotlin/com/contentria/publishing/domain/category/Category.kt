@@ -13,18 +13,16 @@ import com.contentria.publishing.domain.PublishingSchema
 import java.util.UUID
 
 /**
- * One category of a blog. A member of [CategoryTree], reached only through it; every change goes
- * through [CategoryTree.replaceWith], so the mutators here are internal.
+ * 블로그의 개별 카테고리 엔티티입니다. [CategoryTree] 애그리거트에 속하며 트리를 통해서만 접근합니다.
+ * 모든 변경은 [CategoryTree.replaceWith]를 거치므로 내부 변경 메서드는 internal로 제한합니다.
  *
- * The parent is held as an id, not an association: both ends sit in the same aggregate, which
- * loads all of its categories at once anyway.
+ * 상위 카테고리는 같은 애그리거트 안에서 항상 전체 목록과 함께 로드되므로 연관 관계 대신 ID로 보관합니다.
  */
 @Entity
 @Table(
     name = "categories",
     schema = PublishingSchema.NAME,
-    // Checked at commit in the migration (DEFERRABLE): a whole-tree save can insert a slug before
-    // deleting the category that held it.
+    // 전체 트리 저장 시 기존 카테고리 삭제보다 새 슬러그 삽입이 먼저 실행될 수 있으므로 마이그레이션에서 커밋 시점 검증(DEFERRABLE)으로 설정합니다.
     uniqueConstraints = [UniqueConstraint(name = "uq_categories_tree_slug", columnNames = ["tree_id", "slug"])],
 )
 class Category internal constructor(
@@ -52,12 +50,12 @@ class Category internal constructor(
     var slug: String = slug
         protected set
 
-    /** Null for a top-level category. */
+    /** 상위 카테고리 ID이며, 최상위 카테고리인 경우 null입니다. */
     @Column(name = "parent_id")
     var parentId: UUID? = parentId
         protected set
 
-    /** Position among the categories with the same parent, from 0. */
+    /** 같은 상위 카테고리를 가진 형제 카테고리 내에서의 0부터 시작하는 표시 순서입니다. */
     @Column(name = "display_order", nullable = false)
     var displayOrder: Int = displayOrder
         protected set

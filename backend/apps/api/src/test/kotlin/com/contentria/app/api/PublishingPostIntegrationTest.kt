@@ -8,7 +8,7 @@ import org.springframework.boot.test.web.server.LocalServerPort
 import java.net.http.HttpResponse
 import java.util.UUID
 
-/** docs/contexts/publishing/01-rules.md, 흐름 3~5와 글 slug, over HTTP. */
+/** HTTP를 통해 게시글 작성·발행·삭제 및 slug 관리 흐름을 검증합니다(docs/contexts/publishing/01-rules.md, 흐름 3~5, 글 slug). */
 class PublishingPostIntegrationTest : ApiIntegrationTest() {
 
     @LocalServerPort
@@ -94,7 +94,7 @@ class PublishingPostIntegrationTest : ApiIntegrationTest() {
         assertThat(owner.put("/posts/$other/slug", """{"slug":"새-주소"}""").body()).contains("POST_SLUG_TAKEN")
         assertThat(owner.put("/posts/$other/slug", """{"slug":"Not Valid"}""").body()).contains("INVALID_POST_SLUG")
 
-        // 다른 블로그라면 같은 slug를 쓸 수 있다
+        // 다른 블로그에서는 동일한 slug를 사용할 수 있습니다.
         val (elsewhere, otherBlog) = blogger()
         assertThat(elsewhere.post("/blogs/$otherBlog/posts", post("같은 제목", "본문")).field("slug")).isEqualTo("같은-제목")
     }
@@ -145,7 +145,7 @@ class PublishingPostIntegrationTest : ApiIntegrationTest() {
         assertThat(owner.get("/me/posts/$id").statusCode()).isEqualTo(404)
         assertThat(ApiTestEnvironment.row("select count(*) as n from publishing.post_slugs where post_id = ?", UUID.fromString(id))!!["n"]).isEqualTo(0L)
 
-        // 지운 글의 주소는 다시 쓸 수 있다
+        // 삭제된 글의 slug는 다시 사용할 수 있습니다.
         assertThat(owner.post("/blogs/$slug/posts", post("지울 글", "본문")).field("slug")).isEqualTo("지울-글")
     }
 
@@ -214,7 +214,6 @@ class PublishingPostIntegrationTest : ApiIntegrationTest() {
     private fun eventsOfBlog(blogId: String): Long =
         ApiTestEnvironment.row("select count(*) as n from publishing.outbox_event where payload->>'blogId' = ?", blogId)!!["n"] as Long
 
-    /** A signed-in member who owns a fresh blog. */
     private fun blogger(): Pair<TestBrowser, String> {
         val browser = TestBrowser(port).also { it.signUpAsNewMember(codes) }
         val slug = newSlug()

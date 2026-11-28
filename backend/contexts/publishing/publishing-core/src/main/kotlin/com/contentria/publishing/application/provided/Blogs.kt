@@ -2,9 +2,9 @@ package com.contentria.publishing.application.provided
 
 import java.util.UUID
 
-/** docs/contexts/publishing/01-rules.md, 흐름 1. 블로그 만들기 */
+/** 블로그 생성 유스케이스입니다 (docs/contexts/publishing/01-rules.md, 흐름 1). */
 interface CreateBlogUseCase {
-    /** Creates the blog with its sample categories and sample drafts. */
+    /** 샘플 카테고리와 샘플 임시 저장 글을 포함하여 블로그를 생성합니다. */
     fun create(command: CreateBlogCommand): BlogView
 }
 
@@ -19,7 +19,7 @@ data class ChangeBlogSettingsCommand(val requesterId: UUID, val blogSlug: String
 interface GetBlogQuery {
     fun getBySlug(slug: String): BlogView?
 
-    /** The owner's blogs, oldest first. */
+    /** 소유자의 블로그 목록을 생성순으로 조회합니다. */
     fun getOwnedBy(ownerId: UUID): List<BlogView>
 }
 

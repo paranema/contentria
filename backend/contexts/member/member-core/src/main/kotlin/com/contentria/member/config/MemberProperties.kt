@@ -14,10 +14,10 @@ data class MemberProperties(
     val password: Password = Password(),
     val recaptcha: Recaptcha = Recaptcha(),
 ) {
-    /** [secret] is a Base64-encoded key of at least 256 bits. */
+    /** [secret]은 최소 256비트 이상의 Base64 인코딩된 비밀키입니다. */
     data class AccessToken(val secret: String, val ttl: Duration = Duration.ofMinutes(15))
 
-    /** docs/conventions/security.md: Secure comes from configuration, never from the request. */
+    /** `Secure` 속성은 요청이 아니라 설정값에서만 결정합니다 (`docs/conventions/security.md`). */
     data class Cookie(val secure: Boolean = true)
 
     data class Mail(
@@ -27,9 +27,9 @@ data class MemberProperties(
     )
 
     /**
-     * docs/contexts/member/01-rules.md, 사람 확인. [mode] `google` everywhere deployed; `off` for
-     * local development only, where the frontend has no site keys. The secrets have no default
-     * and must be set when the mode is `google`.
+     * 사람 확인 설정입니다 (`docs/contexts/member/01-rules.md`, 사람 확인).
+     * 모든 배포 환경에서는 [mode]를 `google`로 사용하며, 프론트엔드 사이트 키가 없는 로컬 개발 환경에서만 `off`를 허용합니다.
+     * [mode]가 `google`일 때는 두 비밀키를 반드시 설정해야 합니다.
      */
     data class Recaptcha(
         val mode: String = "google",
@@ -41,12 +41,12 @@ data class MemberProperties(
         val required: Boolean get() = mode != "off"
     }
 
-    /** The frontend page that reads `#token=` from a setup or reset link. */
+    /** 비밀번호 설정 또는 재설정 링크의 `#token=` 프래그먼트를 읽는 프론트엔드 페이지 URL입니다. */
     data class Password(val linkUrl: String = "http://localhost:3000/password")
 
     /**
-     * Where the browser lands after a social sign-in or link. Configured, never read from the
-     * request, so the callback cannot be turned into an open redirect.
+     * 소셜 로그인 또는 연동 완료 후 브라우저가 이동할 프론트엔드 URL 설정입니다.
+     * 오픈 리다이렉트 취약점을 방지하기 위해 요청값은 사용하지 않고 설정된 URL로만 이동합니다.
      */
     data class Social(
         val loginSuccessUrl: String = "http://localhost:3000/login/callback",

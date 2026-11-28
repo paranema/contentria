@@ -7,8 +7,8 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Component
 
 /**
- * Writes comment events to `interaction.outbox_event`, in the transaction that writes the comment.
- * The relay in platform/messaging sends them on topic `interaction.comment`, keyed by the comment id.
+ * 댓글 저장 트랜잭션 안에서 `interaction.outbox_event` 테이블에 댓글 이벤트를 기록합니다.
+ * platform/messaging의 릴레이가 댓글 ID를 키로 하여 `interaction.comment` 토픽으로 발행합니다.
  */
 @Component
 class OutboxCommentEvents(jdbc: JdbcTemplate) {
@@ -20,7 +20,7 @@ class OutboxCommentEvents(jdbc: JdbcTemplate) {
     }
 
     private companion object {
-        /** With the schema, the topic: interaction.comment. */
+        /** 스키마 이름과 결합되어 `interaction.comment` 토픽 이름을 이룹니다. */
         const val AGGREGATE = "comment"
     }
 }

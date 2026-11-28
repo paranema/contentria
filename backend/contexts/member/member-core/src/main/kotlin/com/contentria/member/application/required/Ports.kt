@@ -5,68 +5,67 @@ import com.contentria.member.domain.account.Role
 import java.time.Instant
 import java.util.UUID
 
-/** Delivers a verification code to an address. The code never appears anywhere else. */
+/** 이메일 주소로 인증 코드를 발송하는 포트이며, 코드 원문은 발송 외의 곳에 노출되지 않습니다. */
 interface VerificationCodeSender {
     fun send(email: String, code: String, purpose: CodePurpose)
 }
 
 /**
- * What the code will do once returned. The message says so, so that someone who receives a
- * login code they did not ask for knows not to hand it over.
+ * 인증 코드의 사용 목적입니다.
+ * 메일 본문에 목적을 명시하여 본인이 요청하지 않은 로그인 코드 등을 받은 수신자가 코드를 전달하지 않도록 안내합니다.
  */
 enum class CodePurpose {
     SIGN_UP,
     LOGIN,
 
-    /** Sent to the current address: the owner confirms the change (01-rules 흐름 4, 이메일 변경). */
+    /** 이메일 변경 시 소유자 본인 확인을 위해 현재 이메일 주소로 발송하는 코드입니다 (`docs/contexts/member/01-rules.md`, 흐름 4, 이메일 변경). */
     EMAIL_CHANGE_CURRENT,
 
-    /** Sent to the new address: it proves the address. */
+    /** 이메일 변경 시 새 주소의 소유권을 확인하기 위해 새 이메일 주소로 발송하는 코드입니다. */
     EMAIL_CHANGE_NEW,
 
     WITHDRAWAL,
 }
 
-/** Delivers a password setup or reset link carrying [token]. The link's address is the adapter's concern. */
+/** [token]을 포함한 비밀번호 설정·재설정 링크를 발송하며, 구체적인 링크 URL 구성은 어댑터가 담당합니다. */
 interface PasswordLinkSender {
     fun send(email: String, token: String, purpose: PasswordLinkPurpose)
 }
 
 enum class PasswordLinkPurpose {
-    /** First password on a social-only account, asked for while signed in. */
+    /** 소셜 전용 계정이 로그인 상태에서 요청한 최초 비밀번호 설정입니다. */
     SETUP,
 
-    /** Forgotten password, asked for without signing in. */
+    /** 비로그인 상태에서 비밀번호 분실로 요청한 비밀번호 재설정입니다. */
     RESET,
 }
 
 /**
- * Tells an account's owner, at the account's address, that a way into the account was added or
- * removed (docs/contexts/member/02-implementation.md, 이벤트). Sent after commit: a failed send
- * does not undo the change.
+ * 계정의 로그인 수단이 추가·제거되거나 이메일이 변경되었을 때 소유자에게 알림을 발송합니다 (`docs/contexts/member/02-implementation.md`, 이벤트).
+ * 트랜잭션 커밋 이후에 발송되므로 발송 실패가 이미 반영된 변경을 되돌리지는 않습니다.
  */
 interface AccountNoticeSender {
     fun send(email: String, notice: AccountNotice)
 }
 
 sealed interface AccountNotice {
-    /** [automatic] is a link made during a social sign-in because the addresses matched (흐름 2의 7번). */
+    /** [automatic]은 소셜 로그인 중 이메일 주소 일치로 자동 연동된 경우 `true`입니다 (`docs/contexts/member/01-rules.md`, 흐름 2의 7번). */
     data class SocialProviderLinked(val provider: AuthProvider, val automatic: Boolean) : AccountNotice
     data class SocialProviderUnlinked(val provider: AuthProvider) : AccountNotice
 
-    /** Set, changed or reset. */
+    /** 비밀번호 최초 설정, 변경, 또는 재설정 완료 알림입니다. */
     data object PasswordChanged : AccountNotice
 
-    /** Sent to the previous address once the account has moved off it. */
+    /** 이메일 주소 변경이 완료된 뒤 이전 이메일 주소로 발송되는 알림입니다. */
     data object EmailChanged : AccountNotice
 }
 
-/** Produces verification codes from a cryptographically secure source. */
+/** 암호학적으로 안전한 난수원에서 인증 코드를 생성합니다. */
 interface VerificationCodeGenerator {
     fun generate(): String
 }
 
-/** Signs and verifies access tokens. Stateless: verifying one needs no storage. */
+/** 별도 저장소 없이 무상태로 액세스 토큰을 서명하고 검증합니다. */
 interface AccessTokenCodec {
     fun issue(accountId: UUID, roles: Set<Role>, issuedAt: Instant): IssuedAccessToken
     fun verify(token: String, now: Instant): VerifiedAccessToken?

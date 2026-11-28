@@ -26,7 +26,7 @@ class VideoCleanupServiceTest {
     private val now = Instant.parse("2026-10-21T12:00:00Z")
     private val uploader = UUID.randomUUID()
 
-    /** The rows, keyed by id. Finds the same way the named queries do. */
+    /** ID를 키로 하는 인메모리 행 저장소이며, 엔티티의 NamedQuery와 동일한 조건으로 조회합니다. */
     private val rows = mutableMapOf<UUID, Video>()
 
     private val repository = object : VideoRepository {
@@ -43,7 +43,7 @@ class VideoCleanupServiceTest {
         override fun findLockedById(id: UUID) = beforeLock(id).let { rows[id] }
     }
 
-    /** Runs as the lock is taken, to change a video between listing and removing it. */
+    /** 후보 조회와 잠금 획득 사이에 영상 상태가 바뀌는 경쟁 상황을 재현하는 훅입니다. */
     private var beforeLock: (UUID) -> Unit = {}
 
     private val files = mutableSetOf<String>()
@@ -65,7 +65,7 @@ class VideoCleanupServiceTest {
         }
     }
 
-    /** Commits and rolls back nothing; the rows above are the state. */
+    /** 별도 커밋·롤백 동작 없이 위 인메모리 저장소를 그대로 상태로 삼는 테스트용 트랜잭션 템플릿입니다. */
     private val transactions = TransactionTemplate(object : AbstractPlatformTransactionManager() {
         override fun doGetTransaction() = Any()
         override fun doBegin(transaction: Any, definition: TransactionDefinition) = Unit
@@ -76,8 +76,8 @@ class VideoCleanupServiceTest {
     private val service = VideoCleanupService(repository, storage, transactions, Clock.fixed(now, ZoneOffset.UTC))
 
     /**
-     * A video prepared [unusedFor] ago and never attached, unless [attached]. Transcoding started
-     * [transcodingFor] ago when given. Its original and two outputs are in the storage.
+     * [unusedFor] 전에 준비된 영상을 생성하며, [attached]가 참이면 게시글에 연결하고 [transcodingFor]가 주어지면 변환 시작 상태로 전환합니다.
+     * 스토리지에는 원본 파일과 두 개의 변환 산출물을 함께 등록합니다.
      */
     private fun video(unusedFor: Duration, transcodingFor: Duration? = null, attached: Boolean = false): Video {
         val video = Video.prepare(uploader, "video/mp4", 10, "a.mp4", now.minus(unusedFor))

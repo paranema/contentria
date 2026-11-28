@@ -6,10 +6,10 @@ plugins {
     id("contentria-kotlin-common-conventions")
     id("org.springframework.boot")
     id("io.spring.dependency-management")
-    id("org.jetbrains.kotlin.plugin.spring") // kotlin("plugin.spring") 대신 정식 ID 사용
+    id("org.jetbrains.kotlin.plugin.spring") // 컨벤션 스크립트에서는 정식 플러그인 ID를 사용합니다.
 }
 
-// 라이브러리 모듈은 bootJar를 끄고 일반 jar를 생성해야 다른 모듈에서 참조 가능
+// 라이브러리 모듈은 다른 모듈에서 참조할 수 있도록 bootJar를 비활성화하고 일반 JAR만 생성합니다.
 tasks.named<BootJar>("bootJar") {
     enabled = false
 }

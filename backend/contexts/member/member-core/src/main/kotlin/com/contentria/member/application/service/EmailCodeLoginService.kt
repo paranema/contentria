@@ -18,7 +18,7 @@ import org.springframework.transaction.support.TransactionTemplate
 import java.time.Clock
 import java.util.UUID
 
-/** docs/contexts/member/01-rules.md, 흐름 6. 이메일 코드 로그인 */
+/** 이메일 코드 로그인 유스케이스 구현체입니다 (`docs/contexts/member/01-rules.md`, 흐름 6. 이메일 코드 로그인). */
 @Service
 class EmailCodeLoginService(
     private val accounts: AccountRepository,
@@ -31,17 +31,16 @@ class EmailCodeLoginService(
 ) : StartEmailCodeLoginUseCase, CompleteEmailCodeLoginUseCase {
 
     /**
-     * 1번: 계정이 없으면 코드를 보내지 않는다. 2번: 시도를 만들고 코드를 보낸다.
+     * 계정이 없으면 코드를 발송하지 않고, 계정이 있으면 로그인 시도를 저장하고 코드를 발송합니다 (흐름 6의 1~2번).
      *
-     * For an unknown address the id handed back is fresh and stored nowhere, so completing it
-     * fails exactly the way an expired attempt does.
+     * 미가입 주소에는 저장되지 않는 새 ID만 반환하므로, 완료 요청 시 만료된 시도와 동일하게 실패합니다.
      */
     @Transactional
     override fun start(email: String): UUID {
         val normalized = EmailAddresses.normalize(email)
         if (accounts.findByEmail(normalized) == null) return Ids.newId()
 
-        // A resend invalidates every earlier code for the address.
+        // 재발송 시 해당 주소로 먼저 발급된 코드를 모두 무효화합니다.
         attempts.deleteByEmail(normalized)
 
         val code = codes.generate()
@@ -51,9 +50,9 @@ class EmailCodeLoginService(
     }
 
     /**
-     * 3번: 코드가 맞고 계정이 ACTIVE면 세션을 시작한다.
+     * 코드가 일치하고 계정이 `ACTIVE` 상태이면 세션을 시작합니다 (흐름 6의 3번).
      *
-     * As in sign-up, a wrong code is recorded and committed before the failure is reported.
+     * 회원가입과 마찬가지로 코드 오입력 횟수를 먼저 커밋한 뒤 실패 예외를 던집니다.
      */
     override fun complete(attemptId: UUID, code: String): IssuedSession = transactions.runCodeChecked {
         val attempt = attempts.findById(attemptId) ?: return@runCodeChecked CodeChecked.Rejected(Reason.EXPIRED)
@@ -62,11 +61,10 @@ class EmailCodeLoginService(
             ?.let { return@runCodeChecked CodeChecked.Rejected(it) }
         attempts.delete(attempt)
 
-        // The address may have left its account since the code was sent: changed, or anonymised on closing.
+        // 코드 발송 이후 이메일이 변경되었거나 탈퇴로 익명화되었을 수 있으므로 다시 조회합니다.
         val account = accounts.findByEmail(attempt.email) ?: return@runCodeChecked CodeChecked.Rejected(Reason.EXPIRED)
 
-        // Refusing an account that is not ACTIVE rolls the delete back with it. The attempt then
-        // lives until it expires, and returning the code again is refused the same way.
+        // ACTIVE가 아닌 계정은 예외로 거부되어 시도 삭제도 함께 롤백되며, 만료 전 재시도 시에도 동일하게 거부됩니다.
         account.authenticateWithEmailCode(attempt.email)
         CodeChecked.Done(sessions.startFor(account))
     }

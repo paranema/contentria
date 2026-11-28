@@ -2,22 +2,22 @@ package com.contentria.media.application.provided
 
 import com.contentria.shared.exception.DomainException
 
-/** Failures decided by a use case rather than by a single image. */
+/** 단일 이미지 엔티티의 불변식이 아니라 유스케이스 수준에서 판별하는 예외입니다. */
 sealed class MediaUseCaseException(message: String) : DomainException(message) {
 
-    /** Someone else's image answers as one that does not exist (01-rules 흐름 2의 1번, 흐름 5의 1번). */
+    /** 타인의 이미지는 존재하지 않는 이미지와 동일하게 응답합니다 (`01-rules` 흐름 2의 1번, 흐름 5의 1번). */
     class ImageNotFound :
         MediaUseCaseException("No such image")
 
-    /** 01-rules 흐름 1의 3번 */
+    /** 회원별 일일 업로드 용량 한도를 초과했을 때 발생합니다 (`01-rules` 흐름 1의 3번). */
     class DailyLimitReached :
         MediaUseCaseException("A member uploads at most 100MB a day")
 
-    /** 01-rules 흐름 2의 3번: the browser has not finished putting the file. */
+    /** 브라우저가 스토리지에 파일 업로드를 아직 완료하지 않았을 때 발생합니다 (`01-rules` 흐름 2의 3번). */
     class UploadMissing :
         MediaUseCaseException("The file is not in the storage yet")
 
-    /** 01-rules 흐름 2의 4번: the file is not what was declared. The image is gone. */
+    /** 업로드된 파일이 선언한 이미지 형식과 일치하지 않을 때 발생하며, 해당 이미지와 기록은 즉시 삭제됩니다 (`01-rules` 흐름 2의 4번). */
     class ContentMismatch :
         MediaUseCaseException("The file is not the declared image format")
 }

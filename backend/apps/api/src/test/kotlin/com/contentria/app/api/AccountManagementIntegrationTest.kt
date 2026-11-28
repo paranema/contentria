@@ -14,8 +14,8 @@ import org.springframework.boot.test.web.server.LocalServerPort
 import java.util.UUID
 
 /**
- * docs/contexts/member/01-rules.md, 흐름 4. 계정 관리, over HTTP. Each test also checks 공통의 세션
- * 무효화: a second browser signed in to the same account loses its session.
+ * HTTP를 통해 계정 관리 흐름을 검증합니다(docs/contexts/member/01-rules.md, 흐름 4. 계정 관리).
+ * 각 테스트는 같은 계정으로 로그인한 다른 브라우저의 세션이 종료되는 공통 세션 무효화 규칙도 함께 확인합니다.
  */
 class AccountManagementIntegrationTest : ApiIntegrationTest() {
 
@@ -34,8 +34,7 @@ class AccountManagementIntegrationTest : ApiIntegrationTest() {
     @Autowired
     private lateinit var accountStatus: GetAccountStatusQuery
 
-    // Generated without any string literal: a quoted value assigned to a password-like name reads
-    // as a leaked secret to secret scanners, even when the value is random.
+    // 비밀키 스캐너가 비밀번호 변수명의 문자열 리터럴을 유출된 비밀로 오탐하지 않도록 실행 시 생성합니다.
     private val password = UUID.randomUUID().toString()
     private val newPassword = UUID.randomUUID().toString()
 
@@ -80,7 +79,7 @@ class AccountManagementIntegrationTest : ApiIntegrationTest() {
         assertThat(reused.statusCode()).isEqualTo(400)
         assertThat(reused.body()).contains("INVALID_PASSWORD_TOKEN")
 
-        // 구글로 연 세션은 끝났다. 비밀번호가 생겼으므로 설정 링크는 더 받지 않는다.
+        // Google 로그인으로 연 기존 세션이 종료되고, 비밀번호 설정 이후에는 설정 링크 발급을 거부합니다.
         assertThat(browser.post("/auth/refresh", "").statusCode()).isEqualTo(401)
         val signedIn = signedIn(email, newPassword)
         assertThat(signedIn.post("/me/password/setup-link", "").body()).contains("PASSWORD_ALREADY_SET")
@@ -118,7 +117,7 @@ class AccountManagementIntegrationTest : ApiIntegrationTest() {
         val otherDevice = signedIn(email, password)
         val taken = newEmail().also { signUp(it) }
 
-        // 변경 전에 옛 주소로 나간 재설정 링크
+        // 이메일 변경 전에 기존 주소로 발급해 둔 재설정 링크입니다.
         TestBrowser(port).post("/auth/password/reset-link", """{"email":"$email","recaptchaV3Token":"${FakeHumanVerifier.HUMAN}"}""")
         val oldLink = links.lastTokenFor(email, PasswordLinkPurpose.RESET)
 
@@ -131,7 +130,7 @@ class AccountManagementIntegrationTest : ApiIntegrationTest() {
         val newCode = codes.lastCodeFor(newAddress, CodePurpose.EMAIL_CHANGE_NEW)
 
         assertThat(browser.post("/me/email-change/complete", emailChange(attemptId, newCode, currentCode)).body()).contains("VERIFICATION_MISMATCH")
-        // 다른 계정은 남의 시도를 완료할 수 없다
+        // 다른 계정은 타인의 변경 시도를 완료할 수 없습니다.
         assertThat(signedIn(taken, password).post("/me/email-change/complete", emailChange(attemptId, currentCode, newCode)).body())
             .contains("VERIFICATION_EXPIRED")
         assertThat(browser.get("/me/profile").field("email")).isEqualTo(email)
@@ -175,10 +174,10 @@ class AccountManagementIntegrationTest : ApiIntegrationTest() {
         assertThat(profile["display_name"]).isEqualTo(displayName)
         assertThat(profile["withdrawn_at"]).isNotNull()
 
-        // 다른 컨텍스트에는 탈퇴로 보인다
+        // 다른 컨텍스트에는 탈퇴 상태(CLOSED)로 조회됩니다.
         assertThat(accountStatus.get(accountId)?.status).isEqualTo(AccountStatusView.Status.CLOSED)
 
-        // 주소를 놓아줬으므로 같은 주소로 다시 가입할 수 있다
+        // 이메일이 해제되었으므로 동일한 주소로 재가입할 수 있습니다.
         assertThat(signUp(email)).isNotEqualTo(accountId.toString())
     }
 
@@ -207,7 +206,7 @@ class AccountManagementIntegrationTest : ApiIntegrationTest() {
         return completed.field("accountId")
     }
 
-    /** Another browser signed in to the same account: the session that invalidation must end. */
+    /** 세션 무효화 여부를 검증하기 위해 같은 계정으로 로그인한 별도의 브라우저를 생성합니다. */
     private fun signedIn(email: String, password: String): TestBrowser =
         TestBrowser(port).also { check(it.post("/auth/login", """{"email":"$email","password":"$password","recaptchaV3Token":"${FakeHumanVerifier.HUMAN}"}""").statusCode() == 200) }
 

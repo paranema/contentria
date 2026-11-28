@@ -9,9 +9,8 @@ import org.springframework.stereotype.Component
 import java.util.UUID
 
 /**
- * The blog dashboard, put together from publishing and analytics (docs/strategic/04-context-map.md,
- * 조회 조합; docs/contexts/analytics/01-rules.md, 흐름 3). Neither context knows the other's part:
- * publishing says whose blog it is and what the posts are called, analytics gives the numbers.
+ * 출판과 분석 컨텍스트를 조합해 블로그 대시보드를 구성합니다(docs/strategic/04-context-map.md, 조회 조합;
+ * docs/contexts/analytics/01-rules.md, 흐름 3). 출판은 블로그 소유자와 글 정보를 제공하고 분석은 방문 수치를 제공합니다.
  */
 @Component
 class BlogDashboard(
@@ -21,10 +20,10 @@ class BlogDashboard(
 ) {
 
     fun of(requesterId: UUID, blogSlug: String, range: DashboardRange): DashboardView {
-        // 흐름 3의 1번: someone else's blog answers as one that does not exist.
+        // 다른 회원의 블로그는 존재하지 않는 블로그와 동일하게 처리합니다(흐름 3의 1번).
         val blog = blogs.getBlogBySlug(blogSlug)?.takeIf { it.ownerId == requesterId } ?: throw DashboardBlogNotFound()
 
-        // Asked for more than shown: a popular post deleted since has no title and drops out.
+        // 집계 이후 삭제된 인기 글은 제목이 없어 제외되므로 표시 개수보다 넉넉히 조회합니다.
         val ranked = traffic.popularPosts(blog.blogId, POPULAR_DAYS, POPULAR_SHOWN * 2)
         val titles = posts.getTitles(ranked.map { it.postId }.toSet())
         val popular = ranked.mapNotNull { entry ->
@@ -40,13 +39,13 @@ class BlogDashboard(
     }
 
     private companion object {
-        /** 01-rules, 처음 정하는 값: the last 30 days' top five. */
+        /** 최근 30일 기준 상위 5개 인기 글을 노출합니다(01-rules, 처음 정하는 값). */
         const val POPULAR_DAYS = 30
         const val POPULAR_SHOWN = 5
     }
 }
 
-/** 01-rules, 처음 정하는 값 */
+/** 대시보드 조회 기간 선택지입니다(01-rules, 처음 정하는 값). */
 enum class DashboardRange(val value: String, val days: Int) {
     TWO_WEEKS("2weeks", 14),
     THIRTY_DAYS("30days", 30),

@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
 import java.util.UUID
 
-/** docs/contexts/media/01-rules.md, 흐름 V3, V4. */
+/** 게시글에 첨부된 영상을 동기화하고 조회하는 서비스입니다 (`docs/contexts/media/01-rules.md`, 흐름 V3, V4). */
 @Service
 class PostVideoService(
     private val videos: VideoRepository,
@@ -20,7 +20,7 @@ class PostVideoService(
     private val clock: Clock,
 ) : PostVideoAttachments, GetPostVideosQuery {
 
-    /** The post's video becomes [videoId] if it is the owner's; any other video the post had lets go. */
+    /** [videoId]가 작성자 본인의 영상이면 게시글에 연결하고, 기존에 게시글에 연결되어 있던 다른 영상은 연결을 해제합니다. */
     @Transactional
     override fun syncPostVideo(postId: UUID, ownerId: UUID, videoId: UUID?) {
         val now = clock.instant()

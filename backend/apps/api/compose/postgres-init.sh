@@ -1,6 +1,6 @@
 #!/bin/sh
-# 로컬 compose의 PostgreSQL이 처음 뜰 때 한 번 돈다(데이터가 비어 있을 때만).
-# 운영과 같은 스크립트로 롤과 스키마를 만들고, 비밀번호는 모두 local로 둔다.
+# 로컬 compose의 PostgreSQL 데이터 볼륨이 비어 있을 때 최초 1회 실행됩니다.
+# 운영과 동일한 스크립트로 롤과 스키마를 생성하며 로컬 비밀번호는 모두 local로 설정합니다.
 set -eu
 
 password=local

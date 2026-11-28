@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
-/** Boots Hibernate against the entities with no database: mappings are valid, constraints are declared. */
+/** 데이터베이스 없이 엔티티 메타데이터만으로 Hibernate를 기동해 매핑 유효성과 제약 선언을 검증합니다. */
 class SchemaMappingTest {
 
     @Test

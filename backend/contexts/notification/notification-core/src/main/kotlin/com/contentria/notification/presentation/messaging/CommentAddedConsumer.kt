@@ -9,7 +9,7 @@ import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.kafka.annotation.KafkaListener
 import org.springframework.stereotype.Component
 
-/** Tells the blog's owner and the replied-to commenter of a comment (02-implementation, 이벤트). */
+/** 댓글 작성 이벤트를 수신해 블로그 소유자와 부모 댓글 작성자에게 알림을 생성합니다 (02-implementation, 이벤트). */
 @Component
 class CommentAddedConsumer(
     @Qualifier(NotificationInbox.BEAN) private val inbox: Inbox,
@@ -35,7 +35,7 @@ class CommentAddedConsumer(
     }
 
     companion object {
-        /** The consumer group, and the consumer's name in the inbox. */
+        /** Kafka 컨슈머 그룹 ID이자 인박스에 기록되는 소비자 식별자입니다. */
         const val CONSUMER = "notification.comment-added"
     }
 }

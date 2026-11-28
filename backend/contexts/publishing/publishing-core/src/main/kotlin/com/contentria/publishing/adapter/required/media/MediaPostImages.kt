@@ -7,8 +7,8 @@ import org.springframework.stereotype.Component
 import java.util.UUID
 
 /**
- * The translation layer to media: the only place publishing references it. When media moves to
- * its own service, only this class changes to make a network call.
+ * 미디어 컨텍스트와의 연동을 담당하는 변환 계층으로, 출판 컨텍스트에서 미디어를 참조하는 유일한 지점입니다.
+ * 향후 미디어 컨텍스트가 별도 서비스로 분리되면 네트워크 호출을 수행하도록 이 클래스만 변경합니다.
  */
 @Component
 class MediaPostImages(

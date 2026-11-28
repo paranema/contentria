@@ -17,14 +17,14 @@ import java.security.SecureRandom
 import java.util.Base64
 import java.util.UUID
 
-/** One PostgreSQL, one Kafka, one MinIO and one fake Google for every API integration test in this JVM. */
+/** JVM 내 모든 API 통합 테스트가 공유하는 PostgreSQL, Kafka, MinIO, 가짜 Google 환경입니다. */
 object ApiTestEnvironment {
 
     const val LOGIN_SUCCESS_URL = "http://frontend.test/login/callback"
     const val LOGIN_FAILURE_URL = "http://frontend.test/login"
     const val LINK_RESULT_URL = "http://frontend.test/settings/account"
 
-    /** One Flyway per context, as the migrator runs them. */
+    /** migrator와 동일하게 컨텍스트별로 Flyway를 실행합니다. */
     private val postgres = PostgreSQLContainer("postgres:17").apply {
         start()
         listOf("member", "publishing", "interaction", "notification", "media", "analytics").forEach { context ->
@@ -41,8 +41,8 @@ object ApiTestEnvironment {
     val google = FakeOidcProvider().apply { start() }
 
     /**
-     * The images' bucket, S3 like Cloudflare R2. Anyone may read, as the public image domain allows.
-     * MinIO no longer publishes images on Docker Hub; Chainguard's build offers only `latest` free of charge.
+     * Cloudflare R2와 동일한 S3 호환 이미지 저장소이며 공개 도메인과 같이 익명 읽기를 허용합니다.
+     * 공식 MinIO Docker Hub 이미지 배포가 중단되어 무료로 제공되는 Chainguard의 `latest` 이미지를 사용합니다.
      */
     private val minio = MinIOContainer(
         DockerImageName.parse("cgr.dev/chainguard/minio:latest").asCompatibleSubstituteFor("minio/minio"),
@@ -50,7 +50,7 @@ object ApiTestEnvironment {
 
     const val MEDIA_BUCKET = "contentria-media"
 
-    /** S3 access to the test bucket, for setting it up and for looking at what an API call left in it. */
+    /** 테스트 버킷 초기 설정 및 API 호출 후 저장소 상태 확인에 사용하는 S3 클라이언트입니다. */
     val storage: S3Client = S3Client.builder()
         .endpointOverride(URI.create(minio.s3URL))
         .region(Region.US_EAST_1)
@@ -67,17 +67,17 @@ object ApiTestEnvironment {
             }
         }
 
-    /** What image addresses start with in tests: the bucket read anonymously over path-style S3. */
+    /** 테스트에서 이미지 공개 주소의 접두어로 사용하는 경로 방식 S3 버킷 주소입니다. */
     val mediaPublicBaseUrl: String get() = "${minio.s3URL}/$MEDIA_BUCKET"
 
-    /** Topics are created as they are first used, as in local development. */
+    /** 로컬 개발 환경과 동일하게 첫 사용 시점에 토픽이 자동 생성됩니다. */
     val kafka = KafkaContainer("apache/kafka:4.1.0").apply { start() }
 
     private val visitorKeySecret = UUID.randomUUID().toString() + UUID.randomUUID()
 
     private val accessTokenSecret = Base64.getEncoder().encodeToString(ByteArray(32).also(SecureRandom()::nextBytes))
 
-    /** One row of [sql] as column name to value, or null. For checking what an API call left behind. */
+    /** [sql] 실행 결과의 첫 행을 컬럼명-값 맵으로 반환하며, 결과가 없으면 null을 반환합니다. */
     fun row(sql: String, vararg args: Any): Map<String, Any?>? =
         DriverManager.getConnection(postgres.jdbcUrl, postgres.username, postgres.password).use { connection ->
             connection.prepareStatement(sql).use { statement ->
@@ -89,7 +89,7 @@ object ApiTestEnvironment {
             }
         }
 
-    /** Runs [sql] as the superuser. For state no API can produce yet, such as a suspended account. */
+    /** 아직 API로 만들 수 없는 상태(예: 계정 정지)를 준비할 때 슈퍼유저 권한으로 [sql]을 실행합니다. */
     fun execute(sql: String, vararg args: Any) {
         DriverManager.getConnection(postgres.jdbcUrl, postgres.username, postgres.password).use { connection ->
             connection.prepareStatement(sql).use { statement ->
@@ -119,14 +119,14 @@ object ApiTestEnvironment {
         registry.add("contentria.member.access-token.secret") { accessTokenSecret }
         registry.add("contentria.member.cookie.secure") { false }
         registry.add("contentria.member.mail.mode") { "log" }
-        // Never sent anywhere: FakeHumanVerifier answers in place of Google.
+        // Google 대신 FakeHumanVerifier가 검증하므로 외부로 전송되지 않는 임의 키를 설정합니다.
         registry.add("contentria.member.recaptcha.v3-secret-key") { UUID.randomUUID().toString() }
         registry.add("contentria.member.recaptcha.v2-secret-key") { UUID.randomUUID().toString() }
         registry.add("contentria.member.social.login-success-url") { LOGIN_SUCCESS_URL }
         registry.add("contentria.member.social.login-failure-url") { LOGIN_FAILURE_URL }
         registry.add("contentria.member.social.link-result-url") { LINK_RESULT_URL }
 
-        // Boot keeps the rest of Google's settings, including its issuer, which the fake signs as.
+        // issuer를 포함한 나머지 Google 기본 설정은 Spring Boot 기본값을 그대로 유지합니다.
         registry.add("spring.security.oauth2.client.registration.google.client-id") { FakeOidcProvider.CLIENT_ID }
         registry.add("spring.security.oauth2.client.registration.google.client-secret") { "test-${UUID.randomUUID()}" }
         registry.add("spring.security.oauth2.client.provider.google.authorization-uri") { google.url("/authorize") }

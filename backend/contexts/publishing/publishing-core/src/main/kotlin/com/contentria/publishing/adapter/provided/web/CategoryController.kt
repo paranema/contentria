@@ -17,8 +17,8 @@ import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
 /**
- * docs/contexts/publishing/01-rules.md, 흐름 2. The editor loads the tree with its version, edits
- * it, and puts the whole tree back with that version.
+ * 블로그 카테고리 트리 조회 및 편집을 처리하는 컨트롤러입니다 (docs/contexts/publishing/01-rules.md, 흐름 2).
+ * 편집 화면에서 버전과 함께 트리를 불러와 수정한 뒤, 해당 버전과 전체 트리를 함께 전달해 갱신합니다.
  */
 @RestController
 @RequestMapping("/blogs/{slug}/categories")

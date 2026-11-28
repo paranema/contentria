@@ -8,5 +8,5 @@ class GammaService(val repository: GammaRepository, val client: GammaClient) {
     fun first(): GammaEntity? = null
 }
 
-/** Breaks the direction rule: application reaching up into presentation. */
+/** application 계층이 상위 presentation 계층을 역참조하여 의존 방향 규칙을 위반하는 픽스처입니다. */
 class ServiceUsingController(val controller: com.contentria.gamma.presentation.web.GammaController)

@@ -21,7 +21,7 @@ import org.springframework.transaction.support.TransactionTemplate
 import java.time.Clock
 import java.util.UUID
 
-/** docs/contexts/member/01-rules.md, 흐름 1. 로컬 회원가입 */
+/** 로컬 이메일 회원가입 유스케이스 구현체입니다 (`docs/contexts/member/01-rules.md`, 흐름 1. 로컬 회원가입). */
 @Service
 class EmailSignUpService(
     private val accounts: AccountRepository,
@@ -35,13 +35,13 @@ class EmailSignUpService(
     private val clock: Clock,
 ) : StartEmailSignUpUseCase, CompleteEmailSignUpUseCase {
 
-    /** 1번: 같은 이메일 계정이 있으면 409. 2번: 시도를 만들고 코드를 보낸다. 계정은 만들지 않는다. */
+    /** 이미 등록된 이메일이면 409 예외를 던지고, 미가입 이메일이면 가입 시도를 생성해 코드를 발송하며 계정은 아직 만들지 않습니다 (흐름 1의 1~2번). */
     @Transactional
     override fun start(email: String): UUID {
         val normalized = EmailAddresses.normalize(email)
         rejectIfRegistered(normalized)
 
-        // A resend invalidates every earlier code for the address.
+        // 재발송 시 해당 주소로 먼저 발급된 코드를 모두 무효화합니다.
         attempts.deleteByEmail(normalized)
 
         val code = codes.generate()
@@ -51,10 +51,9 @@ class EmailSignUpService(
     }
 
     /**
-     * 3번: 코드가 맞으면 계정(ACTIVE), 로컬 자격증명, 프로필을 한 트랜잭션에서 만든다.
+     * 코드가 일치하면 활성 계정(`ACTIVE`), 로컬 자격증명, 프로필을 단일 트랜잭션에서 생성합니다 (흐름 1의 3번).
      *
-     * A wrong code is recorded and committed before the failure is reported. Throwing inside
-     * the transaction would roll the failed-attempt count back and make the limit meaningless.
+     * 트랜잭션 안에서 예외를 던지면 실패 횟수 증가까지 롤백되므로, 오입력 횟수를 먼저 커밋한 뒤 실패 예외를 던집니다.
      */
     override fun complete(command: CompleteEmailSignUpCommand): IssuedSession = transactions.runCodeChecked {
         val attempt = attempts.findById(command.attemptId) ?: return@runCodeChecked CodeChecked.Rejected(Reason.EXPIRED)

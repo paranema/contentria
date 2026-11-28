@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.support.TransactionTemplate
 import java.util.UUID
 
-/** docs/contexts/publishing/01-rules.md, 흐름 2. 카테고리 편집 */
+/** 카테고리 트리 조회 및 편집을 처리하는 서비스입니다 (docs/contexts/publishing/01-rules.md, 흐름 2). */
 @Service
 class CategoryTreeService(
     private val blogs: BlogRepository,
@@ -38,25 +38,25 @@ class CategoryTreeService(
         val blogId = try {
             transactions.execute { editInTransaction(command) }!!
         } catch (e: OptimisticLockingFailureException) {
-            // Another save committed between this one's read and its write.
+            // 조회와 저장 사이에 다른 요청의 변경 사항이 먼저 커밋된 경우 발생합니다.
             throw PublishingUseCaseException.StaleCategoryTree()
         }
-        // Read back after commit: the version is raised as the edit commits, after the edit returns.
+        // 버전 증가는 편집 트랜잭션 커밋 시점에 반영되므로 커밋 이후에 다시 조회하여 반환합니다.
         return transactions.execute { trees.findById(blogId)!!.view() }!!
     }
 
-    /** Returns the blog id. */
+    /** 편집을 수행하고 대상 블로그 ID를 반환합니다. */
     private fun editInTransaction(command: EditCategoryTreeCommand): UUID {
-        // 1번
+        // 흐름 2의 1번: 블로그 존재 여부와 소유자 권한을 확인합니다.
         val blog = blogs.findBySlug(command.blogSlug) ?: throw PublishingUseCaseException.BlogNotFound()
         if (!blog.isOwnedBy(command.requesterId)) throw PublishingUseCaseException.NotBlogOwner()
 
         val tree = trees.findForEdit(blog.id) ?: error("Blog ${blog.id} has no category tree")
-        // The editor worked on an older tree; saving it would undo the other change.
+        // 편집기가 이전 버전의 트리를 기준으로 작업했으므로 다른 변경을 덮어쓰지 않도록 거부합니다.
         if (tree.version != command.expectedVersion) throw PublishingUseCaseException.StaleCategoryTree()
 
         val edit = CategoryTreeEdit(command.nodes)
-        // 2~4번 before 5번, so the first rule the edit breaks is the one reported.
+        // 위반한 첫 번째 규칙을 순서대로 알리기 위해 5번보다 앞서 흐름 2의 2~4번을 먼저 검증합니다.
         tree.validate(edit)
         val removed = tree.categoryIdsRemovedBy(edit)
         if (removed.isNotEmpty() && posts.existsByCategoryIdIn(removed)) throw PublishingUseCaseException.CategoriesInUse()

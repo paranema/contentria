@@ -14,10 +14,9 @@ import jakarta.persistence.UniqueConstraint
 import java.util.UUID
 
 /**
- * A slug a post has had, its current one included. A member of [Post].
+ * 현재 슬러그를 포함하여 게시글이 보유했던 슬러그 이력 엔티티로, [Post]에 속합니다.
  *
- * Carries the blog id so that one unique constraint, `(blog_id, slug)`, keeps current and old
- * slugs apart across every post of the blog (02-implementation, DB 제약).
+ * `(blog_id, slug)` 단일 고유 제약 조건으로 블로그 내 모든 게시글의 현재 및 이전 슬러그 중복을 방지하기 위해 블로그 ID를 함께 보관합니다 (02-implementation, DB 제약).
  */
 @Entity
 @Table(

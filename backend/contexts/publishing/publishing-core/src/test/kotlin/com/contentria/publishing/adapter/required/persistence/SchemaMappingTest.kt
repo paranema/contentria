@@ -9,9 +9,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Boots Hibernate against the entity classes with no database attached. Building the session
- * factory validates the mappings (a `mappedBy` naming a missing field fails here), and the
- * generated script is asserted on so the constraints behind the rules cannot be dropped silently.
+ * 데이터베이스 없이 엔티티 클래스로만 Hibernate를 기동하여 매핑 유효성을 검증하고,
+ * 생성된 DDL 스크립트를 통해 도메인 규칙을 뒷받침하는 제약 조건이 누락되지 않았는지 확인합니다.
  */
 class SchemaMappingTest {
 

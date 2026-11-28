@@ -12,8 +12,8 @@ import org.springframework.boot.test.web.server.LocalServerPort
 import java.util.UUID
 
 /**
- * Events between contexts through a real Kafka: the relay, the envelope, the inbox, and the dead
- * letters (docs/architecture/03-context-integration.md, 이벤트; interaction 02-implementation, 이벤트).
+ * 실제 Kafka를 통한 컨텍스트 간 이벤트 릴레이, 봉투 형식, 인박스 중복 제거, DLT 처리를 검증합니다
+ * (docs/architecture/03-context-integration.md, 이벤트; interaction 02-implementation, 이벤트).
  */
 class InteractionEventsIntegrationTest : ApiIntegrationTest() {
 
@@ -59,14 +59,14 @@ class InteractionEventsIntegrationTest : ApiIntegrationTest() {
         val delivered = read("publishing.post") { it.key() == post && EventEnvelope.parse(it.value()).type == "PostDeleted" }
         eventually { inboxed(EventEnvelope.parse(delivered).eventId) }
 
-        // 처리했다면 지웠을 행을 직접 넣고, 같은 메시지를 다시 보낸다
+        // 중복 이벤트가 재처리되었다면 삭제되었을 행을 직접 넣고 동일한 메시지를 다시 발행합니다.
         ApiTestEnvironment.execute(
             "insert into interaction.likes (id, account_id, post_id, blog_id, created_at, updated_at) values (?, ?, ?, ?, now(), now())",
             UUID.randomUUID(), UUID.randomUUID(), UUID.fromString(post), UUID.fromString(blog.id),
         )
         produce("publishing.post", post, delivered)
 
-        // 토픽의 파티션이 하나라, 뒤에 보낸 이벤트가 처리되면 앞의 것도 처리된 것이다
+        // 단일 파티션 토픽이므로 뒤에 발행한 마커 이벤트가 처리되면 앞선 중복 메시지도 이미 소비된 상태입니다.
         val marker = publish(blog)
         member().send("PUT", "/posts/$marker/like", "")
         blog.owner.delete("/posts/$marker")
@@ -121,7 +121,6 @@ class InteractionEventsIntegrationTest : ApiIntegrationTest() {
         return Blog(owner, ownerId, slug, created.field("blogId"))
     }
 
-    /** Writes and publishes a post; returns its id. */
     private fun publish(blog: Blog): String {
         val draft = """{"title":"글 ${UUID.randomUUID().toString().take(8)}","body":"본문","categoryId":null}"""
         val id = blog.owner.post("/blogs/${blog.slug}/posts", draft).field("postId")

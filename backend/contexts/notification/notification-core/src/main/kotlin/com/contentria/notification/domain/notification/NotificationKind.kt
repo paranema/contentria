@@ -1,14 +1,14 @@
 package com.contentria.notification.domain.notification
 
-/** docs/contexts/notification/01-rules.md, 알림 종류. */
+/** 알림의 종류를 나타냅니다 (docs/contexts/notification/01-rules.md, 알림 종류). */
 enum class NotificationKind {
 
-    /** A blog the recipient subscribes to published a post. */
+    /** 구독 중인 블로그에 새 글이 발행되었음을 알립니다. */
     NEW_POST,
 
-    /** Someone commented or replied on the recipient's post. */
+    /** 수신자의 게시글에 댓글이나 답글이 달렸음을 알립니다. */
     COMMENT_ON_POST,
 
-    /** Someone replied to the recipient's comment. */
+    /** 수신자의 댓글에 답글이 달렸음을 알립니다. */
     REPLY_TO_COMMENT,
 }

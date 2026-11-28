@@ -4,14 +4,14 @@ import java.time.Instant
 import java.util.UUID
 
 interface RefreshSessionUseCase {
-    /** Rotates the refresh token: the presented one stops working, a new pair is returned. */
+    /** 리프레시 토큰을 회전하여 기존 토큰을 무효화하고 새 토큰 쌍을 반환합니다. */
     fun refresh(refreshToken: String): IssuedSession
 }
 
 interface LogoutUseCase {
     /**
-     * Ends the session [refreshToken] belongs to, and only that one. A missing, unknown or already
-     * rotated token is not an error: the caller is signed out either way.
+     * [refreshToken]에 해당하는 현재 세션만 종료합니다.
+     * 토큰이 없거나 알 수 없거나 이미 회전된 경우에도 오류를 던지지 않고 로그아웃 처리합니다.
      */
     fun logout(refreshToken: String?)
 }

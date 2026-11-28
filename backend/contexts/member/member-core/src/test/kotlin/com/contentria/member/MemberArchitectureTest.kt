@@ -7,7 +7,7 @@ import com.tngtech.archunit.junit.ArchTest
 import com.tngtech.archunit.lang.ArchRule
 import com.tngtech.archunit.lang.CompositeArchRule
 
-/** member is hexagonal (docs/architecture/02-context-architecture.md, 컨텍스트별 배정). */
+/** `member` 컨텍스트가 헥사고날 아키텍처 규칙을 준수하는지 검증합니다 (`docs/architecture/02-context-architecture.md`, 컨텍스트별 배정). */
 @AnalyzeClasses(packages = ["com.contentria.member"], importOptions = [ImportOption.DoNotIncludeTests::class])
 class MemberArchitectureTest {
 

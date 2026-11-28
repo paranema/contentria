@@ -13,7 +13,7 @@ import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
-/** The image cleanup job through a real PostgreSQL and S3 API (media 01-rules 흐름 6). */
+/** 실제 PostgreSQL과 S3 API를 대상으로 이미지 정리 배치 잡을 검증합니다(media 01-rules 흐름 6). */
 class MediaCleanupJobIntegrationTest : BatchIntegrationTest() {
 
     @Autowired
@@ -38,7 +38,7 @@ class MediaCleanupJobIntegrationTest : BatchIntegrationTest() {
         assertThat(listOf(freshUpload, recentlyUnused, attached).filter { exists(it) && stored(it) }).hasSize(3)
     }
 
-    /** An image record and its file: ready when [unattachedSince] is given or [ready] says so, uploading otherwise. */
+    /** 이미지 레코드와 저장소 파일을 생성합니다. [ready]가 참이면 READY 상태이고, 아니면 UPLOADING 상태입니다. */
     private fun image(created: Instant, unattachedSince: Instant? = null, ready: Boolean = unattachedSince != null): UUID {
         val id = UUID.randomUUID()
         BatchTestEnvironment.execute(

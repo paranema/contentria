@@ -18,26 +18,24 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * Stands in for Google's token and key endpoints, signing real RS256 ID tokens.
- *
- * The consent screen is skipped: a test reads the redirect to `/authorize`, decides who the
- * user is with [issueCode], and sends the browser to the callback itself.
+ * 실제 RS256 ID 토큰에 서명해 Google의 토큰·키 엔드포인트를 대신하는 가짜 OIDC 공급자입니다.
+ * 동의 화면 대신 테스트가 `/authorize` 리다이렉트를 읽고 [issueCode]로 인가 코드를 발급해 콜백을 호출합니다.
  */
 class FakeOidcProvider {
 
-    /** What the provider says about the user. A null [emailVerified] leaves the claim out. */
+    /** 공급자가 반환할 사용자 클레임 정보이며, [emailVerified]가 null이면 해당 클레임을 생략합니다. */
     data class Identity(val subject: String, val email: String?, val emailVerified: Boolean?)
 
     private class Grant(val identity: Identity, val nonce: String, val forged: Boolean)
 
     private val key = RSAKeyGenerator(2048).keyID("test-key").generate()
 
-    /** Same key id, different key: what an attacker without Google's private key could produce. */
+    /** 동일한 키 ID를 가지되 공개 키 세트에 없는 위조 서명용 개인 키입니다. */
     private val forgeryKey = RSAKeyGenerator(2048).keyID("test-key").generate()
     private val server = HttpServer.create(InetSocketAddress("localhost", 0), 0)
     private val grants = ConcurrentHashMap<String, Grant>()
 
-    /** Form fields of every token request, so a test can check what the client sent. */
+    /** 클라이언트가 전송한 토큰 요청의 폼 필드를 검증할 수 있도록 순서대로 기록합니다. */
     val tokenRequests: MutableList<Map<String, String>> = CopyOnWriteArrayList()
 
     fun start() {
@@ -58,8 +56,7 @@ class FakeOidcProvider {
     fun url(path: String): String = "http://localhost:${server.address.port}$path"
 
     /**
-     * The code the user would bring back from the consent screen. [nonce] is the one the client
-     * sent. A [forged] grant's ID token is signed with a key that is not in the published set.
+     * 인가 코드를 발급합니다. [forged]가 참이면 공개 키 세트에 없는 키로 ID 토큰에 서명합니다.
      */
     fun issueCode(identity: Identity, nonce: String, forged: Boolean = false): String =
         UUID.randomUUID().toString().also { grants[it] = Grant(identity, nonce, forged) }
@@ -98,7 +95,7 @@ class FakeOidcProvider {
     companion object {
         const val CLIENT_ID = "contentria-test-client"
 
-        /** Boot's Google defaults expect this issuer. */
+        /** Spring Boot의 Google OIDC 기본 설정이 기대하는 발급자(issuer) 값입니다. */
         const val ISSUER = "https://accounts.google.com"
     }
 }

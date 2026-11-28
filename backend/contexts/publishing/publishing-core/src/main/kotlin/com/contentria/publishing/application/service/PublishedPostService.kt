@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
-/** Reading: anyone, published posts only (docs/contexts/publishing/01-rules.md, 흐름 4와 글 slug). */
+/** 누구나 열람할 수 있는 공개 발행 게시글 조회 서비스입니다 (docs/contexts/publishing/01-rules.md, 흐름 4, 글 slug). */
 @Service
 class PublishedPostService(
     private val blogs: BlogRepository,

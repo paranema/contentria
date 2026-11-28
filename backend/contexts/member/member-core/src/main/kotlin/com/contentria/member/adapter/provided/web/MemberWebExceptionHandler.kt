@@ -10,9 +10,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 
 /**
- * Turns this context's failures into HTTP responses for its own controllers only. Messages are
- * generic (docs/conventions/security.md, 오류 응답): nothing here repeats an address or a
- * value the client sent.
+ * `member` 컨텍스트 컨트롤러에서 발생한 예외를 HTTP 오류 응답으로 변환합니다.
+ * 클라이언트가 보낸 이메일 주소나 입력값을 그대로 되돌려주지 않고 일반적인 오류 메시지만 반환합니다 (`docs/conventions/security.md`, 오류 응답).
  */
 @RestControllerAdvice(basePackageClasses = [AuthController::class])
 class MemberWebExceptionHandler {
@@ -37,7 +36,7 @@ class MemberWebExceptionHandler {
             .body(ErrorResponse("EMAIL_ALREADY_REGISTERED", "An account already uses this email address.", e.providers))
         is MemberUseCaseException.VerificationFailed ->
             error(HttpStatus.BAD_REQUEST, "VERIFICATION_${e.reason}", "The code could not be verified.")
-        // Social failures normally arrive as a redirect from the callback; these cover a direct call.
+        // 소셜 로그인 실패는 보통 콜백 리다이렉트로 전달되며, 아래 분기는 직접 호출된 경우를 대비합니다.
         is MemberUseCaseException.SocialEmailMissing ->
             error(HttpStatus.BAD_REQUEST, "SOCIAL_EMAIL_MISSING", "The provider did not share an email address.")
         is MemberUseCaseException.SocialIdentityLinkedElsewhere ->
@@ -56,7 +55,7 @@ class MemberWebExceptionHandler {
             error(HttpStatus.BAD_REQUEST, "EMAIL_UNCHANGED", "That is already the account's address.")
         is MemberUseCaseException.DisplayNameTaken ->
             error(HttpStatus.CONFLICT, "DISPLAY_NAME_TAKEN", "Another member already uses this display name.")
-        // The frontend shows the checkbox on the first and tries again with its token.
+        // 프론트엔드는 첫 응답을 받으면 체크박스를 표시하고 발급받은 토큰으로 재요청합니다.
         is MemberUseCaseException.HumanCheckRequired ->
             error(HttpStatus.FORBIDDEN, "RECAPTCHA_CHALLENGE_REQUIRED", "Confirm you are not a robot.")
         is MemberUseCaseException.HumanCheckFailed ->

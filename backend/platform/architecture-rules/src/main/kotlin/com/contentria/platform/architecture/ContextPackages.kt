@@ -4,20 +4,20 @@ import com.tngtech.archunit.base.DescribedPredicate
 import com.tngtech.archunit.core.domain.JavaClass
 
 /**
- * Package naming of docs/architecture/01-module-structure.md: a context's code lives under
- * `com.contentria.<context>`, its public contract under `com.contentria.<context>.api`.
+ * 컨텍스트 패키지 명명 규칙을 정의합니다 (docs/architecture/01-module-structure.md).
+ * 컨텍스트 코드는 `com.contentria.<context>` 하위에, 외부 공개 계약은 `com.contentria.<context>.api` 하위에 위치합니다.
  */
 internal object ContextPackages {
 
     private const val ROOT = "com.contentria"
 
-    /** Top-level packages under [ROOT] that are not bounded contexts. */
+    /** [ROOT] 하위 최상위 패키지 중 바운디드 컨텍스트가 아닌 패키지 목록입니다. */
     private val NOT_CONTEXTS = setOf("app", "shared", "platform")
 
-    /** Internal layers of either structure. Anything outside a context must not reach these. */
+    /** 컨텍스트 외부에서 직접 접근할 수 없는 컨텍스트 내부 계층 목록입니다. */
     private val INTERNAL_LAYERS = setOf("domain", "application", "adapter", "presentation", "infra")
 
-    /** ArchUnit package pattern for [subPackage] of [context]; an empty [subPackage] means the whole context. */
+    /** [context]의 [subPackage]를 가리키는 ArchUnit 패키지 패턴을 반환합니다. [subPackage]가 비어 있으면 컨텍스트 전체를 의미합니다. */
     fun of(context: String, subPackage: String): String =
         if (subPackage.isEmpty()) "$ROOT.$context.." else "$ROOT.$context.$subPackage.."
 
@@ -37,7 +37,7 @@ internal object ContextPackages {
             }
         }
 
-    /** `com.contentria.<context>.<layer>...` → (context, layer), or null outside any context. */
+    /** `com.contentria.<context>.<layer>...` 패키지에서 `(context, layer)` 쌍을 추출하며, 컨텍스트 외부 패키지면 null을 반환합니다. */
     private fun contextAndLayerOf(javaClass: JavaClass): Pair<String, String>? {
         val parts = javaClass.packageName.split('.')
         if (parts.size < 4 || parts[0] != "com" || parts[1] != "contentria") return null

@@ -13,13 +13,13 @@ import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizedClientRepository
 
 /**
- * Spring Security's OAuth2 login, wired to the member context. The host app's filter chain
- * calls [applyTo]; the app sees this class and nothing of the adapters behind it.
+ * Spring Security OAuth2 로그인을 `member` 컨텍스트에 연결합니다.
+ * 호스트 애플리케이션의 보안 필터 체인은 내부 어댑터를 직접 알 필요 없이 [applyTo]만 호출합니다.
  *
- * | Endpoint | |
+ * | 엔드포인트 | 설명 |
  * |---|---|
- * | `GET /oauth2/authorization/{provider}` | Redirects to the provider. `?intent=link` links instead of signing in |
- * | `GET /login/oauth2/code/{provider}` | The provider's callback |
+ * | `GET /oauth2/authorization/{provider}` | 공급자로 리다이렉트합니다 (`?intent=link` 지정 시 로그인 대신 계정 연동 수행). |
+ * | `GET /login/oauth2/code/{provider}` | 공급자 인증 콜백을 처리합니다. |
  */
 class MemberSocialLogin internal constructor(
     private val resolver: SocialAuthorizationRequestResolver,
@@ -30,15 +30,14 @@ class MemberSocialLogin internal constructor(
 
     fun applyTo(http: HttpSecurity) {
         http.oauth2Login {
-            // Any custom value turns off the generated login page. The host's entry point still
-            // answers unauthenticated requests with 401.
+            // 커스텀 경로를 지정해 기본 생성 로그인 페이지를 비활성화하며, 미인증 요청에는 호스트 엔트리 포인트가 401을 응답합니다.
             it.loginPage(LOGIN_PAGE)
             it.authorizationEndpoint { endpoint ->
                 endpoint.authorizationRequestResolver(resolver)
                 endpoint.authorizationRequestRepository(requests)
             }
             it.authorizedClientRepository(DiscardingAuthorizedClientRepository)
-            // The ID token is all the member context reads; the userinfo endpoint is never called.
+            // ID 토큰의 클레임만 사용하므로 공급자의 userinfo 엔드포인트는 호출하지 않습니다.
             it.userInfoEndpoint { endpoint -> endpoint.oidcUserService(OidcUserService().apply { setRetrieveUserInfo { false } }) }
             it.successHandler(success)
             it.failureHandler(failure)
@@ -46,8 +45,8 @@ class MemberSocialLogin internal constructor(
     }
 
     /**
-     * The provider's access token is never used after sign-in. The default repository would keep
-     * one per login in memory for as long as the process lives.
+     * 로그인 이후에는 공급자의 액세스 토큰을 사용하지 않으며,
+     * 기본 저장소가 프로세스 종료 전까지 로그인마다 토큰을 메모리에 쌓아 두지 않도록 버립니다.
      */
     private object DiscardingAuthorizedClientRepository : OAuth2AuthorizedClientRepository {
         override fun <T : OAuth2AuthorizedClient> loadAuthorizedClient(

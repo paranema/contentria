@@ -6,10 +6,8 @@ import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 
 /**
- * The one application every API integration test runs against. Spring caches a context by its
- * configuration, and a @DynamicPropertySource method is part of it: declared here once, every
- * subclass gets the same key and so the same context, pool, Kafka consumers and outbox relay.
- * A subclass must not add its own @DynamicPropertySource, @Import or @MockitoBean.
+ * 모든 API 통합 테스트가 단일 Spring 컨텍스트, 커넥션 풀, Kafka 컨슈머, 아웃박스 릴레이를 공유하기 위한 기반 클래스입니다.
+ * 컨텍스트 캐시 키가 달라지지 않도록 하위 클래스는 자체 @DynamicPropertySource, @Import, @MockitoBean을 선언하지 않습니다.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(RecordingSenders::class)

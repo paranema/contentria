@@ -7,7 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.web.server.LocalServerPort
 import java.util.UUID
 
-/** Members' public profiles, for the screens that show who wrote something (member 01-rules 흐름 5). */
+/** 작성자 표시 화면에서 사용하는 회원 공개 프로필 일괄 조회를 검증합니다(member 01-rules 흐름 5). */
 class PublicProfileIntegrationTest : ApiIntegrationTest() {
 
     @LocalServerPort

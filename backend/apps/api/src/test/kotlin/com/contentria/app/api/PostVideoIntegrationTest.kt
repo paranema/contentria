@@ -7,7 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.web.server.LocalServerPort
 import java.util.UUID
 
-/** A post's attached video: preparing, attaching, and what readers get (media 01-rules 흐름 V1, V3, V4). */
+/** 게시글 영상 업로드 준비, 첨부, 독자 조회 흐름을 검증합니다(media 01-rules 흐름 V1, V3, V4). */
 class PostVideoIntegrationTest : ApiIntegrationTest() {
 
     @LocalServerPort

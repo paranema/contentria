@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
-/** Boots Hibernate against the entities with no database: mappings are valid, constraints are declared. */
+/** 데이터베이스 없이 엔티티 메타데이터만으로 Hibernate를 부트스트랩하여 매핑 유효성과 선언된 제약조건을 검증합니다. */
 class SchemaMappingTest {
 
     @Test
@@ -27,7 +27,7 @@ class SchemaMappingTest {
     @DisplayName("외래키는 연결에서 이미지로, 연결에서 영상으로 가는 둘뿐이다. 글은 다른 컨텍스트라 외래키가 없다")
     fun `foreign keys stay inside the aggregates`(@TempDir dir: Path) {
         val script = generateSchema(dir.resolve("schema.sql"))
-        // Hibernate writes each foreign key as "alter table ... add constraint ... foreign key ... references ..."
+        // Hibernate가 생성하는 "alter table ... add constraint ... foreign key ... references ..." 구문에서 외래키 대상을 추출합니다.
         val foreignKeys = Regex("alter table (?:if exists )?([\\w.]+)[^;]*?foreign key[^;]*?references ([\\w.]+)").findAll(script)
             .map { it.groupValues[1] to it.groupValues[2] }.toList()
 

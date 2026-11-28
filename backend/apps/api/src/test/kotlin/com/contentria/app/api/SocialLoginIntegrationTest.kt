@@ -13,10 +13,8 @@ import java.util.Base64
 import java.util.UUID
 
 /**
- * Social sign-in and linking through the real Spring Security flow: the redirect with state,
- * nonce and PKCE, the signed authorization-request cookie, the code exchange, and RS256 ID token
- * verification against a key set. Only the provider is fake (docs/contexts/member/01-rules.md,
- * 흐름 2, 3, 4의 연동 해제).
+ * 실제 Spring Security OAuth2 필터 체인(state, nonce, PKCE, 서명된 인가 요청 쿠키, 코드 교환, RS256 ID 토큰 검증)을 통해
+ * 소셜 로그인과 계정 연동·해제를 검증합니다(docs/contexts/member/01-rules.md, 흐름 2, 3, 4의 연동 해제).
  */
 class SocialLoginIntegrationTest : ApiIntegrationTest() {
 
@@ -47,7 +45,7 @@ class SocialLoginIntegrationTest : ApiIntegrationTest() {
         assertThat(profile.field("displayName")).matches(".+_.+_\\d{4}")
         assertThat(browser.get("/me/credentials").body()).isEqualTo("""{"providers":["GOOGLE"]}""")
 
-        // PKCE: the client proved it started the request
+        // PKCE code_verifier가 토큰 교환 요청에 포함되었는지 확인합니다.
         assertThat(google.tokenRequests.last()["code_verifier"]).isNotBlank()
 
         val again = TestBrowser(port)
@@ -100,7 +98,7 @@ class SocialLoginIntegrationTest : ApiIntegrationTest() {
         socialSignIn(viaGoogle, identity)
         assertThat(viaGoogle.get("/me/profile").field("accountId")).isEqualTo(accountId)
 
-        // 해제는 다른 세션을 모두 끝낸다. 해제한 브라우저는 새 세션을 받는다.
+        // 연동 해제 시 다른 기기의 세션은 모두 종료되고, 해제한 브라우저는 새 세션을 발급받습니다.
         assertThat(browser.delete("/me/credentials/google").statusCode()).isEqualTo(200)
         assertThat(viaGoogle.post("/auth/refresh", "").statusCode()).isEqualTo(401)
         assertThat(browser.post("/auth/refresh", "").statusCode()).isEqualTo(200)
@@ -108,7 +106,7 @@ class SocialLoginIntegrationTest : ApiIntegrationTest() {
         assertThat(notices.sentTo(email)).endsWith(AccountNotice.SocialProviderUnlinked(AuthProvider.GOOGLE))
         assertThat(browser.delete("/me/credentials/google").body()).contains("PROVIDER_NOT_LINKED")
 
-        // 해제된 신원은 이제 새 계정으로 가입한다. 주소가 다르기 때문이다.
+        // 이메일이 다른 신원은 연동 해제 후 소셜 로그인 시 새 계정으로 가입됩니다.
         val afterUnlink = TestBrowser(port)
         socialSignIn(afterUnlink, identity)
         assertThat(afterUnlink.get("/me/profile").field("accountId")).isNotEqualTo(accountId)
@@ -153,13 +151,12 @@ class SocialLoginIntegrationTest : ApiIntegrationTest() {
 
         assertThat(callback.location()).isEqualTo("${ApiTestEnvironment.LOGIN_FAILURE_URL}?error=SOCIAL_LOGIN_FAILED")
         assertThat(browser.cookie("accessToken")).isNull()
-        // 같은 신원이 정상 토큰으로 오면 그때 처음 가입한다. 위조 토큰으로는 아무것도 만들어지지 않았다.
+        // 위조 토큰 요청으로는 계정이 생성되지 않았으므로 이후 정상 토큰으로 접근하면 신규 가입 처리됩니다.
         assertThat(socialSignIn(browser, identity).location()).isEqualTo(ApiTestEnvironment.LOGIN_SUCCESS_URL)
     }
 
     /**
-     * The attack the signature exists for: signed in as themselves, an attacker starts a link and
-     * rewrites the cookie so that their own Google identity lands on the victim's account.
+     * 공격자가 본인 계정으로 연동을 시작한 뒤 인가 요청 쿠키의 대상 계정을 피해자 계정으로 변조하는 공격을 방어하는지 검증합니다.
      */
     @Test
     @DisplayName("인가 요청 쿠키의 연동 대상 계정을 바꾸면 콜백이 거부한다")
@@ -181,7 +178,7 @@ class SocialLoginIntegrationTest : ApiIntegrationTest() {
             }
         }
 
-        // A request whose signature fails says nothing trustworthy, not even that it was a link.
+        // 서명 검증에 실패한 쿠키는 연동 요청 여부조차 신뢰하지 않고 일반 로그인 실패 주소로 보냅니다.
         assertThat(callback.location()).isEqualTo("${ApiTestEnvironment.LOGIN_FAILURE_URL}?error=SOCIAL_LOGIN_FAILED")
         assertThat(victim.get("/me/credentials").body()).isEqualTo("""{"providers":["EMAIL"]}""")
         assertThat(notices.sentTo(victimEmail)).isEmpty()

@@ -8,12 +8,9 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * Writes many notifications at once with JDBC: new ones in batches, in the transaction already running
- * (docs/contexts/notification/02-implementation.md, 이벤트). A new post can make one row per
- * subscriber: JPA would read each assigned-id entity back before inserting it.
- *
- * A row the unique constraint already holds (same event, same recipient) is skipped: the second
- * line of defence after the inbox.
+ * 진행 중인 트랜잭션 안에서 JDBC 배치로 다수의 알림을 한 번에 저장합니다 (docs/contexts/notification/02-implementation.md, 이벤트).
+ * 할당된 ID를 가진 엔티티를 JPA로 저장할 때 발생하는 개별 조회 비용을 피하며,
+ * 유니크 제약(동일 이벤트·동일 수신자)에 걸리는 중복 행은 인박스 다음의 2차 방어선으로 건너뜁니다.
  */
 @Component
 class NotificationWriter(private val jdbc: JdbcTemplate) {
@@ -33,14 +30,14 @@ class NotificationWriter(private val jdbc: JdbcTemplate) {
         }
     }
 
-    /** 흐름 3의 6번: every notification of [recipientId] still unread now. One statement. */
+    /** [recipientId]의 아직 읽지 않은 모든 알림을 단일 쿼리로 읽음 처리합니다 (흐름 3의 6번). */
     fun markAllRead(recipientId: UUID, at: Instant): Int =
         jdbc.update(
             "UPDATE notification.notifications SET read_at = ? WHERE recipient_id = ? AND read_at IS NULL",
             Timestamp.from(at), recipientId,
         )
 
-    /** Removes notifications made before [before], read or not (01-rules, 보존 기간). */
+    /** 읽음 여부와 관계없이 [before] 이전에 생성된 알림을 일괄 삭제합니다 (01-rules, 보존 기간). */
     fun deleteMadeBefore(before: Instant): Int =
         jdbc.update("DELETE FROM notification.notifications WHERE created_at < ?", Timestamp.from(before))
 

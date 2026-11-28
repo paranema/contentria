@@ -15,11 +15,10 @@ import java.util.Base64
 import java.util.UUID
 
 /**
- * The token in a password setup or reset link (docs/contexts/member/01-rules.md, 흐름 4: 설정 링크와
- * 재설정 링크의 토큰은 1회용이고, 만료가 있고, 계정에 묶인다).
+ * 비밀번호 설정 또는 재설정 링크에 담기는 1회용 토큰 애그리거트입니다
+ * (`docs/contexts/member/01-rules.md`, 흐름 4: 설정 링크와 재설정 링크의 토큰은 1회용이고, 만료 시각을 가지며, 계정에 묶임).
  *
- * Its own aggregate, referring to the account by id. Only a hash is stored; the raw value exists
- * only in the mail. One use: the use case deletes the token when it is spent.
+ * 계정을 ID로만 참조하며 해시값만 저장하고 원문은 메일 링크에만 존재합니다. 사용 시 유스케이스가 즉시 삭제합니다.
  */
 @Entity
 @Table(name = "password_tokens", schema = MemberSchema.NAME)
@@ -50,7 +49,7 @@ class PasswordToken private constructor(
 
     override fun hashCode(): Int = id.hashCode()
 
-    /** The stored token and the raw value to put in the link. */
+    /** 저장할 토큰 엔티티와 메일 링크에 담을 원문 값을 함께 보관합니다. */
     class Issued(val token: PasswordToken, val rawValue: String)
 
     companion object {

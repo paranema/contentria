@@ -9,8 +9,8 @@ import java.time.Clock
 import java.util.UUID
 
 /**
- * docs/contexts/notification/01-rules.md, 흐름 1. Two steps so that interaction is asked before the
- * write transaction opens: [subscribersOf] outside it, [notify] inside the inbox's transaction.
+ * 새 글 발행 알림을 생성합니다 (docs/contexts/notification/01-rules.md, 흐름 1).
+ * 쓰기 트랜잭션 밖에서 [subscribersOf]로 interaction을 먼저 조회한 뒤, 인박스 트랜잭션 안에서 [notify]를 실행합니다.
  */
 @Service
 class NewPostNotifier(
@@ -19,10 +19,10 @@ class NewPostNotifier(
     private val clock: Clock,
 ) {
 
-    /** The blog's subscribers as of now. Asks interaction; call it outside any transaction. */
+    /** 현재 시점의 블로그 구독자 목록을 interaction 컨텍스트에서 조회하므로 트랜잭션 밖에서 호출합니다. */
     fun subscribersOf(blogId: UUID): List<UUID> = interaction.subscribersOf(blogId)
 
-    /** One new-post notification for each of [subscribers]; none when there are none (흐름 1의 1번). */
+    /** 주어진 [subscribers] 각각에게 새 글 알림을 생성하며, 구독자가 없으면 아무것도 기록하지 않습니다 (흐름 1의 1번). */
     @Transactional
     fun notify(eventId: UUID, postId: UUID, blogId: UUID, subscribers: List<UUID>) {
         val at = clock.instant()

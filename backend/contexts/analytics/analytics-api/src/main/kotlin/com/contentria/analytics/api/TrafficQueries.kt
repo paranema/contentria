@@ -4,18 +4,18 @@ import java.time.LocalDate
 import java.util.UUID
 
 /**
- * A blog's numbers for its dashboard (docs/contexts/analytics/01-rules.md, 흐름 3). Days are Korean
- * days and "today" is analytics' own: today is counted from the visits as they come, past days
- * from the daily statistics. Whose blog it is, the caller checks.
+ * 블로그 대시보드용 트래픽 지표를 조회합니다 (docs/contexts/analytics/01-rules.md, 흐름 3).
+ * 날짜 기준은 한국 시간(KST)이며, 오늘 데이터는 실시간 방문 기록에서, 과거 데이터는 일별 통계에서 집계합니다.
+ * 블로그 소유자 권한 검증은 호출자가 수행합니다.
  */
 interface GetBlogTrafficQuery {
 
     fun summary(blogId: UUID): TrafficSummary
 
-    /** The last [days] days ending today, oldest first; a day without visits is 0. */
+    /** 오늘을 포함한 최근 [days]일간의 일별 추이를 오래된 날짜순으로 반환합니다. 방문이 없는 날은 0으로 채웁니다. */
     fun trend(blogId: UUID, days: Int): List<DailyTraffic>
 
-    /** The posts most viewed in the last [days] days ending today, at most [limit], most viewed first. */
+    /** 오늘을 포함한 최근 [days]일간 조회수가 높은 게시글을 내림차순으로 최대 [limit]개 반환합니다. */
     fun popularPosts(blogId: UUID, days: Int, limit: Int): List<PostViews>
 }
 
@@ -32,7 +32,7 @@ data class DailyTraffic(val date: LocalDate, val visitors: Long, val views: Long
 
 data class PostViews(val postId: UUID, val views: Long)
 
-/** 01-rules 흐름 4: each post's views since it was first visited. Every id asked has an entry; none is 0. */
+/** 각 게시글의 누적 조회수를 조회합니다 (01-rules, 흐름 4). 요청한 모든 ID에 대해 결과를 반환하며 기록이 없으면 0입니다. */
 interface GetViewCountsQuery {
     fun viewCounts(postIds: Set<UUID>): Map<UUID, Long>
 }

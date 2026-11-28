@@ -15,7 +15,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer
 import java.sql.DriverManager
 import java.util.UUID
 
-/** Flyway on a real PostgreSQL, then Hibernate's validate, then the constraints the mappings cannot express. */
+/** 실제 PostgreSQL에 Flyway 마이그레이션을 적용한 뒤 Hibernate 스키마 검증과 DB 고유 제약을 확인합니다. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class MigrationMatchesMappingTest {
 

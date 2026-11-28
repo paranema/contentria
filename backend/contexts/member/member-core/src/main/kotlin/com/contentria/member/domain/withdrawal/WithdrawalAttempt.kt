@@ -10,8 +10,8 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * A withdrawal waiting for a code sent to the account's address. A signed-in session alone does
- * not close an account: the step cannot be undone, so the owner of the address confirms it.
+ * 계정 이메일 주소로 발송한 탈퇴 확인 코드를 기다리는 탈퇴 시도입니다.
+ * 탈퇴는 되돌릴 수 없으므로 로그인 세션만으로는 계정을 닫지 않고 이메일 소유자의 확인을 거칩니다.
  */
 @Entity
 @Table(name = "withdrawal_attempts", schema = MemberSchema.NAME)

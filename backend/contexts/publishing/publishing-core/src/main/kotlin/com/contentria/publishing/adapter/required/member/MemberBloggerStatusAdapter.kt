@@ -6,12 +6,11 @@ import org.springframework.stereotype.Component
 import java.util.UUID
 
 /**
- * The translation layer to member: the only place publishing references member
+ * 회원 컨텍스트와의 연동을 담당하는 변환 계층으로, 출판 컨텍스트에서 회원을 참조하는 유일한 지점입니다
  * (docs/architecture/03-context-integration.md, 예시: 출판이 계정 상태를 확인한다).
  *
- * When member moves to its own service, only this class changes to make a network call. An
- * unanswered call will then be treated as "may not write": a refused write can be retried, a
- * write let through for a suspended blogger cannot be taken back.
+ * 향후 회원 컨텍스트가 별도 서비스로 분리되면 이 클래스만 변경합니다.
+ * 응답이 없을 때는 정지된 계정의 글 작성을 되돌릴 수 없으므로 작성 불가로 처리합니다.
  */
 @Component
 class MemberBloggerStatusAdapter(private val accountStatus: GetAccountStatusQuery) : BloggerStatusPort {

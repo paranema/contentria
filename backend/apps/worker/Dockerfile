@@ -1,15 +1,15 @@
 # syntax=docker/dockerfile:1
-# 빌드 컨텍스트는 backend/다. 실행 JAR는 이미지 밖에서 먼저 만든다: ./gradlew :apps:worker:bootJar
+# 빌드 컨텍스트는 backend/이며, 실행 JAR는 이미지 빌드 전에 ./gradlew :apps:worker:bootJar로 생성합니다.
 ARG JRE_IMAGE=eclipse-temurin:25-jre-noble
 
-# 추출한 레이어는 아키텍처와 무관하므로 빌드 머신의 플랫폼에서 추출해 에뮬레이션을 피한다.
+# 추출된 레이어는 아키텍처와 무관하므로 빌드 머신 플랫폼에서 추출해 에뮬레이션을 피합니다.
 FROM --platform=$BUILDPLATFORM ${JRE_IMAGE} AS extract
 WORKDIR /workspace
 COPY apps/worker/build/libs/application.jar ./
 RUN java -Djarmode=tools -jar application.jar extract --layers --destination /layers
 
 FROM ${JRE_IMAGE} AS runtime
-# ffmpeg는 libx264, AAC, HLS/fMP4 지원을 포함한다. tini는 자식 프로세스에도 종료 신호를 보낸다.
+# ffmpeg는 libx264, AAC, HLS/fMP4 변환에 사용하며 tini는 자식 프로세스에 종료 신호를 전달합니다.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg tini \
     && rm -rf /var/lib/apt/lists/*

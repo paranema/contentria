@@ -10,9 +10,8 @@ import org.springframework.kafka.annotation.KafkaListener
 import org.springframework.stereotype.Component
 
 /**
- * Removes a deleted post's comments and likes (02-implementation, 이벤트). Other events on the
- * topic, and versions this consumer does not know, pass by: during a version change both are
- * published, and this one reads its own.
+ * 삭제된 게시글의 댓글과 좋아요를 정리하는 이벤트 소비자입니다 (02-implementation, 이벤트).
+ * 같은 토픽의 다른 이벤트나 알 수 없는 버전의 메시지는 무시합니다.
  */
 @Component
 class PostDeletedConsumer(
@@ -30,7 +29,7 @@ class PostDeletedConsumer(
     }
 
     companion object {
-        /** The consumer group, and the consumer's name in the inbox. */
+        /** Kafka 컨슈머 그룹 ID이자 인박스에 기록되는 소비자 식별자입니다. */
         const val CONSUMER = "interaction.post-deleted"
     }
 }

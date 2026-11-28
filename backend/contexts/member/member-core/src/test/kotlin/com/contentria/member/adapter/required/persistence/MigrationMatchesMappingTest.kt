@@ -22,10 +22,10 @@ import org.junit.jupiter.api.TestInstance
 import org.testcontainers.postgresql.PostgreSQLContainer
 
 /**
- * Applies this context's Flyway migrations to a real PostgreSQL and lets Hibernate validate the
- * entity mappings against the result, the same check `ddl-auto: validate` runs at start-up.
+ * 실제 PostgreSQL에 Flyway 마이그레이션을 적용한 뒤 애플리케이션 기동 시점의 `ddl-auto: validate`와 동일하게
+ * Hibernate 엔티티 매핑 정합성을 검증합니다.
  *
- * An entity change without a matching migration fails here instead of at deployment.
+ * 마이그레이션이 누락된 엔티티 변경을 배포 시점이 아니라 테스트 단계에서 조기에 잡아냅니다.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class MigrationMatchesMappingTest {

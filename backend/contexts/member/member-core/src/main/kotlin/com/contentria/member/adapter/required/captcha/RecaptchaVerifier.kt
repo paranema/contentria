@@ -14,8 +14,8 @@ import java.net.http.HttpResponse
 import java.time.Duration
 
 /**
- * Google reCAPTCHA's siteverify: v3 for the invisible check, v2 for the checkbox, each with its
- * own secret. Errors carry no token or secret.
+ * Google reCAPTCHA `siteverify` API를 호출하여 보이지 않는 확인(v3)과 체크박스 확인(v2)을 각각 전용 비밀키로 검증합니다.
+ * 발생하는 예외에는 토큰이나 비밀키를 포함하지 않습니다.
  */
 @Component
 class RecaptchaVerifier(properties: MemberProperties) : HumanVerifier {

@@ -15,9 +15,8 @@ import java.time.Duration
 import kotlin.system.exitProcess
 
 /**
- * One-shot jobs (docs/architecture/01-module-structure.md, 배포 단위). There is more than one job, so
- * a schedule must start the process with the job's name (`--spring.batch.job.name=...` or
- * `BATCH_JOB_NAME`); it runs that job and exits with its outcome.
+ * 단발성 배치 잡 실행 진입점입니다(docs/architecture/01-module-structure.md, 배포 단위).
+ * 복수의 잡이 등록되어 있으므로 스케줄러가 `--spring.batch.job.name=...` 또는 `BATCH_JOB_NAME`으로 대상 잡을 지정해 실행하고 종료 코드로 결과를 반환합니다.
  */
 @SpringBootApplication
 @Import(
@@ -28,7 +27,7 @@ import kotlin.system.exitProcess
 )
 class BatchApplication {
 
-    /** One clock for every context this process hosts, in microseconds like the API's. */
+    /** 프로세스가 호스팅하는 모든 컨텍스트가 공유하는 마이크로초 정밀도 시계입니다. */
     @Bean
     fun clock(): Clock = Clock.tick(Clock.systemUTC(), Duration.ofNanos(1_000))
 }

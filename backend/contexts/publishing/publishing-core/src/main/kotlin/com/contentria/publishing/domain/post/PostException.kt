@@ -16,11 +16,11 @@ sealed class PostException(message: String) : DomainException(message) {
     class InvalidSlug(value: String) :
         PostException("Not a usable post slug: $value")
 
-    /** 01-rules 흐름 4: the transition is not allowed from the current status. */
+    /** 현재 상태에서 허용되지 않는 상태 전이를 시도했을 때 발생합니다 (01-rules, 흐름 4). */
     class StatusTransitionNotAllowed(from: PostStatus, action: String) :
         PostException("A $from post cannot $action")
 
-    /** 01-rules 글 slug: only a draft's slug follows its title. */
+    /** 임시 저장 상태가 아닌 게시글에서 제목 변경에 따른 슬러그 자동 갱신을 시도했을 때 발생합니다 (01-rules, 글 slug). */
     class SlugFollowsTitleOnlyInDraft :
         PostException("A published post's slug changes only when the author changes it")
 }

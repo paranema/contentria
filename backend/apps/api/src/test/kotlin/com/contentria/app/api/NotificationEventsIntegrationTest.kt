@@ -11,7 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.web.server.LocalServerPort
 import java.util.UUID
 
-/** Posts and comments becoming notifications through Kafka (notification 01-rules 흐름 1, 2). */
+/** Kafka 이벤트를 통해 새 글과 댓글이 알림으로 생성되는 흐름을 검증합니다(notification 01-rules 흐름 1, 2). */
 class NotificationEventsIntegrationTest : ApiIntegrationTest() {
 
     @LocalServerPort
@@ -51,7 +51,7 @@ class NotificationEventsIntegrationTest : ApiIntegrationTest() {
         check(blog.owner.post("/posts/$post/republish", "").statusCode() == 200)
         produce("publishing.post", post, read("publishing.post") { it.key() == post && EventEnvelope.parse(it.value()).type == "PostPublished" })
 
-        // 토픽의 파티션이 하나라, 뒤에 발행한 글의 알림이 생기면 앞의 메시지도 처리된 것이다
+        // 단일 파티션 토픽이므로 뒤에 발행한 글의 알림이 생성되면 앞선 중복 메시지도 이미 처리된 상태입니다.
         val marker = publish(blog)
         eventually { notificationsOn(marker).size == 1 }
         assertThat(notificationsOn(post)).hasSize(1)
@@ -69,7 +69,7 @@ class NotificationEventsIntegrationTest : ApiIntegrationTest() {
         val comment = reader.browser.post("/posts/$post/comments", """{"body":"독자의 댓글"}""").field("commentId")
         val reply = replier.browser.post("/posts/$post/comments", """{"body":"답글","parentId":"$comment"}""").field("commentId")
 
-        // 쓴 순서대로 처리되므로, 마지막 답글의 알림이 생기면 앞의 둘도 처리된 것이다
+        // 작성 순서대로 처리되므로 마지막 답글 알림이 생성되면 앞선 두 댓글 이벤트도 처리된 상태입니다.
         eventually { notificationsAbout(reply).size == 2 }
         assertThat(notificationsAbout(comment)).containsExactly("${blog.ownerId}:COMMENT_ON_POST")
         assertThat(notificationsAbout(reply)).containsExactlyInAnyOrder("${reader.id}:REPLY_TO_COMMENT", "${blog.ownerId}:COMMENT_ON_POST")
@@ -94,7 +94,6 @@ class NotificationEventsIntegrationTest : ApiIntegrationTest() {
         return Blog(owner.browser, owner.id, slug)
     }
 
-    /** Writes and publishes a post; returns its id. */
     private fun publish(blog: Blog): String {
         val draft = """{"title":"글 ${UUID.randomUUID().toString().take(8)}","body":"본문","categoryId":null}"""
         val id = blog.owner.post("/blogs/${blog.slug}/posts", draft).field("postId")
@@ -104,10 +103,10 @@ class NotificationEventsIntegrationTest : ApiIntegrationTest() {
 
     private fun TestBrowser.put(path: String) = send("PUT", path, "")
 
-    /** "recipient:kind" for each notification about [postId]. */
+    /** [postId]에 대한 알림을 `수신자ID:종류` 문자열 목록으로 반환합니다. */
     private fun notificationsOn(postId: String): List<String> = listed("post_id", postId)
 
-    /** "recipient:kind" for each notification about [commentId]. */
+    /** [commentId]에 대한 알림을 `수신자ID:종류` 문자열 목록으로 반환합니다. */
     private fun notificationsAbout(commentId: String): List<String> = listed("comment_id", commentId)
 
     private fun listed(column: String, id: String): List<String> {

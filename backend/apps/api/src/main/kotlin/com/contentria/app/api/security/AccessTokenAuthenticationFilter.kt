@@ -12,11 +12,8 @@ import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.web.filter.OncePerRequestFilter
 
 /**
- * Reads the access token from the Authorization header or the access-token cookie and, when the
- * member context accepts it, makes the account id the request's principal.
- *
- * An invalid token is not an error here: the request simply stays anonymous, and the
- * authorization rules decide whether that is enough.
+ * Authorization 헤더 또는 액세스 토큰 쿠키에서 토큰을 읽어 회원 컨텍스트 검증을 통과하면 계정 ID를 인증 주체로 설정합니다.
+ * 유효하지 않은 토큰은 오류를 발생시키지 않고 익명 요청으로 유지하며, 이후 인가 규칙에서 허용 여부를 판단합니다.
  */
 class AccessTokenAuthenticationFilter(
     private val accessTokens: AuthenticateAccessTokenQuery,

@@ -10,7 +10,7 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.transaction.support.TransactionTemplate
 import java.time.Clock
 
-/** The notification context's event consumers and their inbox. Loaded by apps/api. */
+/** notification 컨텍스트의 이벤트 소비자와 전용 인박스를 등록하며, apps/api에서 로드됩니다. */
 @Configuration(proxyBeanMethods = false)
 @ComponentScan("com.contentria.notification.presentation.messaging")
 class NotificationMessagingConfiguration {

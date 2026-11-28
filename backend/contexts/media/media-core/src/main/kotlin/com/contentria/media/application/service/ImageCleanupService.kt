@@ -12,12 +12,11 @@ import java.time.Clock
 import java.util.UUID
 
 /**
- * docs/contexts/media/01-rules.md, 흐름 6. Each image goes in its own transaction that holds its row:
- * whether it is still expired is decided again under the lock, the file goes, then the record.
- * Should the file fail, the record stays for the next run; a record is never gone while its file is not.
+ * 만료되거나 미사용인 이미지를 정리하는 서비스입니다 (`docs/contexts/media/01-rules.md`, 흐름 6).
+ * 이미지마다 행 잠금을 잡는 개별 트랜잭션으로 실행하여 만료 여부를 다시 확인한 뒤, 스토리지 파일을 먼저 지우고 DB 레코드를 삭제합니다.
+ * 파일 삭제에 실패하면 레코드를 남겨 다음 실행에서 재시도하므로, 파일만 고아 상태로 남고 레코드가 먼저 사라지는 일을 방지합니다.
  *
- * Unlike the request paths, the storage is called inside the transaction here: the lock has to
- * span the file's deletion, and a batch has no reader waiting on it.
+ * 일반 요청 경로와 달리 배치 작업은 대기 중인 요청자가 없고 파일 삭제가 끝날 때까지 행 잠금을 유지해야 하므로 트랜잭션 안에서 스토리지를 호출합니다.
  */
 @Service
 class ImageCleanupService(
@@ -48,7 +47,7 @@ class ImageCleanupService(
 
     private fun remove(id: UUID): Boolean = transactions.execute {
         val image = media.findLockedById(id)
-        // Attached, completed or deleted since it was listed: not ours to take any more.
+        // 후보 조회 이후 잠금 획득 전에 게시글에 연결되었거나 업로드 완료·삭제된 이미지는 정리 대상에서 제외합니다.
         if (image == null || !image.isExpired(clock.instant())) return@execute false
         storage.delete(image.storedKey)
         media.delete(image)

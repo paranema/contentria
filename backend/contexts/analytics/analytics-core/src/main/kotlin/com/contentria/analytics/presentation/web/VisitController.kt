@@ -16,9 +16,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
 import java.util.UUID
 
 /**
- * docs/contexts/analytics/01-rules.md, 흐름 1. Open to readers who are not signed in; the host's
- * filter chain allows `POST /analytics/visits`. The IP is the request's remote address: behind a
- * proxy the host corrects it from the forwarding headers, and this class never reads them.
+ * 방문 기록 HTTP 엔드포인트입니다 (docs/contexts/analytics/01-rules.md, 흐름 1).
+ * 비로그인 독자에게도 열려 있으며 호스트 필터 체인에서 `POST /analytics/visits` 접근을 허용합니다.
+ * 프록시 환경의 전달 헤더 보정은 호스트에서 처리하므로 이 컨트롤러는 요청의 원격 주소만 그대로 사용합니다.
  */
 @RestController
 class VisitController(private val recorder: VisitRecorder) {
@@ -39,12 +39,12 @@ class VisitController(private val recorder: VisitRecorder) {
                 referrer = request.referrer,
             ),
         )
-        // Counted or not, the page is told the same.
+        // 실제 집계 여부와 무관하게 클라이언트에 동일한 응답을 반환합니다.
         return ResponseEntity.noContent().build()
     }
 }
 
-/** [referrer] is the page the reader came from (document.referrer); only its host is kept. */
+/** [referrer]는 독자가 유입된 이전 페이지 주소(document.referrer)이며 도메인만 추출하여 보관합니다. */
 data class VisitRequest(val blogId: UUID, val postId: UUID? = null, val referrer: String? = null)
 
 @RestControllerAdvice(basePackageClasses = [VisitController::class])

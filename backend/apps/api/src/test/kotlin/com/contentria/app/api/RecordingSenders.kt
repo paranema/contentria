@@ -14,7 +14,7 @@ import org.springframework.context.annotation.Primary
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
-/** Captures codes instead of mailing them. */
+/** 실제 메일 발송 대신 인증 코드를 메모리에 기록하는 테스트 대역입니다. */
 class RecordingCodeSender : VerificationCodeSender {
     private val codes = ConcurrentHashMap<Pair<String, CodePurpose>, String>()
     override fun send(email: String, code: String, purpose: CodePurpose) { codes[email to purpose] = code }
@@ -23,14 +23,14 @@ class RecordingCodeSender : VerificationCodeSender {
     fun sentAnyTo(email: String): Boolean = codes.keys.any { it.first == email }
 }
 
-/** Captures account notices instead of mailing them. */
+/** 실제 메일 발송 대신 계정 안내 알림을 메모리에 기록하는 테스트 대역입니다. */
 class RecordingNoticeSender : AccountNoticeSender {
     private val notices = CopyOnWriteArrayList<Pair<String, AccountNotice>>()
     override fun send(email: String, notice: AccountNotice) { notices += email to notice }
     fun sentTo(email: String): List<AccountNotice> = notices.filter { it.first == email }.map { it.second }
 }
 
-/** Captures password link tokens instead of mailing them. */
+/** 실제 메일 발송 대신 비밀번호 링크 토큰을 메모리에 기록하는 테스트 대역입니다. */
 class RecordingPasswordLinkSender : PasswordLinkSender {
     private val tokens = ConcurrentHashMap<Pair<String, PasswordLinkPurpose>, String>()
     override fun send(email: String, token: String, purpose: PasswordLinkPurpose) { tokens[email to purpose] = token }
@@ -40,8 +40,8 @@ class RecordingPasswordLinkSender : PasswordLinkSender {
 }
 
 /**
- * Answers in place of Google's reCAPTCHA. A request carrying [HUMAN] passes either check; [BOT]
- * scores too low on the invisible one. Any other token is one Google would not accept.
+ * Google reCAPTCHA를 대신하는 테스트 검증기입니다.
+ * [HUMAN] 토큰은 모든 검증을 통과하고 [BOT] 토큰은 v3 점수 미달로 처리하며, 그 외 토큰은 유효하지 않은 토큰으로 거부합니다.
  */
 class FakeHumanVerifier : HumanVerifier {
     override fun assessInvisible(token: String): InvisibleAssessment? = when (token) {

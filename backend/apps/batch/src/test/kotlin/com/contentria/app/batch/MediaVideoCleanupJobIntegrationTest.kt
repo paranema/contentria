@@ -12,7 +12,7 @@ import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
-/** The video cleanup job through a real PostgreSQL and S3 API (media 01-rules 흐름 V5). */
+/** 실제 PostgreSQL과 S3 API를 대상으로 영상 정리 배치 잡을 검증합니다(media 01-rules 흐름 V5). */
 class MediaVideoCleanupJobIntegrationTest : BatchIntegrationTest() {
 
     @Autowired
@@ -54,10 +54,7 @@ class MediaVideoCleanupJobIntegrationTest : BatchIntegrationTest() {
         assertThat(listOf(recent, attached).filter(::exists)).hasSize(2)
     }
 
-    /**
-     * A video record in [status] and its files: the original and three outputs. Unattached for
-     * [unusedFor], or attached to a post when [attached].
-     */
+    /** 지정한 [status]의 영상 레코드와 원본·변환 결과 파일을 생성합니다. */
     private fun video(status: String, startedAgo: Duration? = null, unusedFor: Duration = Duration.ofDays(1), attached: Boolean = false): UUID {
         val id = UUID.randomUUID()
         val completed = status == "COMPLETED"

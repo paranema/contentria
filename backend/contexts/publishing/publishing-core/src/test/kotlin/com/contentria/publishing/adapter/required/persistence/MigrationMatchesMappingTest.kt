@@ -19,10 +19,8 @@ import java.sql.SQLException
 import java.util.UUID
 
 /**
- * Applies this context's Flyway migrations to a real PostgreSQL and lets Hibernate validate the
- * mappings against the result, the check `ddl-auto: validate` runs at start-up. Also checks the
- * behaviour the migration adds beyond what the mappings can say: constraints checked at commit,
- * and the status and publication time agreeing.
+ * 실제 PostgreSQL에 Flyway 마이그레이션을 적용한 뒤 애플리케이션 시작 시의 `ddl-auto: validate`와 동일하게
+ * Hibernate 매핑 정합성을 검증하며, 커밋 시점 제약 조건과 상태별 발행 시각 규칙 등 매핑만으로 표현되지 않는 DB 동작을 함께 확인합니다.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class MigrationMatchesMappingTest {

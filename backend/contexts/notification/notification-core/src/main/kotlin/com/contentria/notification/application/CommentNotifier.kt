@@ -8,7 +8,7 @@ import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
 import java.util.UUID
 
-/** docs/contexts/notification/01-rules.md, 흐름 2. Everything it needs comes with the event. */
+/** 댓글·답글 이벤트에 포함된 정보만으로 알림 대상을 계산해 알림을 생성합니다 (docs/contexts/notification/01-rules.md, 흐름 2). */
 @Service
 class CommentNotifier(
     private val writer: NotificationWriter,

@@ -22,11 +22,10 @@ import java.time.Clock
 import java.util.UUID
 
 /**
- * docs/contexts/member/01-rules.md, 흐름 4의 이메일 변경: 새 주소 확인 + 기존 주소 알림, 확인 전까지 미반영.
+ * 이메일 변경 유스케이스 구현체입니다 (`docs/contexts/member/01-rules.md`, 흐름 4의 이메일 변경: 새 주소 확인 + 기존 주소 알림, 확인 전까지 미반영).
  *
- * The current address also gets a code that must come back. A stolen session alone would
- * otherwise move the account to an address the thief controls, and a reset link to that address
- * would finish the takeover.
+ * 탈취된 세션만으로 공격자의 이메일로 계정을 옮긴 뒤 비밀번호 재설정 링크로 계정을 완전히 장악하는 공격을 막기 위해,
+ * 새 주소뿐 아니라 현재 주소로도 인증 코드를 발송하여 두 코드를 모두 검증합니다.
  */
 @Service
 class EmailChangeService(
@@ -48,7 +47,7 @@ class EmailChangeService(
         if (normalized == account.email) throw MemberUseCaseException.EmailUnchanged()
         if (accounts.findByEmail(normalized) != null) throw MemberUseCaseException.EmailInUse()
 
-        // A resend invalidates the earlier pair of codes.
+        // 재요청 시 기존에 발급된 코드 쌍을 무효화합니다.
         attempts.deleteByAccountId(account.id)
 
         val currentAddressCode = codes.generate()
@@ -61,7 +60,7 @@ class EmailChangeService(
 
     override fun complete(accountId: UUID, attemptId: UUID, currentAddressCode: String, newAddressCode: String): IssuedSession =
         transactions.runCodeChecked {
-            // Only the account that asked can finish; anyone else's id reads as unknown.
+            // 변경을 요청한 본인 계정만 완료할 수 있으며, 타인의 시도 ID는 만료된 것과 동일하게 거부합니다.
             val attempt = attempts.findById(attemptId)?.takeIf { it.accountId == accountId }
                 ?: return@runCodeChecked CodeChecked.Rejected(Reason.EXPIRED)
             attempt.verify(currentAddressCode, newAddressCode, clock.instant())
@@ -70,12 +69,12 @@ class EmailChangeService(
             attempts.delete(attempt)
 
             val account = accounts.loadActive(accountId)
-            // Taken since the codes went out. The unique constraint is the backstop for a race.
+            // 코드 발송 이후 다른 계정이 먼저 선점했는지 확인하며, 동시 경쟁은 DB 유일성 제약조건이 최종 방어합니다.
             if (accounts.findByEmail(attempt.email) != null) throw MemberUseCaseException.EmailInUse()
 
             val previous = account.email
             account.changeToVerifiedEmail(attempt.email)
-            // Links already mailed to the old address must not outlive the move.
+            // 이전 이메일 주소로 이미 발송된 비밀번호 링크가 변경 이후에도 사용되지 않도록 폐기합니다.
             passwordTokens.deleteByAccountId(account.id)
             events.publishEvent(AccountNoticeRequested(previous, AccountNotice.EmailChanged))
             CodeChecked.Done(sessions.restartFor(account))

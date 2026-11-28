@@ -21,18 +21,17 @@ import org.commonmark.parser.Parser
 import org.springframework.stereotype.Component
 
 /**
- * The words a reader sees, collected from the commonmark syntax tree.
+ * CommonMark 구문 트리에서 독자에게 실제로 보이는 일반 텍스트만 수집합니다.
  *
- * Not commonmark's `TextContentRenderer`, which the legacy summary used: it writes a link as
- * `"text" (url)` and strikethrough as `/text/`, so addresses and marks leaked into summaries.
- * Link addresses, images, code blocks and raw HTML are left out; the text of links is kept.
+ * CommonMark 기본 `TextContentRenderer`는 링크 주소를 노출하거나 취소선을 `/text/`로 감싸 요약문을 오염시키므로 사용하지 않습니다.
+ * 링크 주소, 이미지, 코드 블록, 원시 HTML은 제외하고 링크의 표시 텍스트만 유지합니다.
  */
 @Component
 class CommonmarkPlainText : MarkdownPlainText {
 
     private val parser = Parser.builder().extensions(listOf(TablesExtension.create(), StrikethroughExtension.create())).build()
 
-    /** Line breaks and runs of spaces become single spaces: a summary is one line of text. */
+    /** 요약문은 한 줄 텍스트로 다루므로 줄바꿈과 연속 공백을 단일 공백으로 치환합니다. */
     override fun of(markdown: String): String =
         TextCollector().also { parser.parse(markdown).accept(it) }.text.replace(WHITESPACE, " ").trim()
 
@@ -45,13 +44,13 @@ class CommonmarkPlainText : MarkdownPlainText {
         override fun visit(softLineBreak: SoftLineBreak) { out.append(' ') }
         override fun visit(hardLineBreak: HardLineBreak) { out.append(' ') }
 
-        // Blocks end in a space so the last word of one does not run into the next.
+        // 이전 블록의 마지막 단어와 다음 블록의 첫 단어가 붙지 않도록 블록 끝에 공백을 추가합니다.
         override fun visit(paragraph: Paragraph) { visitChildren(paragraph); out.append(' ') }
         override fun visit(heading: Heading) { visitChildren(heading); out.append(' ') }
         override fun visit(customBlock: CustomBlock) { visitChildren(customBlock); out.append(' ') }
         override fun visit(customNode: CustomNode) { visitChildren(customNode); out.append(' ') }
 
-        // Not prose: an image's alt text, code, and raw HTML.
+        // 이미지 대체 텍스트, 코드 블록, 원시 HTML은 본문 산문이 아니므로 제외합니다.
         override fun visit(image: Image) = Unit
         override fun visit(fencedCodeBlock: FencedCodeBlock) = Unit
         override fun visit(indentedCodeBlock: IndentedCodeBlock) = Unit

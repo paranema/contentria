@@ -12,8 +12,8 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * docs/contexts/interaction/01-rules.md, 흐름 3과 4. Member and publishing are asked before the
- * write transaction opens; deleting asks no one (01-rules 전제 5).
+ * 댓글 조회·작성·수정·삭제 유스케이스를 처리합니다 (docs/contexts/interaction/01-rules.md, 흐름 3과 4).
+ * 쓰기 트랜잭션을 열기 전에 member와 publishing 컨텍스트를 먼저 조회하며, 삭제 시에는 다른 컨텍스트를 조회하지 않습니다 (01-rules 전제 5).
  */
 @Service
 class CommentService(
@@ -26,7 +26,7 @@ class CommentService(
 
     private val reads = TransactionTemplate(requireNotNull(transactions.transactionManager)).apply { isReadOnly = true }
 
-    /** A post's comments, oldest first, each top-level one with all its replies. */
+    /** 게시글의 최상위 댓글을 오래된 순으로 조회하며, 각 댓글의 답글 목록을 함께 묶어 반환합니다. */
     fun comments(postId: UUID, cursor: String?): CommentPage {
         publishing.publicPost(postId) ?: throw InteractionException.PostNotFound()
         val after = CommentCursor.decode(cursor)
@@ -39,7 +39,7 @@ class CommentService(
         }!!
     }
 
-    /** 흐름 3. A reply when [parentId] is given. */
+    /** 댓글을 작성합니다 (흐름 3). [parentId]가 주어지면 답글로 작성합니다. */
     fun write(accountId: UUID, postId: UUID, body: String, parentId: UUID?): CommentView {
         if (!member.canInteract(accountId)) throw InteractionException.NotAllowed()
         val post = publishing.publicPost(postId) ?: throw InteractionException.PostNotFound()
@@ -54,7 +54,7 @@ class CommentService(
         }!!
     }
 
-    /** 흐름 4의 1~4번 */
+    /** 댓글 본문을 수정합니다 (흐름 4의 1~4번). */
     fun edit(accountId: UUID, commentId: UUID, body: String): CommentView {
         if (!member.canInteract(accountId)) throw InteractionException.NotAllowed()
         val postId = comments.findById(commentId)?.postId ?: throw InteractionException.CommentNotFound()
@@ -68,9 +68,8 @@ class CommentService(
     }
 
     /**
-     * 흐름 4의 5, 6번. A top-level comment with replies leaves its place; anything else goes. When
-     * the last reply under a place goes, the place goes with it: two comments in one transaction,
-     * a cleanup the rules ask for (02-implementation, 애그리거트 경계).
+     * 댓글을 삭제합니다 (흐름 4의 5, 6번). 답글이 달린 최상위 댓글은 자리만 남기고, 그 외에는 바로 삭제합니다.
+     * 자리만 남은 부모 댓글의 마지막 답글이 삭제되면 한 트랜잭션 안에서 부모 자리도 함께 정리합니다 (02-implementation, 애그리거트 경계).
      */
     fun delete(accountId: UUID, commentId: UUID) {
         transactions.executeWithoutResult {
@@ -90,12 +89,12 @@ class CommentService(
 
 data class CommentPage(val comments: List<CommentView>, val nextCursor: String?) {
     companion object {
-        /** Top-level comments a page; their replies come along. */
+        /** 한 페이지당 조회할 최상위 댓글 수이며, 각 댓글의 답글은 모두 함께 포함됩니다. */
         const val SIZE = 20
     }
 }
 
-/** A comment as readers see it. The place of a deleted one shows neither words nor author. */
+/** 독자에게 노출되는 댓글 응답 모델입니다. 삭제되어 자리만 남은 댓글은 본문과 작성자를 노출하지 않습니다. */
 data class CommentView(
     val commentId: UUID,
     val parentId: UUID?,

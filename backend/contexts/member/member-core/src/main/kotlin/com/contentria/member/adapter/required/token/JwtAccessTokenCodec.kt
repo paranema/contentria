@@ -15,11 +15,10 @@ import java.util.Date
 import java.util.UUID
 
 /**
- * HS256-signed JWT access tokens (docs/conventions/security.md, 토큰).
+ * HS256으로 서명된 JWT 액세스 토큰을 발급하고 검증합니다 (`docs/conventions/security.md`, 토큰).
  *
- * Only this context signs and verifies them, so a shared secret is enough. If a context ever
- * runs in another service and must verify tokens itself, switch to an asymmetric key so the
- * verifier cannot also sign.
+ * 현재는 이 컨텍스트만 토큰을 서명하고 검증하므로 대칭 비밀키로 충분합니다.
+ * 향후 별도 서비스에서 직접 토큰을 검증해야 한다면 검증 측이 서명할 수 없도록 비대칭 키로 전환합니다.
  */
 @Component
 class JwtAccessTokenCodec(properties: MemberProperties) : AccessTokenCodec {

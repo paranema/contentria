@@ -9,8 +9,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * docs/contexts/analytics/01-rules.md, 흐름 2. The last [DAYS_AGAIN] finished days are counted again
- * every run, each in its own transaction, so a run that was missed is made up by the next one.
+ * 최근 완료된 [DAYS_AGAIN]일간의 일별 통계를 집계하고 보관 기간이 지난 방문 기록을 정리합니다 (docs/contexts/analytics/01-rules.md, 흐름 2).
+ * 누락된 실행을 보완하기 위해 매 실행마다 최근 일자를 개별 트랜잭션으로 다시 집계합니다.
  */
 @Service
 class DailyStatisticsService(
@@ -33,15 +33,15 @@ class DailyStatisticsService(
     }
 
     companion object {
-        /** 01-rules 흐름 2의 3번 */
+        /** 재집계 대상 일수입니다 (01-rules, 흐름 2의 3번). */
         const val DAYS_AGAIN = 3
 
-        /** 01-rules, 처음 정하는 값 */
+        /** 원본 방문 기록 보관 기간입니다 (01-rules, 처음 정하는 값). */
         val VISIT_RETENTION: Duration = Duration.ofDays(90)
 
         val SEOUL: ZoneId = ZoneId.of("Asia/Seoul")
     }
 }
 
-/** [rows] daily statistics written, [removedVisits] visits past their 90 days. */
+/** 집계되어 기록된 통계 행 수([rows])와 보관 기간 만료로 삭제된 방문 기록 수([removedVisits])입니다. */
 data class DailyStatisticsReport(val rows: Int, val removedVisits: Int)

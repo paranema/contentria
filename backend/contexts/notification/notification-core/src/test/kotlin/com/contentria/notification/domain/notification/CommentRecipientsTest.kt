@@ -7,7 +7,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import java.util.UUID
 
-/** The examples of 01-rules 흐름 2: B owns the blog, A and C are readers. */
+/** 01-rules 흐름 2의 예시 시나리오(블로그 소유자, 댓글 작성자, 다른 독자 간 조합)를 검증합니다. */
 class CommentRecipientsTest {
 
     private val owner = UUID.randomUUID()
