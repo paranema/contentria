@@ -3,15 +3,15 @@ package com.contentria.interaction.api
 import java.util.UUID
 
 /**
- * Who subscribes to a blog, for notification to decide who hears of a new post
- * (docs/contexts/notification/02-implementation.md, 다른 컨텍스트 호출). Not a list for people to
- * read: interaction shows no one who subscribed (interaction 01-rules), and this is not served over HTTP.
+ * 새 글 알림 대상을 정하기 위해 notification 컨텍스트에 블로그 구독자 ID 목록을 제공합니다
+ * (docs/contexts/notification/02-implementation.md, 다른 컨텍스트 호출).
+ * 구독자 명단은 외부에 공개하지 않으므로 HTTP로 노출하지 않습니다 (interaction 01-rules).
  */
 interface GetSubscribersQuery {
 
     /**
-     * Up to [PAGE_SIZE] subscriber ids of [blogId], in id order, after [after] (the last id of the
-     * previous page; null for the first). A page shorter than [PAGE_SIZE] is the last.
+     * [blogId]의 구독자 ID를 ID 오름차순으로 [after](첫 페이지는 null) 이후부터 최대 [PAGE_SIZE]개까지 반환합니다.
+     * 반환 개수가 [PAGE_SIZE]보다 적으면 마지막 페이지입니다.
      */
     fun subscriberIds(blogId: UUID, after: UUID?): List<UUID>
 

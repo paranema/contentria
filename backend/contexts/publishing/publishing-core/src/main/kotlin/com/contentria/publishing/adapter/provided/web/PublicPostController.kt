@@ -14,8 +14,8 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder
 import java.util.UUID
 
 /**
- * What readers see, signed in or not. Under `GET /blogs/` and `GET /posts`, which the host's
- * filter chain leaves open; nothing here returns a draft or a private post.
+ * 로그인 여부와 무관하게 독자에게 공개된 게시글을 조회하는 컨트롤러입니다.
+ * 호스트 필터 체인에서 열어 둔 `GET /blogs/` 및 `GET /posts` 경로 하위에 위치하며, 임시 저장 글이나 비공개 글은 반환하지 않습니다.
  */
 @RestController
 class PublicPostController(private val published: GetPublishedPostsQuery) {
@@ -27,7 +27,7 @@ class PublicPostController(private val published: GetPublishedPostsQuery) {
         @RequestParam(defaultValue = "0") page: Int,
     ): PostPage = published.inBlog(slug, category, page)
 
-    /** `?ids=a,b`: up to 100 posts; only published ones answer. */
+    /** `?ids=a,b` 형태로 최대 100개의 게시글 제목을 조회하며, 공개 상태인 게시글만 반환합니다. */
     @GetMapping("/posts/titles")
     fun titles(@RequestParam ids: Set<UUID>): ResponseEntity<Any> {
         if (ids.size > MAX_IDS) return ResponseEntity.badRequest().body(ErrorResponse("INVALID_REQUEST", "Ask for at most $MAX_IDS posts at once."))
@@ -38,8 +38,8 @@ class PublicPostController(private val published: GetPublishedPostsQuery) {
     fun recent(@RequestParam(defaultValue = "0") page: Int): PostPage = published.recent(page)
 
     /**
-     * An old slug answers 301 with the current address in `Location`; the body carries the same
-     * address in parts for a frontend that routes by itself (01-rules 글 slug, 옛 slug).
+     * 이전 슬러그로 요청하면 `Location` 헤더에 현재 주소를 담아 301로 응답하며,
+     * 자체 라우팅을 수행하는 프론트엔드를 위해 응답 본문에도 이동 정보를 함께 담습니다 (01-rules, 글 slug, 옛 slug).
      */
     @GetMapping("/blogs/{slug}/posts/{postSlug}")
     fun post(@PathVariable slug: String, @PathVariable postSlug: String): ResponseEntity<Any> =

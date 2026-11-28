@@ -12,8 +12,7 @@ import com.contentria.member.domain.withdrawal.WithdrawalAttempt
 import org.springframework.data.repository.Repository
 import java.util.UUID
 
-// Spring Data marker repositories (docs/architecture/02-context-architecture.md, 리포지토리).
-// Only the methods declared here exist.
+// 필요한 메서드만 명시적으로 노출하는 Spring Data 마커 리포지토리입니다 (docs/architecture/02-context-architecture.md, 리포지토리).
 
 interface AccountRepository : Repository<Account, UUID> {
     fun save(account: Account): Account
@@ -21,7 +20,7 @@ interface AccountRepository : Repository<Account, UUID> {
     fun findByIdIn(ids: Collection<UUID>): List<Account>
     fun findByEmail(email: String): Account?
 
-    /** The account that owns the social identity. The query is [Account]'s named query of the same name. */
+    /** 소셜 신원을 소유한 계정을 조회하며, [Account]에 정의된 동명의 `@NamedQuery`를 실행합니다. */
     fun findBySocialIdentity(provider: AuthProvider, providerUserId: String): Account?
 }
 

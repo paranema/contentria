@@ -14,15 +14,13 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * One member's record of something that happened elsewhere (docs/contexts/notification/01-rules.md).
- * Each notification is its own aggregate: recipients read theirs apart.
+ * 다른 컨텍스트에서 일어난 일을 회원별로 기록하는 알림 애그리거트입니다 (docs/contexts/notification/01-rules.md).
+ * 각 알림은 수신자별로 독립된 애그리거트입니다.
  *
- * Only ids: the post's title and the commenter's name are put together by the screen, so a
- * renamed post or member shows as it is now, and a post nobody can see drops out (01-rules, 왜).
+ * 제목과 작성자 이름은 화면에서 조합하도록 ID만 저장하므로, 변경된 제목·이름이 최신 상태로 보이며 비공개 전환된 글은 자연스럽게 제외됩니다 (01-rules, 왜).
  */
 @Entity
-// The recipient's notifications, newest first, 20 a page and one more to tell whether another page
-// follows. A page starts after the cursor: earlier, or as early with a smaller id.
+// 수신자의 알림을 최신순으로 커서 이후부터 페이지 크기(20개)보다 1개 더 조회해 다음 페이지 존재 여부를 판별합니다.
 @NamedQuery(
     name = "Notification.findPageFor",
     query = "select n from Notification n where n.recipientId = ?1 and " +
@@ -62,15 +60,15 @@ class Notification private constructor(
     @Column(name = "blog_id", nullable = false, updatable = false)
     val blogId: UUID = blogId
 
-    /** The comment or reply; null for a new post. */
+    /** 대상 댓글 또는 답글 ID이며, 새 글 알림이면 null입니다. */
     @Column(name = "comment_id", updatable = false)
     val commentId: UUID? = commentId
 
-    /** Who wrote the comment or reply; null for a new post, whose blog says who wrote it. */
+    /** 댓글 또는 답글 작성자 ID이며, 블로그 정보로 작성자를 알 수 있는 새 글 알림이면 null입니다. */
     @Column(name = "actor_id", updatable = false)
     val actorId: UUID? = actorId
 
-    /** The event this came from: one notification per event and recipient. */
+    /** 알림을 발생시킨 원본 이벤트 ID로, 이벤트와 수신자 조합당 하나의 알림만 허용합니다. */
     @Column(name = "source_event_id", nullable = false, updatable = false)
     val sourceEventId: UUID = sourceEventId
 
@@ -83,7 +81,7 @@ class Notification private constructor(
 
     val isRead: Boolean get() = readAt != null
 
-    /** 흐름 3의 4, 5번. Reading twice keeps the first time. */
+    /** 알림을 읽음 처리하며, 이미 읽은 알림이면 최초 읽은 시각을 유지합니다 (흐름 3의 4, 5번). */
     fun markRead(at: Instant) {
         if (readAt == null) readAt = at
     }
@@ -95,11 +93,11 @@ class Notification private constructor(
 
     companion object {
 
-        /** 흐름 1: one for each subscriber of the blog. */
+        /** 블로그의 각 구독자에게 전달할 새 글 알림을 생성합니다 (흐름 1). */
         fun newPost(recipientId: UUID, postId: UUID, blogId: UUID, sourceEventId: UUID, at: Instant) =
             Notification(Ids.newId(), recipientId, NotificationKind.NEW_POST, postId, blogId, null, null, sourceEventId, at)
 
-        /** 흐름 2: one for each of [CommentRecipients]. */
+        /** [CommentRecipients]가 결정한 각 수신자에게 전달할 댓글·답글 알림을 생성합니다 (흐름 2). */
         fun aboutComment(
             recipient: CommentRecipient,
             postId: UUID,

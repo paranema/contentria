@@ -4,7 +4,7 @@ import org.springframework.kafka.core.KafkaTemplate
 import java.time.Duration
 import java.util.concurrent.TimeUnit
 
-/** Hands one message to the broker and returns once the broker has it, or throws. */
+/** 브로커에 단일 메시지를 전송하고 브로커 수신이 확인되면 반환하며, 실패 시 예외를 던집니다. */
 fun interface EventSender {
     fun send(topic: String, key: String, value: String)
 }

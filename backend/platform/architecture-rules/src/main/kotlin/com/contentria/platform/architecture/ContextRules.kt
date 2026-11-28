@@ -9,32 +9,31 @@ import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
 import com.tngtech.archunit.library.Architectures.layeredArchitecture
 
 /**
- * The rules of docs/architecture/02-context-architecture.md, parameterised by context name.
+ * 컨텍스트 이름을 인자로 받아 검증하는 내부 아키텍처 규칙 모음입니다 (docs/architecture/02-context-architecture.md).
  *
- * Every rule allows an empty `that()` clause. A context grows layer by layer, and a rule about
- * `adapter.provided` must not fail just because the context has no inbound adapter yet.
+ * 컨텍스트는 계층별로 점진적으로 구현되므로, 아직 인바운드 어댑터 등 특정 계층이 없더라도 규칙이 실패하지 않도록
+ * 모든 규칙에 `allowEmptyShould(true)`를 적용합니다.
  *
- * Dependencies on another context's `-core` are not checked here: the Gradle dependency graph
- * already makes them uncompilable.
+ * 다른 컨텍스트의 `-core` 모듈 의존 여부는 Gradle 모듈 의존성 그래프에서 이미 컴파일 타임에 차단되므로 여기서 중복 검증하지 않습니다.
  */
 object ContextRules {
 
     private const val SPRING_DATA_REPOSITORY = "org.springframework.data.repository.Repository"
 
-    /** Where a context of each internal structure may reference another context's `-api`. */
+    /** 각 내부 아키텍처 구조에서 다른 컨텍스트의 `-api` 참조가 허용되는 번역 계층 및 메시지 소비자 패키지입니다. */
     enum class InternalStructure(internal val translationLayer: String, internal val messageConsumers: String) {
         HEXAGONAL("adapter.required", "adapter.provided.messaging"),
         LAYERED("infra.client", "presentation.messaging"),
     }
 
-    /** Rules every context follows, whatever its internal structure. */
+    /** 내부 아키텍처 구조와 무관하게 모든 컨텍스트가 공통으로 준수해야 하는 규칙을 반환합니다. */
     fun forEveryContext(context: String, structure: InternalStructure): List<ArchRule> = listOf(
         otherContextApisOnlyFromTranslationLayer(context, structure),
         apiModuleIsFrameworkFree(context),
         springDataOnlyThroughRepositoryMarker(context),
     )
 
-    /** Rules for a hexagonal context, including the ones every context follows. */
+    /** 공통 규칙을 포함하여 헥사고날 아키텍처 컨텍스트에 적용되는 규칙을 반환합니다. */
     fun forHexagonal(context: String): List<ArchRule> =
         forEveryContext(context, InternalStructure.HEXAGONAL) + listOf(
             hexagonalDomainDependsOnlyOnAllowedPackages(context),
@@ -43,7 +42,7 @@ object ContextRules {
             providedAdaptersDoNotKnowServiceImplementations(context),
         )
 
-    /** Rules for a layered context, including the ones every context follows. */
+    /** 공통 규칙을 포함하여 레이어드 아키텍처 컨텍스트에 적용되는 규칙을 반환합니다. */
     fun forLayered(context: String): List<ArchRule> =
         forEveryContext(context, InternalStructure.LAYERED) + listOf(
             layersDependInOneDirection(context),
@@ -51,9 +50,9 @@ object ContextRules {
         )
 
     /**
-     * presentation → application → infra, and domain under all three (architecture/02, 레이어드).
-     * Presentation may reach domain for value types such as ids; using a repository from there is
-     * left to review. Layers are optional so a context can grow one at a time.
+     * `presentation → application → infra` 단방향 의존성과 모든 계층의 `domain` 참조 허용 규칙을 검증합니다 (docs/architecture/02-context-architecture.md, 레이어드).
+     * `presentation` 계층은 식별자 같은 값 타입 참조를 위해 `domain` 접근이 허용되며, 리포지토리 직접 호출 여부는 코드 리뷰로 통제합니다.
+     * 컨텍스트가 필요한 계층부터 점진적으로 추가될 수 있도록 선택적 계층(`withOptionalLayers(true)`)으로 설정합니다.
      */
     fun layersDependInOneDirection(context: String): ArchRule =
         layeredArchitecture().consideringOnlyDependenciesInLayers()
@@ -68,7 +67,7 @@ object ContextRules {
             .whereLayer("Domain").mayOnlyBeAccessedByLayers("Application", "Infra", "Presentation")
             .because("레이어드 컨텍스트의 계층은 한 방향으로만 의존한다 (architecture/02)")
 
-    /** Like the hexagonal domain, plus the Spring Data marker: a layered domain declares its repositories. */
+    /** 레이어드 아키텍처에서는 도메인 계층에 리포지토리를 선언하므로 헥사고날 도메인 허용 패키지에 Spring Data 마커를 추가로 허용합니다. */
     fun layeredDomainDependsOnlyOnAllowedPackages(context: String): ArchRule =
         classes()
             .that().resideInAPackage(ContextPackages.of(context, "domain"))

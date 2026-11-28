@@ -13,12 +13,12 @@ import software.amazon.awssdk.services.s3.S3Configuration
 import java.net.URI
 import java.sql.DriverManager
 
-/** One PostgreSQL and one MinIO for every batch job test in this JVM. */
+/** JVM 내 모든 배치 잡 통합 테스트가 공유하는 PostgreSQL 및 MinIO 환경입니다. */
 object BatchTestEnvironment {
 
     const val BUCKET = "contentria-media"
 
-    /** The schemas of the contexts whose jobs run in apps/batch, migrated as the migrator does. */
+    /** apps/batch에서 실행되는 잡의 대상 컨텍스트 스키마만 컨텍스트별로 마이그레이션합니다. */
     private val postgres = PostgreSQLContainer("postgres:17").apply {
         start()
         listOf("media", "analytics").forEach { context ->
@@ -27,7 +27,7 @@ object BatchTestEnvironment {
         }
     }
 
-    /** MinIO no longer publishes images on Docker Hub; Chainguard's build offers only `latest` free of charge. */
+    /** 공식 MinIO Docker Hub 이미지 배포가 중단되어 무료로 제공되는 Chainguard의 `latest` 이미지를 사용합니다. */
     private val minio = MinIOContainer(
         DockerImageName.parse("cgr.dev/chainguard/minio:latest").asCompatibleSubstituteFor("minio/minio"),
     ).apply { start() }
@@ -49,7 +49,7 @@ object BatchTestEnvironment {
         }
     }
 
-    /** The rows of [sql], each as column name to value. */
+    /** [sql] 실행 결과의 모든 행을 컬럼명-값 맵 목록으로 반환합니다. */
     fun rows(sql: String, vararg args: Any?): List<Map<String, Any?>> =
         DriverManager.getConnection(postgres.jdbcUrl, postgres.username, postgres.password).use { connection ->
             connection.prepareStatement(sql).use { statement ->

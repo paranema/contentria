@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
-# 빌드 컨텍스트는 backend/다. 실행 JAR는 이미지 밖에서 먼저 만든다: ./gradlew :apps:batch:bootJar
+# 빌드 컨텍스트는 backend/이며, 실행 JAR는 이미지 빌드 전에 ./gradlew :apps:batch:bootJar로 생성합니다.
 ARG JRE_IMAGE=eclipse-temurin:25-jre-noble
 
-# 추출한 레이어는 아키텍처와 무관하므로 빌드 머신의 플랫폼에서 추출해 에뮬레이션을 피한다.
+# 추출된 레이어는 아키텍처와 무관하므로 빌드 머신 플랫폼에서 추출해 에뮬레이션을 피합니다.
 FROM --platform=$BUILDPLATFORM ${JRE_IMAGE} AS extract
 WORKDIR /workspace
 COPY apps/batch/build/libs/application.jar ./

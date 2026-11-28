@@ -2,7 +2,7 @@ package com.contentria.member.domain
 
 import java.security.MessageDigest
 
-/** Hex SHA-256, for values stored only so they can be compared later (codes, refresh tokens). */
+/** 인증 코드나 리프레시 토큰처럼 추후 비교 목적으로만 저장하는 값을 16진수 SHA-256 해시로 변환합니다. */
 internal object Sha256 {
     fun hex(value: String): String =
         MessageDigest.getInstance("SHA-256")

@@ -3,7 +3,7 @@ plugins {
 }
 
 dependencies {
-    // 영상 변환을 가진 컨텍스트의 -core
+    // 영상 변환 기능을 제공하는 컨텍스트의 코어 모듈입니다.
     implementation(project(":contexts:media:media-core"))
 
     implementation("org.springframework.boot:spring-boot-starter")
@@ -13,7 +13,7 @@ dependencies {
     testImplementation(project(":platform:architecture-rules"))
     testImplementation(libs.archunit.junit5)
 
-    // 변환을 실제 PostgreSQL, S3 API(MinIO), ffmpeg 컨테이너로 검증한다
+    // 실제 PostgreSQL, S3 호환 저장소(MinIO), ffmpeg 컨테이너로 영상 변환을 검증합니다.
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.testcontainers:testcontainers-postgresql")
     testImplementation("org.testcontainers:testcontainers-minio")

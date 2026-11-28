@@ -16,7 +16,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer
 import java.sql.DriverManager
 import java.util.UUID
 
-/** Flyway on a real PostgreSQL, then Hibernate's validate, then the constraints the mappings cannot express. */
+/** 실제 PostgreSQL에 Flyway 마이그레이션을 적용한 뒤 Hibernate 매핑 정합성과 DB 제약 조건을 검증합니다. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class MigrationMatchesMappingTest {
 
@@ -93,7 +93,7 @@ class MigrationMatchesMappingTest {
             "VALUES ('$blog', ${post?.let { "'$it'" } ?: "null"}, DATE '2026-10-20', $visitors, $views, now())",
     )
 
-    /** What the daily job does: the day's value replaces whatever was there. */
+    /** 일별 배치 잡과 동일하게 해당 일자의 통계 값을 덮어씁니다. */
     private fun upsert(blog: UUID, post: UUID?, visitors: Long, views: Long) = execute(
         "INSERT INTO analytics.daily_statistics (blog_id, post_id, stat_date, visitors, views, aggregated_at) " +
             "VALUES ('$blog', ${post?.let { "'$it'" } ?: "null"}, DATE '2026-10-20', $visitors, $views, now()) " +

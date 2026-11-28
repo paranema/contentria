@@ -9,7 +9,7 @@ import java.util.UUID
 
 class InteractionClientTest {
 
-    /** Pages the way interaction does: in order, after the given id, PAGE_SIZE at most. */
+    /** interaction 컨텍스트와 동일하게 주어진 ID 이후의 구독자를 순서대로 최대 PAGE_SIZE개씩 반환합니다. */
     private class Pages(count: Int) : GetSubscribersQuery {
         val subscribers = List(count) { UUID.randomUUID() }.sortedBy { it.toString() }
         var calls = 0

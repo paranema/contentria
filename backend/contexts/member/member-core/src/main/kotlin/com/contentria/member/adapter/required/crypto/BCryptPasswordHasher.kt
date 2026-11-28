@@ -4,7 +4,7 @@ import com.contentria.member.domain.account.PasswordHasher
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import org.springframework.stereotype.Component
 
-/** docs/conventions/security.md, 비밀번호: BCrypt. */
+/** BCrypt 기반 비밀번호 해시 구현체입니다 (`docs/conventions/security.md`, 비밀번호). */
 @Component
 class BCryptPasswordHasher : PasswordHasher {
 

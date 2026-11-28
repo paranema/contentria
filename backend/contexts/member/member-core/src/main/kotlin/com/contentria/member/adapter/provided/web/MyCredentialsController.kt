@@ -13,8 +13,8 @@ import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
 /**
- * The settings screen's view of how the account signs in. Linking starts with a browser
- * navigation to `/oauth2/authorization/{provider}?intent=link`, not here.
+ * 설정 화면에서 계정의 로그인 수단을 조회하고 소셜 연동을 해제하는 컨트롤러입니다.
+ * 소셜 계정 연동 시작은 이곳이 아니라 브라우저에서 `/oauth2/authorization/{provider}?intent=link`로 이동하여 수행합니다.
  */
 @RestController
 @RequestMapping("/me/credentials")
@@ -29,8 +29,8 @@ class MyCredentialsController(
         MyCredentialsResponse(credentials.get(accountId).map { it.name }.sorted())
 
     /**
-     * Social providers only; there is no path that removes the password. Answers with a new
-     * session, because unlinking ends every other one.
+     * 소셜 공급자만 연동 해제할 수 있으며 비밀번호 제거 경로는 제공하지 않습니다.
+     * 연동 해제 시 다른 세션이 모두 종료되므로 새 세션을 응답합니다.
      */
     @DeleteMapping("/{provider}")
     fun unlink(@AuthenticationPrincipal accountId: UUID, @PathVariable provider: String): ResponseEntity<SessionResponse> {

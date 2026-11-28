@@ -21,9 +21,9 @@ import java.time.ZoneId
 import java.util.UUID
 
 /**
- * docs/contexts/media/01-rules.md, 흐름 1, 2, 5. The bucket is outside any transaction: no
- * database connection waits on the network, and the order of steps leaves at worst a record whose
- * file is missing or a file the cleanup can still find by its record.
+ * 이미지 업로드 준비·완료·삭제를 처리하는 서비스입니다 (`docs/contexts/media/01-rules.md`, 흐름 1, 2, 5).
+ * 네트워크 I/O 동안 DB 커넥션을 점유하지 않도록 스토리지 호출은 트랜잭션 밖에서 수행하며,
+ * 작업 순서를 제어해 중간 실패 시에도 파일 없는 레코드나 배치 잡이 레코드를 통해 회수할 수 있는 파일만 남도록 보장합니다.
  */
 @Service
 class ImageUploadService(
@@ -39,7 +39,7 @@ class ImageUploadService(
     override fun prepare(command: PrepareImageUploadCommand): PreparedImageUpload {
         val image = Media.prepare(command.uploaderId, command.contentType, command.sizeBytes, command.fileName)
         transactions.executeWithoutResult {
-            // Two uploads prepared at the same moment may together pass the limit; the limit is a guard, not a ledger.
+            // 동시에 요청된 두 업로드가 합산 한도를 미세하게 넘을 수 있으나, 이 제한은 정밀 원장이 아닌 남용 방지 가드입니다.
             val used = media.sumSizePreparedSince(command.uploaderId, startOfToday())
             if (used + image.sizeBytes > DAILY_LIMIT_BYTES) throw MediaUseCaseException.DailyLimitReached()
             media.save(image)
@@ -71,12 +71,12 @@ class ImageUploadService(
     override fun delete(uploaderId: UUID, mediaId: UUID) {
         val image = mine(uploaderId, mediaId)
         image.requireDeletable()
-        // The file first: should the record go first and the file stay, nothing would ever find the file again.
+        // 레코드를 먼저 지운 뒤 파일 삭제가 실패하면 파일을 추적할 방법이 사라지므로 스토리지 파일을 먼저 삭제합니다.
         storage.delete(image.storedKey)
         transactions.executeWithoutResult { media.findById(mediaId)?.let(media::delete) }
     }
 
-    /** 흐름 2의 4번: the record and the file go, and the browser is told why. */
+    /** 선언한 형식이나 크기와 다른 파일은 스토리지 객체와 DB 레코드를 모두 삭제한 뒤 예외를 던집니다 (`흐름 2의 4번`). */
     private fun reject(image: Media): Nothing {
         storage.delete(image.storedKey)
         transactions.executeWithoutResult { media.findById(image.id)?.let(media::delete) }
@@ -92,12 +92,12 @@ class ImageUploadService(
     private fun startOfToday() = LocalDate.now(clock.withZone(SEOUL)).atStartOfDay(SEOUL).toInstant()
 
     companion object {
-        /** 01-rules, 처음 정하는 값: a member's uploads for one day, Korean time. */
+        /** 한국 표준시(KST) 기준 회원 1인의 일일 이미지 업로드 허용 용량입니다 (`01-rules`, 처음 정하는 값). */
         const val DAILY_LIMIT_BYTES = 100L * 1024 * 1024
 
         private val SEOUL: ZoneId = ZoneId.of("Asia/Seoul")
     }
 }
 
-/** How long a browser may take to put a file. Configured by the host. */
+/** 브라우저가 파일을 업로드할 수 있는 Presigned URL 유효 시간 설정입니다. */
 data class UploadPolicy(val uploadUrlValidFor: Duration)

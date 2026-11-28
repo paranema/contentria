@@ -1,12 +1,12 @@
 #!/bin/sh
-# apps/migrator의 Migrator와 같은 규칙: 컨텍스트마다 스키마, 기록 테이블, 마이그레이션 롤이 따로다.
-# 스키마는 postgres-init.sh가 이미 만들었으므로 만들지 않는다.
+# apps/migrator의 Migrator와 동일한 규칙으로 컨텍스트별 스키마, 이력 테이블, 마이그레이션 롤을 분리해 실행합니다.
+# 스키마 자체는 postgres-init.sh에서 미리 생성하므로 여기서는 생성하지 않습니다.
 #
-# 끝나도 컨테이너를 남겨 둔다. Boot는 docker compose up --wait로 띄우는데, --wait는 끝난 컨테이너를
-# 실패로 본다. 대신 다 돌면 /tmp/done을 만들어 헬스체크를 통과시키므로, 앱은 마이그레이션 뒤에 뜬다.
+# Spring Boot의 docker compose up --wait는 종료된 컨테이너를 실패로 간주하므로 실행 후에도 프로세스를 유지합니다.
+# 모든 마이그레이션이 끝나면 /tmp/done을 생성해 헬스체크를 통과시킵니다.
 set -eu
 
-# stop한 컨테이너를 다시 start하면 지난 실행의 /tmp/done이 남아 있다. 지우지 않으면 마이그레이션 전에 헬스체크가 통과한다.
+# 컨테이너 재시작 시 이전 실행의 /tmp/done이 남아 헬스체크가 조기 통과하지 않도록 먼저 삭제합니다.
 rm -f /tmp/done
 
 for dir in /migrations/*/; do

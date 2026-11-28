@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
-/** docs/contexts/notification/01-rules.md, 흐름 3. Signed-in members only, each to their own. */
+/** 로그인한 회원이 자신의 알림을 조회하고 읽음 처리하는 API 컨트롤러입니다 (docs/contexts/notification/01-rules.md, 흐름 3). */
 @RestController
 class NotificationController(private val notifications: MyNotificationsService) {
 

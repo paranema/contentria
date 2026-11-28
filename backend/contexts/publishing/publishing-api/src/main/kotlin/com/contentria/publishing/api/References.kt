@@ -3,16 +3,14 @@ package com.contentria.publishing.api
 import java.util.UUID
 
 /**
- * What a downstream context needs to know about posts before it acts on one: interaction refuses
- * comments and likes on a post readers cannot see (docs/strategic/04-context-map.md).
- *
- * Asked by id batch, as if remote. An id publishing does not know is missing from the result.
+ * 하위 컨텍스트가 게시글 관련 작업을 수행하기 전에 참조하는 게시글 정보 조회 포트입니다 (docs/strategic/04-context-map.md).
+ * 원격 호출을 고려하여 ID 묶음 단위로 조회하며, 존재하지 않는 게시글 ID는 결과에서 제외됩니다.
  */
 interface GetPostReferencesQuery {
     fun getPosts(postIds: Set<UUID>): Map<UUID, PostReference>
 }
 
-/** [isPublic] is true only for a published post. Drafts and private posts are not public. */
+/** [isPublic]은 발행된 공개 게시글인 경우에만 true이며, 임시 저장 글과 비공개 글은 false입니다. */
 data class PostReference(val postId: UUID, val blogId: UUID, val ownerId: UUID, val isPublic: Boolean)
 
 interface GetBlogReferencesQuery {
@@ -23,12 +21,12 @@ interface GetBlogReferencesQuery {
 data class BlogReference(val blogId: UUID, val slug: String, val ownerId: UUID)
 
 /**
- * Titles and counts for a screen that lists posts another context ranked, such as the blog
- * dashboard's popular posts (docs/contexts/analytics/02-implementation.md, 조회 조합). Any status:
- * the caller has checked that the reader owns the blog.
+ * 블로그 대시보드의 인기 글 목록처럼 다른 컨텍스트가 매긴 순위에 게시글 제목과 발행 수를 조합할 때 사용합니다
+ * (docs/contexts/analytics/02-implementation.md, 조회 조합).
+ * 호출자가 블로그 소유자 권한을 이미 확인했으므로 게시글 상태와 무관하게 조회합니다.
  */
 interface GetPostOverviewsQuery {
-    /** An id publishing does not know, or a post deleted since, is missing from the result. */
+    /** 존재하지 않거나 이미 삭제된 게시글 ID는 결과에서 제외됩니다. */
     fun getTitles(postIds: Set<UUID>): Map<UUID, PostTitle>
 
     fun countPublished(blogId: UUID): Long

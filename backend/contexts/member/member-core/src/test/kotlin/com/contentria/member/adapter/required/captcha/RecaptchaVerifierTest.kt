@@ -14,7 +14,7 @@ import java.net.URI
 import java.net.URLDecoder
 import java.util.UUID
 
-/** Against a stand-in for Google's siteverify, answering as its documentation shows. */
+/** Google `siteverify` 문서 명세대로 응답하는 로컬 테스트 서버를 대상으로 [RecaptchaVerifier]를 검증합니다. */
 class RecaptchaVerifierTest {
 
     private val v3Secret = UUID.randomUUID().toString()
@@ -63,7 +63,7 @@ class RecaptchaVerifierTest {
         answer = 200 to """{"success":false,"error-codes":["invalid-input-response"]}"""
         assertThat(verifier.assessInvisible("t")).isNull()
 
-        // A checkbox token sent as an invisible one: accepted, but with no score.
+        // 체크박스 토큰이 보이지 않는 확인으로 전달된 경우처럼 성공 응답이더라도 점수가 없으면 null을 반환합니다.
         answer = 200 to """{"success":true,"hostname":"localhost"}"""
         assertThat(verifier.assessInvisible("t")).isNull()
     }

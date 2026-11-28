@@ -10,8 +10,8 @@ import org.springframework.stereotype.Component
 import java.time.Clock
 
 /**
- * Writes post events to `publishing.outbox_event`. The relay in platform/messaging sends them on
- * topic `publishing.post`, keyed by the post id.
+ * 게시글 이벤트를 `publishing.outbox_event` 테이블에 기록합니다.
+ * platform/messaging의 릴레이가 게시글 ID를 키로 삼아 `publishing.post` 토픽으로 발행합니다.
  */
 @Component
 class OutboxPostEvents(jdbc: JdbcTemplate, private val clock: Clock) : PostEvents {
@@ -27,7 +27,7 @@ class OutboxPostEvents(jdbc: JdbcTemplate, private val clock: Clock) : PostEvent
     }
 
     private companion object {
-        /** With the schema, the topic: publishing.post. */
+        /** 스키마 이름과 결합되어 `publishing.post` 토픽을 이룹니다. */
         const val AGGREGATE = "post"
     }
 }

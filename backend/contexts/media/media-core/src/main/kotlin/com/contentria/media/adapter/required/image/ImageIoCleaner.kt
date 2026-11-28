@@ -10,9 +10,8 @@ import javax.imageio.ImageIO
 import javax.imageio.ImageWriteParam
 
 /**
- * Decodes to pixels and encodes again with the JDK alone: EXIF, IPTC, XMP and thumbnails do not
- * survive (docs/design-notes/media-upload-hardening.md, 3). Quality 0.9 is not told apart from the
- * original at web sizes.
+ * JDK 표준 `ImageIO`만으로 픽셀을 디코딩한 뒤 재인코딩하여 EXIF, IPTC, XMP 및 썸네일 메타데이터를 제거합니다 (`docs/design-notes/media-upload-hardening.md`, 3).
+ * 웹 표시 크기에서는 품질 `0.9`로도 원본과 시각적 차이가 드러나지 않습니다.
  */
 @Component
 class ImageIoCleaner : ImageCleaner {
@@ -21,7 +20,7 @@ class ImageIoCleaner : ImageCleaner {
         val pixels = try {
             ImageIO.read(ByteArrayInputStream(jpeg))
         } catch (e: IOException) {
-            // ImageIO cannot decode some valid JPEGs (CMYK among them); they are refused like a wrong file.
+            // CMYK 등 ImageIO가 디코딩하지 못하는 일부 JPEG는 잘못된 파일과 동일하게 거부합니다.
             null
         } ?: return null
 

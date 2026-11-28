@@ -9,8 +9,8 @@ import org.springframework.context.annotation.ComponentScan
 import org.springframework.context.annotation.Configuration
 
 /**
- * The member context's HTTP endpoints and its social login callback. Loaded by apps/api, which
- * must configure an OAuth2 client registration for every social provider.
+ * `member` 컨텍스트의 HTTP 엔드포인트와 소셜 로그인 콜백을 등록합니다.
+ * 이를 로드하는 `apps/api`는 지원하는 모든 소셜 공급자에 대해 OAuth2 클라이언트 등록 정보를 설정해야 합니다.
  */
 @Configuration(proxyBeanMethods = false)
 @ComponentScan("com.contentria.member.adapter.provided.web")

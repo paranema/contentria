@@ -10,7 +10,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.support.TransactionTemplate
 import java.time.Clock
 
-/** docs/contexts/media/01-rules.md, 흐름 V1. */
+/** 영상 업로드 준비 요청을 처리하는 서비스입니다 (`docs/contexts/media/01-rules.md`, 흐름 V1). */
 @Service
 class VideoUploadService(
     private val videos: VideoRepository,

@@ -9,12 +9,10 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * An email sign-up that has sent a code and is waiting for it to come back.
+ * 인증 코드를 발송하고 코드 확인을 기다리는 로컬 이메일 회원가입 시도입니다.
  *
- * Not part of the Account aggregate: there is no account yet, and nothing here is an account
- * invariant (docs/contexts/member/02-implementation.md, 애그리거트 경계). It holds only the
- * address and the code, never a password or any other input, so that two attempts for the same
- * address differ in nothing but the code (01-rules, 가입 시도에 사용자 입력을 담지 않는다).
+ * 아직 계정이 존재하지 않으며 계정 불변식과도 무관하므로 Account 애그리거트에 속하지 않습니다 (`docs/contexts/member/02-implementation.md`, 애그리거트 경계).
+ * 비밀번호 등 사용자 입력값은 담지 않고 이메일 주소와 코드 해시만 보관합니다 (`docs/contexts/member/01-rules.md`, 가입 시도에 사용자 입력 미보관).
  */
 @Entity
 @Table(name = "signup_attempts", schema = MemberSchema.NAME)

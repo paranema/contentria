@@ -3,7 +3,7 @@ package com.contentria.publishing.application.required
 import com.contentria.publishing.domain.post.PostStatus
 import java.util.UUID
 
-/** A post's place and status, read without its body. Filled from [com.contentria.publishing.domain.post.Post]'s named query. */
+/** 본문을 제외하고 게시글의 위치와 상태만 조회하는 프로젝션입니다. [com.contentria.publishing.domain.post.Post]의 네임드 쿼리 결과로 채워집니다. */
 interface PostTitleRow {
     val postId: UUID
     val blogId: UUID

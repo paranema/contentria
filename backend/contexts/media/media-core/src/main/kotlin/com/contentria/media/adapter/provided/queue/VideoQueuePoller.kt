@@ -7,8 +7,8 @@ import org.slf4j.LoggerFactory
 import org.springframework.scheduling.annotation.Scheduled
 
 /**
- * Pulls the bucket's notices and hands each to the transcoding (01-rules 흐름 V2). A notice is
- * acknowledged once handled; one that failed transiently is left for the queue to send again.
+ * 스토리지 버킷의 이벤트 알림을 폴링하여 영상 트랜스코딩 유스케이스에 전달합니다 (`01-rules` 흐름 V2).
+ * 정상 처리된 메시지는 즉시 확인(ack)하며, 일시적 오류가 발생한 메시지는 확인하지 않고 남겨 큐가 재전송하도록 합니다.
  */
 class VideoQueuePoller(
     private val queue: VideoQueue,

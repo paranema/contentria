@@ -23,10 +23,9 @@ import org.springframework.stereotype.Component
 import org.springframework.web.util.UriComponentsBuilder
 
 /**
- * The provider has sent the browser back and Spring Security has checked the ID token. This
- * turns the token into a [VerifiedSocialIdentity], runs 흐름 2 or 흐름 3, and redirects to the
- * frontend. Failures become a predefined code in the query string, never an exception message
- * (docs/conventions/security.md, 소셜 로그인 실패).
+ * 공급자 콜백에서 Spring Security가 ID 토큰 검증을 마친 뒤 호출되는 성공 핸들러입니다.
+ * 토큰을 [VerifiedSocialIdentity]로 변환해 흐름 2(소셜 로그인) 또는 흐름 3(수동 연동)을 실행하고 프론트엔드로 리다이렉트합니다.
+ * 실패 시 예외 메시지 대신 사전에 정의된 오류 코드만 쿼리 문자열로 전달합니다 (`docs/conventions/security.md`, 소셜 로그인 실패).
  */
 @Component
 class SocialLoginSuccessHandler(
@@ -57,13 +56,13 @@ class SocialLoginSuccessHandler(
         } catch (e: DomainException) {
             redirects.failed(intent, errorCodeOf(e))
         } catch (e: DataIntegrityViolationException) {
-            // Two requests raced past the application checks and a unique constraint caught the second.
+            // 두 요청이 동시에 애플리케이션 검증을 통과해 DB 유일성 제약조건에 걸린 경우를 처리합니다.
             redirects.failed(intent, FAILED)
         }
         response.sendRedirect(target)
     }
 
-    /** Claims come from the ID token only, not from the userinfo response (01-rules 흐름 2). */
+    /** `userinfo` 응답을 호출하지 않고 ID 토큰의 클레임만 사용합니다 (`docs/contexts/member/01-rules.md`, 흐름 2). */
     private fun identityOf(token: OAuth2AuthenticationToken): VerifiedSocialIdentity {
         val provider = AuthProvider.entries.single { !it.usesPassword && it.name.equals(token.authorizedClientRegistrationId, ignoreCase = true) }
         val idToken = (token.principal as OidcUser).idToken
@@ -91,8 +90,8 @@ class SocialLoginSuccessHandler(
 }
 
 /**
- * Spring Security could not complete the exchange: the user declined at the provider, the
- * state did not match a stored request, or the ID token failed a check.
+ * 사용자가 공급자 화면에서 동의하지 않았거나, `state`가 일치하지 않거나, ID 토큰 검증에 실패해
+ * Spring Security가 인증 교환을 완료하지 못했을 때 호출되는 실패 핸들러입니다.
  */
 @Component
 class SocialLoginFailureHandler(private val redirects: SocialLoginRedirects) : AuthenticationFailureHandler {
@@ -103,7 +102,7 @@ class SocialLoginFailureHandler(private val redirects: SocialLoginRedirects) : A
     }
 }
 
-/** Every destination is configured; nothing from the request goes into the URL but a fixed code. */
+/** 모든 이동 대상 URL은 설정값으로 고정하며, 요청에서 온 값은 사용하지 않고 정해진 코드만 쿼리에 추가합니다. */
 @Component
 class SocialLoginRedirects(private val properties: MemberProperties) {
 

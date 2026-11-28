@@ -11,8 +11,7 @@ import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
 /**
- * A post's video for its page (docs/contexts/media/01-rules.md, 흐름 V4), put together from
- * publishing, which says whether readers may see the post, and media, which says what to play.
+ * 출판의 공개 여부와 미디어의 재생 정보를 조합해 게시글 영상을 제공합니다(docs/contexts/media/01-rules.md, 흐름 V4).
  */
 @RestController
 class PostVideoController(
@@ -22,7 +21,7 @@ class PostVideoController(
 
     @GetMapping("/posts/{id}/video")
     fun video(@PathVariable id: UUID): ResponseEntity<Any> {
-        // A draft's or private post's video answers as no video, like the post itself.
+        // 임시저장 또는 비공개 글의 영상은 게시글과 동일하게 존재하지 않는 것으로 응답합니다.
         if (posts.getPosts(setOf(id))[id]?.isPublic != true) return notFound()
         val video: PostVideo = videos.videosOf(setOf(id))[id] ?: return notFound()
         return ResponseEntity.ok(video)

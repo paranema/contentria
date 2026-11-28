@@ -9,12 +9,10 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * A code login that has sent a code to an account's address (docs/contexts/member/01-rules.md,
- * 흐름 6).
+ * 계정 이메일 주소로 로그인 인증 코드를 발송한 뒤 확인을 기다리는 코드 로그인 시도입니다 (`docs/contexts/member/01-rules.md`, 흐름 6).
  *
- * Holds the address, not the account id. The account is looked up by the address again when
- * the code comes back, so an account whose address has changed or been anonymised in the
- * meantime is not reached through a code sent to its old one.
+ * 계정 ID 대신 이메일 주소를 보관하며, 코드 확인 시점에 해당 주소로 계정을 다시 조회합니다.
+ * 따라서 코드 발송 이후 이메일이 변경되었거나 탈퇴로 익명화된 계정에는 이전 주소로 보낸 코드로 로그인할 수 없습니다.
  */
 @Entity
 @Table(name = "login_attempts", schema = MemberSchema.NAME)

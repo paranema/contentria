@@ -1,8 +1,8 @@
 package com.contentria.member.domain.account
 
 /**
- * Deterministic stand-in for the real hasher, so tests assert on the aggregate's behaviour
- * rather than on BCrypt's output. Reversible on purpose — it is never used outside tests.
+ * BCrypt 결과값 대신 애그리거트 동작 자체를 검증하기 위한 테스트 전용 결정론적 해시 대역입니다.
+ * 테스트 밖에서는 절대 사용하지 않습니다.
  */
 class FakePasswordHasher : PasswordHasher {
 

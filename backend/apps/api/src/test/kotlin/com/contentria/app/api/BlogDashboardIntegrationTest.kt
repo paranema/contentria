@@ -11,8 +11,8 @@ import java.time.ZoneId
 import java.util.UUID
 
 /**
- * The blog dashboard put together from publishing and analytics (analytics 01-rules 흐름 3, 4).
- * Today's visits go through HTTP; past days are written as the daily job would.
+ * 출판과 분석 컨텍스트를 조합한 블로그 대시보드와 누적 조회수를 검증합니다(analytics 01-rules 흐름 3, 4).
+ * 오늘 방문은 HTTP 요청으로 기록하고 과거 일자는 일별 집계 결과 형태로 적재합니다.
  */
 class BlogDashboardIntegrationTest : ApiIntegrationTest() {
 
@@ -127,7 +127,7 @@ class BlogDashboardIntegrationTest : ApiIntegrationTest() {
         return UUID.fromString(id)
     }
 
-    /** A reader who is not signed in, told apart by [userAgent]. */
+    /** [userAgent]로 구분되는 비로그인 독자의 방문을 기록합니다. */
     private fun visit(blogId: UUID, postId: UUID?, userAgent: String) {
         val response = TestBrowser(port).post(
             "/analytics/visits",
@@ -137,7 +137,7 @@ class BlogDashboardIntegrationTest : ApiIntegrationTest() {
         check(response.statusCode() == 204)
     }
 
-    /** A past day's statistics, as the daily job writes them; [postId] null for the blog's total. */
+    /** 과거 일자의 집계 통계를 적재하며 [postId]가 null이면 블로그 전체 집계로 기록합니다. */
     private fun daily(blogId: UUID, postId: UUID?, day: LocalDate, visitors: Long, views: Long) {
         if (postId == null) {
             ApiTestEnvironment.execute(

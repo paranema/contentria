@@ -16,13 +16,13 @@ import software.amazon.awssdk.services.s3.S3Configuration
 import software.amazon.awssdk.services.s3.presigner.S3Presigner
 
 /**
- * Wires the media context into whichever application module hosts it: entities, use cases and
- * outbound adapters. The host provides a [java.time.Clock] bean and the `contentria.media` settings.
+ * 미디어 컨텍스트를 호스팅하는 애플리케이션 모듈에 엔티티, 유스케이스, 아웃바운드 어댑터를 연결합니다.
+ * 호스트 애플리케이션은 [java.time.Clock] 빈과 `contentria.media` 설정을 제공해야 합니다.
  */
 @Configuration(proxyBeanMethods = false)
 @EntityScan("com.contentria.media")
 @EnableJpaRepositories("com.contentria.media.application.required")
-// Not the queue and the transcoder: those need the worker's settings and ffmpeg (MediaQueueConfiguration).
+// 큐와 트랜스코더는 워커 전용 설정과 ffmpeg 바이너리가 필요하므로 스캔에서 제외합니다 (MediaQueueConfiguration 참조).
 @ComponentScan(
     "com.contentria.media.application",
     "com.contentria.media.adapter.required.storage",

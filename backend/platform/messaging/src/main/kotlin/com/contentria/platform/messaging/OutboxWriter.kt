@@ -8,12 +8,10 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * Records an event in a context's own `<schema>.outbox_event`, inside the transaction that is
- * already running (docs/architecture/03-context-integration.md, 아웃박스). Never sends to Kafka:
- * the relay does that after commit, so a rolled-back change leaves no event behind.
+ * 진행 중인 비즈니스 트랜잭션 안에서 컨텍스트 고유 `<schema>.outbox_event` 테이블에 이벤트를 기록합니다 (docs/architecture/03-context-integration.md, 아웃박스).
+ * Kafka로 직접 전송하지 않고 커밋 이후 릴레이가 발송하므로, 도메인 변경이 롤백되면 이벤트 기록도 함께 롤백됩니다.
  *
- * One writer per context, each bound to its schema. There is no shared outbox table; a context
- * that moves to its own service takes its schema, outbox included.
+ * 공유 아웃박스 테이블을 두지 않고 컨텍스트마다 자신의 스키마에 바인딩된 전용 기록기를 사용하므로, 향후 별도 서비스로 분리할 때 스키마와 아웃박스를 그대로 이전할 수 있습니다.
  */
 class OutboxWriter(
     private val jdbc: JdbcTemplate,
@@ -29,11 +27,11 @@ class OutboxWriter(
     }
 
     /**
-     * [aggregateType] picks the topic (`<schema>.<aggregateType>`); [aggregateId] is the message
-     * key, so one aggregate's events stay in order. Returns the event id.
+     * [aggregateType]으로 대상 토픽(`<schema>.<aggregateType>`)을 결정하고, 동일 애그리거트 이벤트의 순서를 보장하기 위해 [aggregateId]를 메시지 키로 사용합니다.
+     * 기록된 이벤트 식별자를 반환합니다.
      */
     fun record(aggregateType: String, aggregateId: UUID, eventType: String, eventVersion: Int, payload: Any, occurredAt: Instant): UUID {
-        // Outside a transaction the event would commit on its own, whatever happens to the change it reports.
+        // 트랜잭션 외부에서 호출하면 비즈니스 변경의 성공 여부와 무관하게 이벤트만 단독 커밋될 수 있으므로 차단합니다.
         check(TransactionSynchronizationManager.isActualTransactionActive()) { "An outbox event is recorded inside the transaction that makes the change" }
         val eventId = Ids.newId()
         jdbc.update(insert, eventId, aggregateType, aggregateId, eventType, eventVersion, MessagingJson.mapper.writeValueAsString(payload), Timestamp.from(occurredAt))

@@ -2,10 +2,10 @@ package com.contentria.member.application.provided
 
 import com.contentria.shared.exception.DomainException
 
-/** Failures decided by a use case rather than by a single aggregate. */
+/** 단일 애그리거트가 아니라 유스케이스 수준에서 판단하는 실패를 나타냅니다. */
 sealed class MemberUseCaseException(message: String) : DomainException(message) {
 
-    /** 01-rules 공통: 가입 시 중복은 409로 알리고, 어떤 공급자로 가입됐는지도 알려준다. */
+    /** 가입 시 이미 등록된 이메일이면 409로 응답하며 가입된 공급자 목록을 함께 전달합니다 (`docs/contexts/member/01-rules.md`, 공통). */
     class EmailAlreadyRegistered(val providers: Set<String>) :
         MemberUseCaseException("An account already uses this email address")
 
@@ -14,43 +14,43 @@ sealed class MemberUseCaseException(message: String) : DomainException(message) 
         enum class Reason { MISMATCH, LOCKED, EXPIRED }
     }
 
-    /** 사람 확인: 보이지 않는 확인만으로는 부족하다. 체크박스를 보여 주고 다시 보낸다. */
+    /** 보이지 않는 확인만으로는 부족하여 체크박스 확인 후 재요청해야 하는 경우입니다 (`docs/contexts/member/01-rules.md`, 사람 확인). */
     class HumanCheckRequired :
         MemberUseCaseException("A checkbox check is required")
 
-    /** 사람 확인: 체크박스 확인을 공급자가 받아들이지 않았다. */
+    /** 체크박스 사람 확인 토큰을 공급자가 거부한 경우입니다 (`docs/contexts/member/01-rules.md`, 사람 확인). */
     class HumanCheckFailed :
         MemberUseCaseException("The human check failed")
 
-    /** 사람 확인: 공급자에게 물을 수 없다. 그동안은 통과시키지 않는다. */
+    /** 사람 확인 공급자와 통신할 수 없어 요청을 통과시키지 않는 경우입니다 (`docs/contexts/member/01-rules.md`, 사람 확인). */
     class HumanCheckUnavailable :
         MemberUseCaseException("The human check is unavailable")
 
-    /** 01-rules 흐름 2의 3번: 공급자가 이메일 클레임을 주지 않았다. 공급자 화면에서 동의하도록 안내한다. */
+    /** 공급자가 이메일 클레임을 제공하지 않은 경우로, 공급자 동의 화면 안내가 필요합니다 (`docs/contexts/member/01-rules.md`, 흐름 2의 3번). */
     class SocialEmailMissing :
         MemberUseCaseException("The provider did not share an email address")
 
-    /** 01-rules 흐름 3의 1번: 그 소셜 신원은 다른 계정 소유다. 계정을 합치지 않는다. */
+    /** 해당 소셜 신원이 이미 다른 계정에 연동되어 있는 경우로, 계정을 병합하지 않고 거부합니다 (`docs/contexts/member/01-rules.md`, 흐름 3의 1번). */
     class SocialIdentityLinkedElsewhere :
         MemberUseCaseException("This social identity belongs to another account")
 
-    /** 흐름 4 비밀번호 변경: 현재 비밀번호가 틀렸다. 로그인 실패와 달리 세션은 그대로다. */
+    /** 비밀번호 변경 시 현재 비밀번호가 일치하지 않는 경우이며, 로그인 실패와 달리 기존 세션은 유지됩니다 (`docs/contexts/member/01-rules.md`, 흐름 4). */
     class CurrentPasswordMismatch :
         MemberUseCaseException("The current password does not match")
 
-    /** 비밀번호가 없는 계정(소셜 전용)의 변경 요청. 설정 링크를 써야 한다. */
+    /** 비밀번호가 없는 소셜 전용 계정이 비밀번호 변경을 요청한 경우로, 설정 링크를 사용해야 합니다. */
     class PasswordNotSet :
         MemberUseCaseException("This account has no password yet")
 
-    /** 비밀번호가 있는 계정의 설정 링크 요청. 변경을 써야 한다. */
+    /** 이미 비밀번호가 있는 계정이 최초 설정 링크를 요청한 경우로, 비밀번호 변경을 사용해야 합니다. */
     class PasswordAlreadySet :
         MemberUseCaseException("This account already has a password")
 
-    /** Unknown, expired or already spent link token, or an account it can no longer act on. */
+    /** 존재하지 않거나 만료되었거나 이미 사용된 비밀번호 링크 토큰이거나, 대상 계정이 더 이상 유효하지 않은 경우입니다. */
     class InvalidPasswordToken :
         MemberUseCaseException("The link is not valid")
 
-    /** 이메일 변경: 다른 계정이 쓰는 주소다. 가입과 달리 가입 수단은 알려주지 않는다. */
+    /** 이메일 변경 시 이미 다른 계정이 사용 중인 주소인 경우이며, 가입과 달리 가입 수단은 노출하지 않습니다. */
     class EmailInUse :
         MemberUseCaseException("Another account uses this email address")
 
@@ -60,7 +60,7 @@ sealed class MemberUseCaseException(message: String) : DomainException(message) 
     class DisplayNameTaken :
         MemberUseCaseException("Another member already uses this display name")
 
-    /** Unknown, expired or already rotated refresh token, or an account that can no longer sign in. */
+    /** 존재하지 않거나 만료되었거나 이미 회전된 리프레시 토큰이거나, 대상 계정이 더 이상 로그인할 수 없는 경우입니다. */
     class InvalidSession :
         MemberUseCaseException("The session is no longer valid")
 }

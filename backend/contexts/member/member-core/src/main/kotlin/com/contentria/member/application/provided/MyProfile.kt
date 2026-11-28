@@ -11,22 +11,21 @@ interface RenameProfileUseCase {
 }
 
 /**
- * 흐름 5, 공개 범위: anyone may see a member's profile. For the screens that show who wrote a post
- * or a comment; they ask for a page's worth of members at once.
+ * 게시글이나 댓글 작성자를 표시하는 화면을 위해 회원 공개 프로필을 일괄 조회합니다 (`docs/contexts/member/01-rules.md`, 흐름 5, 공개 범위).
  */
 interface GetPublicProfilesQuery {
-    /** The profiles of [accountIds] that exist, in no particular order. */
+    /** [accountIds] 중 존재하는 프로필 목록을 순서 보장 없이 반환합니다. */
     fun get(accountIds: Set<UUID>): List<PublicProfile>
 }
 
-/** What anyone sees of a member: no email address, account status or role. */
+/** 외부에 공개되는 회원 프로필로, 이메일 주소·계정 상태·권한은 포함하지 않습니다. */
 data class PublicProfile(
     val accountId: UUID,
     val displayName: String,
     val pictureUrl: String?,
 )
 
-/** What the owner sees of themselves. Includes the email address; nobody else's view does. */
+/** 계정 소유자 본인에게만 보이는 프로필로, 이메일 주소를 포함합니다. */
 data class MyProfile(
     val accountId: UUID,
     val email: String,

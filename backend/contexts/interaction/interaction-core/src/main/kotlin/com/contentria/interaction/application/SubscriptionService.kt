@@ -12,11 +12,9 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * docs/contexts/interaction/01-rules.md, 흐름 1. 블로그 구독.
- *
- * Subscribing and unsubscribing both describe a state to reach, so a repeat is a success rather
- * than an error (01-rules, 같은 요청을 다시 보내도 결과가 같다). Member and publishing are asked
- * before the transaction opens, as remote calls would be.
+ * 블로그 구독과 구독 취소를 처리합니다 (docs/contexts/interaction/01-rules.md, 흐름 1).
+ * 구독과 취소는 목표 상태를 선언하므로 중복 요청도 성공으로 처리하며 (01-rules, 같은 요청을 다시 보내도 결과가 같다),
+ * 트랜잭션을 열기 전에 member와 publishing 컨텍스트를 먼저 조회합니다.
  */
 @Service
 class SubscriptionService(
@@ -38,17 +36,17 @@ class SubscriptionService(
                 }
             }
         } catch (e: DataIntegrityViolationException) {
-            // The same subscription arrived twice at once and the unique constraint stopped the second: it exists.
+            // 동시 요청으로 유니크 제약에 걸린 경우 이미 구독된 상태이므로 정상 처리합니다.
         }
     }
 
-    /** Whatever the account's or the blog's state (01-rules 전제 5). An unknown blog has nothing to remove. */
+    /** 계정이나 블로그 상태와 무관하게 구독을 취소하며, 존재하지 않는 블로그면 아무 작업도 하지 않습니다 (01-rules 전제 5). */
     fun unsubscribe(accountId: UUID, blogSlug: String) {
         val blog = publishing.blogBySlug(blogSlug) ?: return
         transactions.executeWithoutResult { subscriptions.deleteBySubscriberIdAndBlogId(accountId, blog.blogId) }
     }
 
-    /** The blogs the account follows, most recent first, with their current addresses. */
+    /** 계정이 구독 중인 블로그 목록을 최근 구독순으로 현재 슬러그와 함께 반환합니다. */
     fun subscribedBlogs(accountId: UUID): List<SubscribedBlog> {
         val mine = transactions.execute { subscriptions.findBySubscriberIdOrderByCreatedAtDesc(accountId) }!!
         val blogs = publishing.blogs(mine.map { it.blogId }.toSet())

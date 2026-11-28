@@ -6,12 +6,12 @@ import java.time.Duration
 
 @ConfigurationProperties("contentria.media")
 data class MediaProperties(
-    /** What image addresses start with: the bucket's public domain, e.g. https://images.contentria.com. */
+    /** 미디어 공개 URL의 기본 도메인입니다 (예: `https://images.contentria.com`). */
     val publicBaseUrl: String,
     val uploadUrlTtl: Duration = Duration.ofMinutes(10),
     val storage: Storage,
 ) {
-    /** An S3-compatible bucket. For Cloudflare R2 the region is "auto". */
+    /** S3 호환 스토리지 버킷 설정이며, Cloudflare R2의 리전 기본값은 `"auto"`입니다. */
     data class Storage(
         val endpoint: URI,
         val bucket: String,

@@ -4,31 +4,31 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * What readers see: published posts only (docs/contexts/publishing/01-rules.md, 흐름 4). Drafts and
- * private posts are answered exactly like posts that do not exist.
+ * 독자에게 공개된 발행 게시글만 조회하는 포트입니다 (docs/contexts/publishing/01-rules.md, 흐름 4).
+ * 임시 저장 글과 비공개 글은 존재하지 않는 글과 동일하게 취급합니다.
  */
 interface GetPublishedPostsQuery {
 
     /**
-     * The blog's published posts, newest first. With [categorySlug], that category's posts, a
-     * top-level category's including its children's (흐름 2, 상위의 글 목록).
+     * 블로그의 발행 게시글을 최신순으로 조회합니다.
+     * [categorySlug]가 지정되면 해당 카테고리의 글을 조회하며, 상위 카테고리인 경우 하위 카테고리의 글까지 포함합니다 (흐름 2, 상위의 글 목록).
      */
     fun inBlog(blogSlug: String, categorySlug: String?, page: Int): PostPage
 
-    /** Every blog's published posts, newest first. For the home page. */
+    /** 홈페이지 노출용으로 전체 블로그의 발행 게시글을 최신순으로 조회합니다. */
     fun recent(page: Int): PostPage
 
     /**
-     * Titles and addresses of the published ones among [postIds], for a screen that names posts by
-     * id. A post hidden or deleted since is missing, so nothing of it shows.
+     * ID 목록([postIds]) 중 현재 공개 상태인 게시글의 제목과 주소를 조회합니다.
+     * 비공개 전환되거나 삭제된 글은 결과에서 제외됩니다.
      */
     fun titles(postIds: Set<UUID>): List<PublishedTitle>
 
-    /** The post at [postSlug], current or old (글 slug, 옛 slug). Null when no published post is there. */
+    /** 현재 슬러그 또는 이전 슬러그([postSlug])로 발행 게시글을 찾으며, 공개된 게시글이 없으면 null을 반환합니다 (글 slug, 옛 slug). */
     fun find(blogSlug: String, postSlug: String): PublishedPostLookup?
 }
 
-/** A page of a list, [SIZE] at a time. [page] counts from 0; an empty list has no pages. */
+/** [SIZE]개 단위로 나눈 페이지 결과입니다. [page]는 0부터 시작하며, 빈 목록의 전체 페이지 수는 0입니다. */
 data class PostPage(val items: List<PostListItem>, val page: Int, val totalItems: Long, val totalPages: Int) {
     companion object {
         const val SIZE = 20
@@ -40,7 +40,7 @@ data class PublishedTitle(val postId: UUID, val blogSlug: String, val title: Str
 sealed interface PublishedPostLookup {
     data class Found(val post: PublishedPostView) : PublishedPostLookup
 
-    /** [postSlug] is an old slug. The post now lives at [currentSlug]; the caller answers with a permanent redirect. */
+    /** 요청한 슬러그가 이전 슬러그인 경우 현재 슬러그([currentSlug])를 반환하며, 호출자는 영구 리다이렉트로 응답합니다. */
     data class Moved(val blogSlug: String, val currentSlug: String) : PublishedPostLookup
 }
 
@@ -54,6 +54,6 @@ data class PublishedPostView(
     val summary: String,
     val publishedAt: Instant,
     val slug: String,
-    /** The blog's owner, as in [PostListItem.authorId]. */
+    /** [PostListItem.authorId]와 동일한 블로그 소유자 ID입니다. */
     val authorId: UUID,
 )

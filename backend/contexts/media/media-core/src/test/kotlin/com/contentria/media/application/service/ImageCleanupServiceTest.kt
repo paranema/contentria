@@ -24,7 +24,7 @@ class ImageCleanupServiceTest {
     private val now = Instant.parse("2026-10-21T12:00:00Z")
     private val uploader = UUID.randomUUID()
 
-    /** The rows, keyed by id. Finds the same way the named queries do. */
+    /** ID를 키로 하는 인메모리 행 저장소이며, 엔티티의 NamedQuery와 동일한 조건으로 조회합니다. */
     private val rows = mutableMapOf<UUID, Media>()
 
     private val repository = object : MediaRepository {
@@ -41,7 +41,7 @@ class ImageCleanupServiceTest {
         override fun findLockedById(id: UUID) = beforeLock(id).let { rows[id] }
     }
 
-    /** Runs as the lock is taken, to change an image between listing and removing it. */
+    /** 후보 조회와 잠금 획득 사이에 이미지 상태가 바뀌는 경쟁 상황을 재현하는 훅입니다. */
     private var beforeLock: (UUID) -> Unit = {}
 
     private val files = mutableSetOf<String>()
@@ -60,7 +60,7 @@ class ImageCleanupServiceTest {
         override fun deletePrefix(prefix: String) { files.removeIf { it.startsWith(prefix) } }
     }
 
-    /** Commits and rolls back nothing; the rows above are the state. */
+    /** 별도 커밋·롤백 동작 없이 위 인메모리 저장소를 그대로 상태로 삼는 테스트용 트랜잭션 템플릿입니다. */
     private val transactions = TransactionTemplate(object : AbstractPlatformTransactionManager() {
         override fun doGetTransaction() = Any()
         override fun doBegin(transaction: Any, definition: TransactionDefinition) = Unit
@@ -70,7 +70,7 @@ class ImageCleanupServiceTest {
 
     private val service = ImageCleanupService(repository, storage, transactions, Clock.fixed(now, ZoneOffset.UTC))
 
-    /** An image made [age] ago, ready [unusedFor] ago when given; its file is in the storage. */
+    /** [age] 전에 생성되었고 [unusedFor]가 주어지면 그 시각에 완료된 이미지를 스토리지 파일과 함께 준비합니다. */
     private fun image(age: Duration, unusedFor: Duration? = null): Media {
         val media = Media.prepare(uploader, "image/png", 10, "a.png")
         AGE.set(media, now.minus(age))
@@ -128,7 +128,7 @@ class ImageCleanupServiceTest {
     }
 
     private companion object {
-        /** createdAt is set by JPA on persist; a test sets it the same way, through the field. */
+        /** `createdAt`은 영속화 시 JPA가 설정하므로 단위 테스트에서도 리플렉션으로 필드를 직접 지정합니다. */
         val AGE = AuditableEntity::class.java.getDeclaredField("createdAt").apply { isAccessible = true }
     }
 }

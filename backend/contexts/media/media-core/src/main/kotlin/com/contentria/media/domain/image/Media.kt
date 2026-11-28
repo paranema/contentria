@@ -21,21 +21,19 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * An image for post bodies (docs/contexts/media/01-rules.md). Its address is fixed when the upload
- * is prepared and never changes, so saving a post moves no file.
+ * 게시글 본문에 삽입하는 이미지 애그리거트입니다 (`docs/contexts/media/01-rules.md`).
+ * 업로드 준비 시점에 저장 주소가 확정되어 이후 절대 바뀌지 않으므로, 게시글을 저장할 때 파일을 이동하지 않습니다.
  *
- * The posts it is attached to are its members: whether it may be attached, and whether it may be
- * deleted, are decided from the image alone (02-implementation, 애그리거트 경계). Posts are known
- * by id only.
+ * 연결된 게시글 목록을 애그리거트 내부에 보유하므로 첨부 가능 여부와 삭제 가능 여부를 이미지 스스로 판단하며 (`02-implementation`, 애그리거트 경계),
+ * 게시글은 오직 식별자(ID)로만 참조합니다.
  */
 @Entity
-// Deleted images (refused, removed by their uploader, cleaned up) no longer count, as in the legacy.
+// 검증 거부·업로더 직접 삭제·배치 정리로 삭제된 이미지는 레거시 정책과 동일하게 일일 업로드 용량 합산에서 제외됩니다.
 @NamedQuery(
     name = "Media.sumSizePreparedSince",
     query = "select coalesce(sum(m.sizeBytes), 0) from Media m where m.uploaderId = ?1 and m.createdAt >= ?2",
 )
-// Cleanup (01-rules 흐름 6): oldest first, a run at a time. The lock holds an attach off while
-// the file and the record go; the attach then finds the image gone.
+// 오래된 항목부터 최대 500건씩 조회하여 정리합니다 (01-rules 흐름 6). 파일과 레코드를 지우는 동안 비관적 잠금으로 동시 첨부를 대기시킵니다.
 @NamedQuery(
     name = "Media.findExpiredUploadIds",
     query = "select m.id from Media m where m.status = com.contentria.media.domain.image.MediaStatus.UPLOADING " +
@@ -50,7 +48,7 @@ import java.util.UUID
     query = "select m from Media m where m.id = ?1",
     lockMode = LockModeType.PESSIMISTIC_WRITE,
 )
-// The images a post uses, to let go of those its body no longer has.
+// 게시글 본문에서 빠진 이미지의 연결을 해제하기 위해 해당 게시글에 연결된 이미지 목록을 조회합니다.
 @NamedQuery(
     name = "Media.findAttachedTo",
     query = "select m from Media m where ?1 member of m.postIds",
@@ -82,11 +80,11 @@ class Media private constructor(
     @Column(name = "size_bytes", nullable = false, updatable = false)
     val sizeBytes: Long = sizeBytes
 
-    /** As the uploader named it. Kept for screens only; the stored key does not use it. */
+    /** 업로더가 지정한 원본 파일 이름이며 화면 표시 용도로만 보관하고 스토리지 키 생성에는 사용하지 않습니다. */
     @Column(name = "file_name", nullable = false, updatable = false, length = FILE_NAME_MAX_LENGTH)
     val fileName: String = fileName
 
-    /** Where the file lives in the bucket. Fixed for good (01-rules 전제 3). */
+    /** 버킷 내 객체 저장 경로이며 생성 시 영구히 고정됩니다 (`01-rules` 전제 3). */
     @Column(name = "stored_key", nullable = false, updatable = false, length = 100)
     val storedKey: String = "$KEY_PREFIX/$id.${format.extension}"
 
@@ -95,7 +93,7 @@ class Media private constructor(
     var status: MediaStatus = MediaStatus.UPLOADING
         protected set
 
-    /** Since when a ready image has been attached to no post. Null while uploading or while attached. */
+    /** 완료된 이미지가 어떤 게시글에도 연결되지 않은 상태가 시작된 시각입니다. 업로드 중이거나 게시글에 연결되어 있으면 `null`입니다. */
     @Column(name = "unattached_since")
     var unattachedSince: Instant? = null
         protected set
@@ -111,7 +109,7 @@ class Media private constructor(
 
     fun isReady(): Boolean = status == MediaStatus.READY
 
-    /** 흐름 2의 2, 6번. Returns false when it was complete already, and changes nothing then. */
+    /** 업로드를 완료 상태로 전환합니다 (`흐름 2의 2, 6번`). 이미 완료된 경우 아무 변경 없이 `false`를 반환합니다. */
     fun complete(at: Instant): Boolean {
         if (status == MediaStatus.READY) return false
         status = MediaStatus.READY
@@ -120,8 +118,7 @@ class Media private constructor(
     }
 
     /**
-     * 흐름 3의 2~4번. Only a ready image, and only to a post of the member who uploaded it.
-     * Returns whether the image is attached to [postId] afterwards.
+     * 업로드가 완료된 이미지를 업로더 본인의 게시글([postId])에 연결하고 성공 여부를 반환합니다 (`흐름 3의 2~4번`).
      */
     fun attachTo(postId: UUID, postOwnerId: UUID): Boolean {
         if (status != MediaStatus.READY || !isUploadedBy(postOwnerId)) return false
@@ -130,18 +127,18 @@ class Media private constructor(
         return true
     }
 
-    /** 흐름 3의 연결 풀기, 흐름 4. When the last post lets go, the image starts counting towards cleanup. */
+    /** 게시글과의 연결을 해제하며, 마지막 게시글 연결이 풀리면 그 시점부터 미사용 정리 기준 시각을 기록합니다 (`흐름 3의 연결 풀기`, `흐름 4`). */
     fun detachFrom(postId: UUID, at: Instant) {
         if (postIds.remove(postId) && postIds.isEmpty()) unattachedSince = at
     }
 
-    /** 흐름 6: an upload never completed within a day, or an image no post has used for a week. */
+    /** 하루 동안 완료되지 않은 업로드이거나 일주일 동안 어떤 게시글에도 쓰이지 않은 이미지인지 판별합니다 (`흐름 6`). */
     fun isExpired(now: Instant): Boolean = when (status) {
         MediaStatus.UPLOADING -> createdAt < now.minus(UPLOAD_EXPIRY)
         MediaStatus.READY -> unattachedSince?.let { it < now.minus(UNUSED_EXPIRY) } ?: false
     }
 
-    /** 흐름 5의 2번 */
+    /** 게시글에 연결되어 있지 않아 삭제 가능한 상태인지 검증합니다 (`흐름 5의 2번`). */
     fun requireDeletable() {
         if (postIds.isNotEmpty()) throw MediaException.Attached()
     }
@@ -156,14 +153,14 @@ class Media private constructor(
         const val MAX_SIZE_BYTES = 10L * 1024 * 1024
         const val FILE_NAME_MAX_LENGTH = 255
 
-        /** 01-rules, 처음 정하는 값 */
+        /** 미완료 업로드 및 미사용 이미지의 정리 유예 기간입니다 (`01-rules`, 처음 정하는 값). */
         val UPLOAD_EXPIRY: Duration = Duration.ofHours(24)
         val UNUSED_EXPIRY: Duration = Duration.ofDays(7)
 
-        /** Every image key starts with this; the bucket keeps other things under other prefixes. */
+        /** 모든 이미지 객체 키의 공통 프리픽스이며, 버킷 내 다른 종류의 객체는 별도 프리픽스를 사용합니다. */
         const val KEY_PREFIX = "images"
 
-        /** 흐름 1의 1, 2번. The daily amount is the use case's to check. */
+        /** 이미지 형식·크기·파일 이름을 검증하고 업로드 준비 상태의 엔티티를 생성합니다 (`흐름 1의 1, 2번`). 일일 총량 한도는 유스케이스에서 검증합니다. */
         fun prepare(uploaderId: UUID, contentType: String, sizeBytes: Long, fileName: String): Media {
             val format = ImageFormat.of(contentType) ?: throw MediaException.UnsupportedFormat()
             if (sizeBytes !in 1..MAX_SIZE_BYTES) throw MediaException.InvalidSize()

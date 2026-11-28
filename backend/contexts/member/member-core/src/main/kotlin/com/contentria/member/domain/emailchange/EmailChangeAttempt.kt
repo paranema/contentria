@@ -11,12 +11,10 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * A request to move an account to a new address, waiting for two codes: one sent to the current
- * address, which re-confirms the owner, and one sent to the new address, which proves it
- * (01-rules 흐름 4, 이메일 변경). The account keeps its address until both come back.
+ * 소유자 재확인을 위해 현재 주소로 보낸 코드와 새 주소 증명을 위해 새 주소로 보낸 코드를 모두 기다리는 이메일 변경 시도입니다
+ * (`docs/contexts/member/01-rules.md`, 흐름 4, 이메일 변경). 두 코드가 모두 확인되기 전까지 계정 이메일은 유지됩니다.
  *
- * [email] is the new address. The two codes are checked as one value, so a wrong pair costs one
- * failed attempt and the five-attempt limit applies to the pair.
+ * [email]에는 새 주소가 저장되며, 두 코드를 하나의 값으로 결합해 검증하므로 코드 쌍이 틀리면 실패 횟수가 1회 증가하고 5회 제한도 쌍 단위로 적용됩니다.
  */
 @Entity
 @Table(name = "email_change_attempts", schema = MemberSchema.NAME)

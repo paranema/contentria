@@ -9,10 +9,10 @@ import java.net.http.HttpResponse
 import java.util.UUID
 import javax.imageio.ImageIO
 
-/** An image the member prepared, put to the storage and completed. */
+/** 업로드 준비·전송·완료 과정을 모두 마친 이미지 정보입니다. */
 data class UploadedImage(val id: UUID, val url: String)
 
-/** Prepares, puts and completes a small PNG, as the editor does before it shows the image. */
+/** 에디터 동작과 동일하게 소형 PNG 이미지를 준비, 저장소 업로드, 완료 처리합니다. */
 fun TestBrowser.uploadPng(): UploadedImage {
     val png = pngBytes()
     val prepared = post("/media/uploads", """{"contentType":"image/png","sizeBytes":${png.size},"fileName":"a.png"}""")
@@ -22,7 +22,7 @@ fun TestBrowser.uploadPng(): UploadedImage {
     return UploadedImage(UUID.fromString(prepared.field("mediaId")), prepared.field("imageUrl"))
 }
 
-/** What the browser does with an upload address. */
+/** 서명된 업로드 URL로 파일 바이트를 직접 PUT 전송합니다. */
 fun putToStorage(uploadUrl: String, contentType: String, bytes: ByteArray): HttpResponse<String> =
     storageHttp.send(
         HttpRequest.newBuilder(URI.create(uploadUrl)).header("Content-Type", contentType).PUT(HttpRequest.BodyPublishers.ofByteArray(bytes)).build(),

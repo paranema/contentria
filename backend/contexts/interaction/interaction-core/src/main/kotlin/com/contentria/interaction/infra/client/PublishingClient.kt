@@ -8,12 +8,9 @@ import org.springframework.stereotype.Component
 import java.util.UUID
 
 /**
- * The translation layer to publishing: the only place interaction references it
- * (docs/contexts/interaction/02-implementation.md, 다른 컨텍스트 호출). Publishing's types stop here.
- *
- * When publishing moves to its own service, only this class changes to make a network call. An
- * unanswered call will then read as "not there": interaction refuses to write rather than attach
- * a comment to a post it could not check.
+ * interaction 컨텍스트에서 publishing 컨텍스트를 참조하는 유일한 변환 계층입니다
+ * (docs/contexts/interaction/02-implementation.md, 다른 컨텍스트 호출).
+ * 향후 publishing이 별도 서비스로 분리되더라도 이 클래스만 네트워크 호출로 변경됩니다.
  */
 @Component
 class PublishingClient(
@@ -21,7 +18,7 @@ class PublishingClient(
     private val blogs: GetBlogReferencesQuery,
 ) {
 
-    /** The post if readers can see it; null for a draft, a private post or one publishing does not know. */
+    /** 독자에게 공개된 게시글이면 반환하고, 초안·비공개이거나 존재하지 않으면 null을 반환합니다. */
     fun publicPost(postId: UUID): TargetPost? = publicPosts(setOf(postId))[postId]
 
     fun publicPosts(postIds: Set<UUID>): Map<UUID, TargetPost> =

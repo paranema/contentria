@@ -25,8 +25,8 @@ import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
 /**
- * docs/contexts/publishing/01-rules.md, 흐름 3~5와 글 slug: the owner's side. Posts are addressed
- * by id here; readers find them by blog and slug (P4c).
+ * 블로그 소유자 전용 게시글 관리 컨트롤러입니다 (docs/contexts/publishing/01-rules.md, 흐름 3~5, 글 slug).
+ * 소유자 화면에서는 게시글을 ID로 식별하며, 독자는 블로그와 슬러그로 조회합니다.
  */
 @RestController
 class PostController(

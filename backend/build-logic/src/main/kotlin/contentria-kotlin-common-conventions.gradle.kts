@@ -25,9 +25,8 @@ java {
 }
 
 tasks {
-    // .env files live in src/main/resources so the IDE can load them, but they must never be
-    // packaged: processResources would copy them into BOOT-INF/classes (→ Docker image layers),
-    // leaking real secrets. Samples are excluded too — nothing in the jar needs them.
+    // IDE 편의를 위해 src/main/resources에 둔 .env 파일이 BOOT-INF/classes나 Docker 이미지 레이어에 포함되어
+    // 실제 비밀정보가 유출되지 않도록 패키징에서 제외합니다. 런타임 JAR에 불필요한 .env.sample도 함께 제외합니다.
     withType<ProcessResources> {
         exclude("**/.env", "**/.env.sample")
     }
@@ -37,7 +36,7 @@ tasks {
 
         maxHeapSize = "1G"
 
-        // 테스트 코드가 있는 디렉토리에 실제 실행할 테스트(`@Test`)가 없어도 빌드 실패 방지
+        // 실행할 @Test 메서드가 없더라도 빌드가 실패하지 않도록 설정합니다.
         failOnNoDiscoveredTests = false
 
         testLogging {

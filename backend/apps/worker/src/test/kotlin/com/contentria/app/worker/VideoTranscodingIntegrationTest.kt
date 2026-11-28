@@ -16,7 +16,7 @@ import java.time.Instant
 import java.util.UUID
 import kotlin.io.path.listDirectoryEntries
 
-/** Turning an upload into HLS (media 01-rules 흐름 V2), with ffmpeg doing the real work. */
+/** 실제 ffmpeg를 사용해 업로드 영상을 HLS로 변환하는 흐름을 검증합니다(media 01-rules 흐름 V2). */
 class VideoTranscodingIntegrationTest : WorkerIntegrationTest() {
 
     @Autowired
@@ -115,7 +115,7 @@ class VideoTranscodingIntegrationTest : WorkerIntegrationTest() {
         }
     }
 
-    /** A video record waiting for its upload, as preparing an upload leaves it. */
+    /** 업로드 준비 직후와 동일한 PENDING 상태의 영상 레코드를 생성합니다. */
     private fun record(id: UUID): UUID {
         val now = Timestamp.from(Instant.now())
         WorkerTestEnvironment.execute(
@@ -126,7 +126,7 @@ class VideoTranscodingIntegrationTest : WorkerIntegrationTest() {
         return id
     }
 
-    /** A recorded video whose original has arrived in the bucket. */
+    /** 영상 레코드를 생성하고 원본 파일을 버킷에 업로드합니다. */
     private fun upload(file: Path): UUID {
         val id = record(UUID.randomUUID())
         WorkerTestEnvironment.storage.putObject(
@@ -154,7 +154,7 @@ class VideoTranscodingIntegrationTest : WorkerIntegrationTest() {
             false
         }
 
-    /** Every file a player would fetch, starting from the master playlist: playlists, init sections, segments. */
+    /** 마스터 플레이리스트부터 플레이어가 요청하게 될 모든 플레이리스트, 초기화 섹션, 세그먼트 키 목록을 반환합니다. */
     private fun everyFileThePlaylistsName(id: UUID): List<String> {
         val base = "hls/$id/"
         val variants = uris(text(base + "master.m3u8"))

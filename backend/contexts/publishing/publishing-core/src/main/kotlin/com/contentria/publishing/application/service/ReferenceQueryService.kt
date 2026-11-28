@@ -15,8 +15,8 @@ import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
 /**
- * Posts and blogs for other contexts. Runs in its own read-only transaction rather than the
- * caller's, which is how it will behave once it sits behind a network call.
+ * 다른 컨텍스트에 블로그 및 게시글 참조 정보를 제공하는 조회 서비스입니다.
+ * 향후 네트워크 호출로 분리될 때와 동일하게 호출자 트랜잭션과 분리된 자체 읽기 전용 트랜잭션으로 실행됩니다.
  */
 @Service
 class ReferenceQueryService(

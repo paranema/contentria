@@ -16,32 +16,24 @@ import jakarta.persistence.UniqueConstraint
 import java.util.UUID
 
 /**
- * One way of proving ownership of an [Account]: a password, or a link to a social provider.
+ * 비밀번호 또는 소셜 공급자 연동으로 [Account]의 소유권을 증명하는 자격증명 엔티티입니다.
  *
- * A member of the Account aggregate, not a root. It has no identity outside the account it
- * belongs to, nothing else in the system references it, and it is only ever reached through
- * [Account]. Construction and mutation are therefore `internal` — [Account] is the only class
- * meant to call them.
+ * 애그리거트 루트가 아닌 Account 애그리거트의 내부 엔티티이므로 소속 계정 밖에서는 독자적인 정체성을 갖지 않으며,
+ * 항상 [Account]를 통해서만 접근합니다. 따라서 생성과 변경 메서드는 모두 `internal`로 제한합니다.
  *
- * It deliberately holds no email address. The account owns the address; storing it here as
- * well is what left `users.email` and `credentials.email` as two copies of one value with no
- * code keeping them in step.
+ * 이메일 주소는 [Account]만 소유하며 이곳에는 중복 저장하지 않습니다.
  */
 @Entity
 @Table(
     name = "credentials",
     schema = MemberSchema.NAME,
     uniqueConstraints = [
-        // At most one credential per provider per account. This is the invariant
-        // `addCredential` enforces in memory; the constraint is the backstop for two
-        // concurrent transactions, which no in-memory check can catch.
+        // 계정당 공급자별 자격증명은 최대 하나만 허용하며, 동시 트랜잭션 경쟁을 DB 제약조건으로 최종 방어합니다.
         UniqueConstraint(
             name = "uq_credentials_account_provider",
             columnNames = ["account_id", "provider"],
         ),
-        // A social identity belongs to exactly one account. Null provider_id rows (every
-        // EMAIL credential) are distinct under this constraint in PostgreSQL, so they do
-        // not collide.
+        // 하나의 소셜 신원은 오직 한 계정에만 속하며, PostgreSQL에서 null provider_id(EMAIL 자격증명)는 서로 충돌하지 않습니다.
         UniqueConstraint(
             name = "uq_credentials_provider_id",
             columnNames = ["provider", "provider_id"],
@@ -61,10 +53,8 @@ class Credential private constructor(
     val id: UUID = id
 
     /**
-     * Back-reference required by the `mappedBy` on [Account.credentials]. An association to
-     * an object rather than a plain id column is allowed here precisely because both ends
-     * sit inside the same aggregate; references that cross an aggregate boundary are stored
-     * as a bare UUID instead.
+     * [Account.credentials]의 `mappedBy`에 필요한 역방향 참조입니다.
+     * 동일한 애그리거트 내부 엔티티이므로 객체 참조를 허용하며, 애그리거트 경계를 넘는 참조는 UUID 값으로만 보관합니다.
      */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "account_id", nullable = false)
@@ -74,14 +64,13 @@ class Credential private constructor(
     @Column(name = "provider", nullable = false, length = 20)
     val provider: AuthProvider = provider
 
-    /** Set only for [AuthProvider.EMAIL]. Private: the hash never leaves this class. */
+    /** [AuthProvider.EMAIL]인 경우에만 설정되며, 해시값이 외부로 노출되지 않도록 `private`으로 보관합니다. */
     @Column(name = "password_hash", length = 255)
     private var passwordHash: String? = passwordHash
 
     /**
-     * The subject identifier issued by the social provider, null for [AuthProvider.EMAIL].
-     * This, not the email address, is the stable key for a social identity — a provider
-     * account can change its address while remaining the same person.
+     * 소셜 공급자가 발급한 고유 주체 식별자(`sub`)이며, [AuthProvider.EMAIL]에서는 `null`입니다.
+     * 공급자 계정의 이메일은 바뀔 수 있으므로 이메일이 아니라 이 값을 소셜 신원의 불변 식별자로 사용합니다.
      */
     @Column(name = "provider_id", length = 255)
     val providerId: String? = providerId

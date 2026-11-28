@@ -14,12 +14,12 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * docs/contexts/media/01-rules.md, 흐름 V5, as [ImageCleanupService] does it for images: each video in
- * its own transaction that holds its row, decided again under the lock. The stuck ones go first, so
- * that one also unused is removed in the same run.
+ * 장기 정체된 영상과 미사용 영상을 정리하는 서비스입니다 (`docs/contexts/media/01-rules.md`, 흐름 V5).
+ * [ImageCleanupService]와 동일하게 영상마다 행 잠금을 잡는 개별 트랜잭션 안에서 정리 대상을 재확인합니다.
+ * 멈춘 변환 건을 먼저 실패 처리하므로, 동시에 미사용 기한도 지난 영상은 같은 실행 주기 안에 곧바로 삭제됩니다.
  *
- * The files go before the record: the original, then everything under the output prefix. Should
- * either fail, the record stays for the next run, which deletes again what is left.
+ * DB 레코드보다 스토리지 파일(원본 파일 후 출력 프리픽스 하위 전체)을 먼저 삭제하며,
+ * 어느 단계든 실패하면 레코드를 남겨 다음 실행에서 남은 파일부터 다시 삭제합니다.
  */
 @Service
 class VideoCleanupService(
@@ -55,7 +55,7 @@ class VideoCleanupService(
         return VideoCleanupReport(markedFailed, removed, failed)
     }
 
-    // 1번
+    // 흐름 V5의 1번: 기준 시간을 넘겨 변환 중인 영상을 실패 상태로 전환합니다.
     private fun markFailed(id: UUID): Boolean = transactions.execute {
         val video = videos.findLockedById(id)
         if (video == null || !video.isStuck(clock.instant())) return@execute false
@@ -63,11 +63,11 @@ class VideoCleanupService(
         true
     }!!
 
-    // 2번
+    // 흐름 V5의 2번: 미사용 기한이 지난 영상의 스토리지 파일과 DB 레코드를 삭제합니다.
     private fun remove(id: UUID): Boolean = transactions.execute {
         val video = videos.findLockedById(id)
         val now = clock.instant()
-        // Attached or deleted since it was listed: not ours to take any more.
+        // 후보 조회 이후 잠금 획득 전에 게시글에 연결되었거나 이미 삭제·변환 진행 중인 영상은 제외합니다.
         if (video == null || !video.isExpired(now) || isLive(video, now)) return@execute false
         storage.delete(video.rawKey)
         storage.deletePrefix(video.outputPrefix)
@@ -76,8 +76,8 @@ class VideoCleanupService(
     }!!
 
     /**
-     * A worker may be writing its outputs right now; removing it would leave them behind. It is
-     * marked failed once stuck, and goes on the run after.
+     * 워커가 현재 출력 파일을 기록 중인 영상을 삭제하면 스토리지에 고아 파일이 남을 수 있으므로 건너뜁니다.
+     * 해당 영상이 정체 기준 시간을 넘기면 실패 처리된 뒤 다음 실행에서 정리됩니다.
      */
     private fun isLive(video: Video, now: Instant): Boolean = video.status == VideoStatus.PROCESSING && !video.isStuck(now)
 }

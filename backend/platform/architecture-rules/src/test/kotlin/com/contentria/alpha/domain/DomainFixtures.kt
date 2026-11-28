@@ -8,7 +8,7 @@ import org.springframework.data.domain.Pageable
 import org.springframework.http.HttpStatus
 import java.util.UUID
 
-// Fixtures for the architecture rules. Each class either follows or breaks exactly one rule.
+// 아키텍처 규칙 검증용 픽스처입니다. 각 클래스는 하나의 규칙을 준수하거나 위반합니다.
 
 @Entity
 class CleanEntity(@Id val id: UUID, val count: Int, val tags: List<String>)

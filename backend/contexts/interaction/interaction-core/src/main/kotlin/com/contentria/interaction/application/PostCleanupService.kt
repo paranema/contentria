@@ -7,9 +7,8 @@ import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
 /**
- * 01-rules, 다른 컨텍스트의 일로 생기는 것: a deleted post takes its comments and likes along.
- * Many aggregates in one transaction, a cleanup after the post itself is gone; the inbox records
- * the event in the same transaction (02-implementation, 애그리거트 경계).
+ * 삭제된 게시글에 속한 댓글과 좋아요를 정리합니다 (01-rules, 다른 컨텍스트의 일로 생기는 것).
+ * 게시글 삭제 이후 인박스 기록과 같은 트랜잭션 안에서 관련 애그리거트를 일괄 삭제합니다 (02-implementation, 애그리거트 경계).
  */
 @Service
 class PostCleanupService(

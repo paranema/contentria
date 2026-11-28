@@ -5,7 +5,7 @@ spring:
   application:
     name: contentria-batch
 
-  # batch_app has DML on the schemas of the contexts whose jobs run here, and no DDL.
+  # batch_app 롤은 실행 대상 배치 잡이 속한 컨텍스트 스키마에 대해서만 DML 권한을 가집니다.
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/contentria}
     username: ${DATABASE_USERNAME:batch_app}
@@ -16,8 +16,7 @@ spring:
       ddl-auto: validate
     open-in-view: false
 
-  # The jobs keep no Spring Batch metadata: each one may run again from the start and finds
-  # what is left. A job that must resume where it stopped needs the batch schema first.
+  # 모든 잡은 재실행 시 남은 대상을 스스로 찾아 처리하므로 별도의 Spring Batch 메타데이터 테이블을 두지 않습니다.
   batch:
     job:
       name: ${BATCH_JOB_NAME:}

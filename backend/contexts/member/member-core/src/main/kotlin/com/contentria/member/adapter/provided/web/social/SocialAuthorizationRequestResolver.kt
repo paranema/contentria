@@ -11,14 +11,11 @@ import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequ
 import org.springframework.stereotype.Component
 
 /**
- * Builds the redirect to the provider: Spring Security's default request (state, OIDC nonce)
- * plus PKCE, plus the intent.
+ * Spring Security 기본 인가 요청(`state`, OIDC `nonce`)에 PKCE와 요청 의도를 추가해 소셜 공급자 리다이렉트 요청을 구성합니다.
  *
- * `/oauth2/authorization/{provider}` signs in; `?intent=link` links the provider to the account
- * signed in at that moment. That account is read here, from the access-token cookie, because
- * this filter runs before the host app's authentication filter. A link started by nobody is
- * still sent to the provider and refused at the callback, so the browser always ends up on a
- * page the frontend owns.
+ * `/oauth2/authorization/{provider}`는 로그인을 수행하고, `?intent=link`는 현재 로그인된 계정에 공급자를 연동합니다.
+ * 이 필터는 호스트 애플리케이션의 인증 필터보다 먼저 실행되므로 액세스 토큰 쿠키에서 연동 대상 계정을 직접 읽습니다.
+ * 비로그인 상태에서 시작된 연동 요청도 일단 공급자로 보낸 뒤 콜백에서 거부하여 브라우저가 항상 프론트엔드 화면으로 돌아오게 합니다.
  */
 @Component
 class SocialAuthorizationRequestResolver(

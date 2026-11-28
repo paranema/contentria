@@ -31,7 +31,7 @@ class OutboxRelayTest {
 
     private val sent = mutableListOf<Sent>()
 
-    /** Fails on the message whose key is this aggregate id. */
+    /** 지정한 애그리거트 ID를 메시지 키로 가진 이벤트 전송 시 강제로 실패시킵니다. */
     private var failOn: UUID? = null
 
     private val sender = EventSender { topic, key, value ->

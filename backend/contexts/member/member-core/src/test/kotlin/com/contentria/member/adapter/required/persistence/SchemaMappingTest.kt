@@ -18,12 +18,10 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Boots Hibernate against the entity classes with no database attached.
+ * 데이터베이스 연결 없이 엔티티 클래스만으로 Hibernate 메타데이터와 DDL을 생성해 검증합니다.
  *
- * Building the session factory is what validates the mappings — a `mappedBy` pointing at a
- * field that does not exist, or a collection with no owning side, fails here rather than at
- * application start-up. The generated script is then asserted on so the constraints that
- * back the aggregate's invariants cannot be dropped without a test noticing.
+ * 존재하지 않는 필드를 가리키는 `mappedBy` 등 잘못된 매핑을 조기에 검출하고,
+ * 애그리거트 불변식을 뒷받침하는 데이터베이스 제약조건이 누락되지 않았는지 확인합니다.
  */
 class SchemaMappingTest {
 

@@ -10,7 +10,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 
-/** This context's failures as HTTP responses, for its own controllers only. Messages never echo input. */
+/** 출판 컨텍스트 컨트롤러에서 발생한 예외를 HTTP 응답으로 변환합니다. 오류 메시지에 사용자 입력값은 포함하지 않습니다. */
 @RestControllerAdvice(basePackageClasses = [BlogController::class])
 class PublishingWebExceptionHandler {
 

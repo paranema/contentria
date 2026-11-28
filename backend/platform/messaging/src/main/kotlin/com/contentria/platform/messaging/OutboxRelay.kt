@@ -10,16 +10,13 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * Sends what the contexts recorded in their outboxes (docs/architecture/03-context-integration.md,
- * 릴레이): unsent rows, oldest first, to topic `<schema>.<aggregate type>` keyed by the aggregate id,
- * marking each once the broker has it.
+ * 각 컨텍스트 아웃박스에 기록된 미발송 이벤트를 브로커로 전달합니다 (docs/architecture/03-context-integration.md, 릴레이).
+ * 미발송 행을 오래된 순서대로 조회하여 애그리거트 ID를 메시지 키로 삼아 `<schema>.<aggregate type>` 토픽으로 전송하고, 브로커 수신이 확인되면 발송 시각을 기록합니다.
  *
- * One relay at a time per outbox, however many replicas run: each pass holds a PostgreSQL advisory
- * lock for its transaction, and a replica that cannot take it skips the pass. Two relays at once
- * could put one aggregate's events on the topic out of order.
+ * 여러 복제본이 실행되더라도 동일한 애그리거트 이벤트의 순서가 뒤섞이지 않도록, 아웃박스마다 트랜잭션 범위의 PostgreSQL advisory lock을 획득한 단일 인스턴스만 릴레이를 수행합니다.
+ * 락을 획득하지 못한 인스턴스는 해당 주기를 건너뜁니다.
  *
- * Delivery is at least once. A crash between sending and committing the mark sends the event
- * again, and consumers drop the repeat through their inbox.
+ * 브로커 전송 직후 발송 시각 커밋 전에 장애가 발생하면 이벤트가 재전송될 수 있는 최소 1회(at-least-once) 전달 모델이며, 중복 수신은 소비자의 인박스에서 걸러냅니다.
  */
 class OutboxRelay(
     private val jdbc: JdbcTemplate,
@@ -31,10 +28,10 @@ class OutboxRelay(
 
     private val log = LoggerFactory.getLogger(javaClass)
 
-    /** One pass over every outbox; returns how many events went out. */
+    /** 등록된 모든 아웃박스를 한 차례 순회하며 발송된 총 이벤트 수를 반환합니다. */
     fun relayOnce(): Int = sources.sumOf { relay(it) }
 
-    /** Removes events sent before [sentBefore]. Unsent ones stay, however old. */
+    /** [sentBefore] 이전에 발송 완료된 이벤트를 삭제하며, 미발송 이벤트는 경과 시간과 무관하게 유지합니다. */
     fun purge(sentBefore: Instant): Int = sources.sumOf { source ->
         jdbc.update("DELETE FROM ${source.schema}.outbox_event WHERE published_at < ?", Timestamp.from(sentBefore))
     }
@@ -48,7 +45,7 @@ class OutboxRelay(
             try {
                 sender.send("${source.schema}.${row.aggregateType}", row.envelope.aggregateId.toString(), row.envelope.toJson())
             } catch (e: Exception) {
-                // Keep what went out so far and stop: the rest goes next pass, still in order.
+                // 지금까지 전송된 건만 발송 완료로 유지하고 중단하며, 나머지는 다음 주기에 순서를 유지한 채 재전송합니다.
                 log.warn("Outbox relay stopped at event {} of {}", row.envelope.eventId, source.schema, e)
                 break
             }

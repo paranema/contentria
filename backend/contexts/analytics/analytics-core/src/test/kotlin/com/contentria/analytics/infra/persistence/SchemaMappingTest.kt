@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
-/** Boots Hibernate against the entities with no database: mappings are valid, no foreign keys. */
+/** 데이터베이스 없이 엔티티로만 Hibernate를 기동하여 매핑 유효성과 외래키 미생성 여부를 검증합니다. */
 class SchemaMappingTest {
 
     @Test

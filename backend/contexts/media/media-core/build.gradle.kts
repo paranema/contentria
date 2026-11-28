@@ -9,14 +9,13 @@ dependencies {
 
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
 
-    // adapter/required/storage: S3 API로 R2를 쓴다
+    // S3 호환 API를 통해 Cloudflare R2 스토리지를 사용합니다.
     implementation(platform(libs.aws.bom))
     implementation(libs.aws.s3)
 
-    // adapter/provided/batch: 정리 잡. Spring Batch는 잡을 띄우는 apps/batch만 가진다
+    // 정리 배치 잡 정의용이며, Spring Batch 런타임은 잡을 실행하는 apps/batch만 보유합니다.
     compileOnly("org.springframework.boot:spring-boot-starter-batch")
 
-    // adapter/provided/web
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("tools.jackson.module:jackson-module-kotlin")
     implementation("org.springframework.security:spring-security-core")
@@ -25,7 +24,7 @@ dependencies {
     testImplementation(project(":platform:architecture-rules"))
     testImplementation(libs.archunit.junit5)
 
-    // 마이그레이션이 엔티티 매핑과 맞는지 실제 PostgreSQL로 검증한다
+    // Flyway 마이그레이션과 JPA 엔티티 매핑의 정합성을 실제 PostgreSQL 컨테이너로 검증합니다.
     testImplementation("org.testcontainers:testcontainers-postgresql")
     testImplementation("org.flywaydb:flyway-core")
     testImplementation("org.flywaydb:flyway-database-postgresql")

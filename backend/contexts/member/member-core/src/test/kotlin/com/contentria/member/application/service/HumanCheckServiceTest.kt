@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test
 
 class HumanCheckServiceTest {
 
-    /** Invisible tokens look up [invisible]; a checkbox token passes when it is in [checkboxes]. */
+    /** 보이지 않는 확인 토큰은 [invisible]에서 조회하고, 체크박스 토큰은 [checkboxes]에 포함되어 있으면 통과합니다. */
     private val invisible = mutableMapOf<String, InvisibleAssessment>()
     private val checkboxes = mutableSetOf<String>()
     private var unavailable = false

@@ -11,11 +11,10 @@ import org.springframework.context.annotation.Configuration
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories
 
 /**
- * Wires the member context into whichever application module hosts it: entities, repositories,
- * use cases and outbound adapters. Inbound channels have their own configuration classes
- * ([MemberWebConfiguration]) so an app loads only the ones it serves.
+ * 호스트 애플리케이션 모듈에 `member` 컨텍스트의 엔티티, 리포지토리, 유스케이스, 아웃바운드 어댑터를 등록합니다.
+ * 인바운드 채널은 각 애플리케이션이 필요한 채널만 로드할 수 있도록 별도 설정 클래스([MemberWebConfiguration])로 분리되어 있습니다.
  *
- * The host app provides a [java.time.Clock] bean.
+ * [java.time.Clock] 빈은 호스트 애플리케이션이 제공합니다.
  */
 @Configuration(proxyBeanMethods = false)
 @EntityScan("com.contentria.member")

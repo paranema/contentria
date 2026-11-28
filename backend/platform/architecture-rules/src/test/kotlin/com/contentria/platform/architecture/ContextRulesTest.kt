@@ -34,8 +34,8 @@ import org.junit.jupiter.api.Test
 import kotlin.reflect.KClass
 
 /**
- * Proves each rule catches what it claims to. Without these, a rule that matches nothing (a
- * misspelled package, an importer that cannot read the class file version) would pass silently.
+ * 각 아키텍처 규칙이 의도한 위반을 실제로 잡아내는지 검증합니다.
+ * 패키지 오타나 클래스 파일 버전 호환 문제로 매칭 대상이 비어 규칙이 조용히 통과하는 상황을 방지합니다.
  */
 class ContextRulesTest {
 

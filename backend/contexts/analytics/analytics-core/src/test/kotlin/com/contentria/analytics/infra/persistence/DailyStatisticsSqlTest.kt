@@ -51,7 +51,7 @@ class DailyStatisticsSqlTest {
         )
     }
 
-    /** visitors/views of the blog's total (post null) or of a post, on [day]. */
+    /** [on] 일자의 블로그 전체 합계(post가 null인 경우) 또는 특정 게시글의 방문자 수와 조회수를 조회합니다. */
     private fun counts(blog: UUID, post: UUID?, on: LocalDate = day): Pair<Long, Long>? =
         jdbc.query(
             "SELECT visitors, views FROM analytics.daily_statistics WHERE blog_id = ? AND post_id IS NOT DISTINCT FROM ? AND stat_date = ?",

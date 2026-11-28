@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
-/** docs/contexts/media/01-rules.md, 흐름 V1. The browser puts the original to the storage itself. */
+/** 영상 업로드 준비 HTTP 엔드포인트입니다 (`docs/contexts/media/01-rules.md`, 흐름 V1). 원본 파일은 브라우저가 Presigned URL로 스토리지에 직접 업로드합니다. */
 @RestController
 class VideoUploadController(private val prepare: PrepareVideoUploadUseCase) {
 

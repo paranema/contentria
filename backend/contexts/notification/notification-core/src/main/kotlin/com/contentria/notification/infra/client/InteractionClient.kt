@@ -5,14 +5,14 @@ import org.springframework.stereotype.Component
 import java.util.UUID
 
 /**
- * The translation layer to interaction: the only place notification references it
- * (docs/contexts/notification/02-implementation.md, 다른 컨텍스트 호출). When interaction moves
- * to its own service, only this class changes to make network calls.
+ * notification 컨텍스트에서 interaction 컨텍스트를 참조하는 유일한 변환 계층입니다
+ * (docs/contexts/notification/02-implementation.md, 다른 컨텍스트 호출).
+ * 향후 interaction이 별도 서비스로 분리되더라도 이 클래스만 네트워크 호출로 변경됩니다.
  */
 @Component
 class InteractionClient(private val subscribers: GetSubscribersQuery) {
 
-    /** Every subscriber of [blogId] at this moment, gathered page by page. */
+    /** 현재 시점에 [blogId]를 구독 중인 모든 회원 ID를 페이지 단위로 순회해 수집합니다. */
     fun subscribersOf(blogId: UUID): List<UUID> {
         val all = mutableListOf<UUID>()
         var after: UUID? = null

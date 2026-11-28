@@ -16,7 +16,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer
 import java.sql.DriverManager
 import java.util.UUID
 
-/** Flyway on a real PostgreSQL, then Hibernate's validate, then the constraints the mappings cannot express. */
+/** 실제 PostgreSQL 컨테이너에 Flyway 마이그레이션을 적용한 뒤 Hibernate `validate`와 JPA 매핑만으로 표현할 수 없는 DB 제약조건을 검증합니다. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class MigrationMatchesMappingTest {
 
@@ -112,7 +112,7 @@ class MigrationMatchesMappingTest {
         assertThat(count("SELECT count(*) FROM media.video_attachments WHERE video_id = '$pending'")).isZero()
     }
 
-    /** A video row with [columns] (name to SQL literal) besides the required ones. */
+    /** 필수 컬럼 외에 추가 [columns](컬럼명과 SQL 리터럴 쌍)를 포함하여 영상 행을 직접 삽입합니다. */
     private fun insertVideo(status: String = "PENDING", size: Long = 1024, rawKey: String? = null, columns: Map<String, String> = emptyMap()): UUID {
         val id = UUID.randomUUID()
         val names = columns.keys.joinToString("") { ", $it" }

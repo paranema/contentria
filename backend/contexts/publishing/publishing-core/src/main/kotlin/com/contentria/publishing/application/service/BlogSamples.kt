@@ -4,8 +4,8 @@ import com.contentria.publishing.domain.category.CategoryTreeEdit
 import com.contentria.publishing.domain.category.CategoryTreeEdit.Node
 
 /**
- * What a new blog starts with (docs/contexts/publishing/01-rules.md, 샘플): categories anyone could
- * use, and two drafts showing what a post looks like. Drafts, so they never reach the home page.
+ * 새 블로그 개설 시 함께 생성되는 초기 샘플 데이터입니다 (docs/contexts/publishing/01-rules.md, 샘플).
+ * 기본 카테고리와 임시 저장 상태의 샘플 글 두 편을 제공하며, 임시 저장 상태이므로 홈페이지에는 노출되지 않습니다.
  */
 internal object BlogSamples {
 

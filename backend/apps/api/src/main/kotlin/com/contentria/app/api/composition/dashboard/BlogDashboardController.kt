@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import java.util.UUID
 
-/** The blog's owner's dashboard: one request for the summary, the trend and the popular posts. */
+/** 블로그 소유자용 대시보드 요약, 추이, 인기 글을 한 번에 조회합니다. */
 @RestController
 class BlogDashboardController(private val dashboard: BlogDashboard) {
 

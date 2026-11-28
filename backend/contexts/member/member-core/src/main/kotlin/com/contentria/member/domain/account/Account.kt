@@ -19,23 +19,19 @@ import jakarta.persistence.Table
 import java.util.UUID
 
 /**
- * Who someone is, and how they prove it.
+ * 사용자의 계정 식별 정보와 인증 수단을 관리하는 Account 애그리거트 루트입니다.
  *
- * Root of the Account aggregate. It owns the email address, the account's lifecycle status,
- * the authorities granted to it, and its [Credential]s. Anything a reader would put on a page
- * (a display name, a picture) belongs to the Profile aggregate instead, so that rendering a
- * post's author never has to load an email address or a role set.
+ * 이메일 주소, 계정 생명주기 상태, 부여된 권한, [Credential] 목록을 소유합니다.
+ * 표시 이름이나 프로필 이미지처럼 화면에 노출되는 공개 정보는 Profile 애그리거트가 담당하므로,
+ * 게시글 작성자를 렌더링할 때 이메일이나 권한 목록을 불필요하게 조회하지 않습니다.
  *
- * Every other aggregate refers to an account by its [id] only. There is no JPA association
- * pointing into or out of this aggregate.
- *
- * The rules this class enforces are listed in docs/contexts/member/01-rules.md, the rows whose
- * layer is `도메인`.
+ * 다른 모든 애그리거트는 이 계정을 [id]로만 참조하며, 애그리거트 경계를 넘는 JPA 연관관계는 두지 않습니다.
+ * 이 클래스가 보장하는 도메인 규칙은 `docs/contexts/member/01-rules.md`의 `도메인` 계층 항목에 정의되어 있습니다.
  */
 @Entity
 @Table(name = "accounts", schema = MemberSchema.NAME)
-// Spring Data runs this for AccountRepository.findBySocialIdentity, matching the method by name.
-// Positional parameters, so the repository needs no Spring Data annotation to name them.
+// AccountRepository.findBySocialIdentity 호출 시 이름 규칙으로 매칭되어 실행됩니다.
+// 위치 기반 파라미터를 사용하므로 리포지토리 메서드에 별도 Spring Data 어노테이션이 필요하지 않습니다.
 @NamedQuery(
     name = "Account.findBySocialIdentity",
     query = "select c.account from Credential c where c.provider = ?1 and c.providerId = ?2",
@@ -51,11 +47,8 @@ class Account private constructor(
     val id: UUID = id
 
     /**
-     * The account's contact address and its login identifier. Always an address someone has
-     * proved they control: nothing assigns it without a confirmation step having happened first.
-     *
-     * Held here and nowhere else. Because [Credential] carries no copy, changing it is a single
-     * assignment with no second table to keep in step.
+     * 계정의 연락처이자 로그인 식별자로, 소유권 확인 절차를 거친 이메일 주소만 할당됩니다.
+     * [Credential]에 이메일 사본을 중복 저장하지 않고 이곳에서만 관리하므로 단일 대입만으로 변경됩니다.
      */
     @Column(name = "email", nullable = false, unique = true, length = EMAIL_MAX_LENGTH)
     var email: String = email
@@ -74,14 +67,11 @@ class Account private constructor(
     )
     private val credentialList: MutableList<Credential> = mutableListOf()
 
-    /** A copy, so callers cannot add or remove credentials behind the invariants below. */
+    /** 외부에서 불변식을 우회해 자격증명을 직접 추가하거나 제거할 수 없도록 사본을 반환합니다. */
     val credentials: List<Credential>
         get() = credentialList.toList()
 
-    /**
-     * Eager because every authenticated request needs the authorities, and the set is at most
-     * a couple of rows.
-     */
+    /** 인증된 모든 요청에서 권한을 참조하며 개수가 적으므로 즉시 로딩합니다. */
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(
         name = "account_roles",
@@ -95,13 +85,9 @@ class Account private constructor(
     val roles: Set<Role>
         get() = roleSet.toSet()
 
-    // ---------------------------------------------------------------- authentication
-
     /**
-     * Verifies a raw password against this account's email credential.
-     *
-     * Returns nothing on success. The credential is not handed back, so neither the hash nor
-     * the member entity escapes the aggregate.
+     * 평문 비밀번호를 이 계정의 이메일 자격증명과 대조합니다.
+     * 성공 시 별도 값을 반환하지 않아 해시나 내부 엔티티가 애그리거트 밖으로 노출되지 않습니다.
      */
     fun authenticateWithPassword(rawPassword: String, hasher: PasswordHasher) {
         if (!status.canAuthenticate) throw AccountException.NotAuthenticatable(status)
@@ -115,12 +101,10 @@ class Account private constructor(
     }
 
     /**
-     * Confirms this account may start a session through a social provider.
+     * 소셜 공급자를 통해 이 계정이 세션을 시작할 수 있는지 검증합니다.
      *
-     * The provider has already established who the caller is, so there is no secret to check
-     * here, only that the identity is still linked to this account and that the account is in
-     * a state that permits a session. The provider's `email_verified` claim is not looked at:
-     * an existing credential means it was true when the identity was first linked.
+     * 공급자 측에서 이미 사용자 신원을 확인했으므로 해당 신원이 이 계정에 연동되어 있는지와 계정이 로그인 가능한 상태인지만 검사합니다.
+     * 최초 연동 시점에 이미 검증을 마친 자격증명이므로 공급자의 `email_verified` 클레임은 다시 확인하지 않습니다.
      */
     fun authenticateWithSocialProvider(provider: AuthProvider, providerId: String) {
         if (!status.canAuthenticate) throw AccountException.NotAuthenticatable(status)
@@ -132,13 +116,10 @@ class Account private constructor(
     }
 
     /**
-     * Confirms this account may start a session for someone who has just returned a code sent
-     * to [confirmedEmail].
+     * [confirmedEmail]로 발송된 인증 코드를 확인한 사용자가 세션을 시작할 수 있는지 검증합니다.
      *
-     * No credential is involved: control of the account's address is the proof, so an account
-     * signs in this way whether or not it has a password. Checking the code is the use case's
-     * job; this method only refuses an address that is not this account's, and a status that
-     * does not permit a session.
+     * 별도 자격증명 없이 이메일 주소 소유 자체가 인증 근거이므로 비밀번호 유무와 무관하게 로그인할 수 있습니다.
+     * 코드 일치 여부는 유스케이스가 검증하며, 이 메서드는 계정 이메일 일치 여부와 로그인 가능한 계정 상태만 확인합니다.
      */
     fun authenticateWithEmailCode(confirmedEmail: String) {
         if (!status.canAuthenticate) throw AccountException.NotAuthenticatable(status)
@@ -147,12 +128,9 @@ class Account private constructor(
         }
     }
 
-    // ---------------------------------------------------------------- credentials
-
     /**
-     * Manual linking from the settings screen. The caller is signed in and has just passed the
-     * provider's own authentication, so both sides are proven and `email_verified` is not
-     * required. The account's email address does not change.
+     * 설정 화면에서 수행하는 소셜 공급자 수동 연동입니다.
+     * 로그인된 사용자가 공급자 인증까지 마친 상태이므로 양측 신원이 모두 입증되어 `email_verified`는 요구하지 않으며, 계정 이메일도 변경하지 않습니다.
      */
     fun linkSocialProvider(provider: AuthProvider, providerId: String) {
         require(!provider.usesPassword) { "$provider is not a social provider" }
@@ -161,12 +139,11 @@ class Account private constructor(
     }
 
     /**
-     * Automatic linking during a social sign-in whose address matches this account.
+     * 소셜 로그인 중 이메일 주소가 일치하는 기존 계정에 소셜 공급자를 자동 연동합니다.
      *
-     * Unlike [linkSocialProvider], nobody is signed in: the only thing tying the social identity
-     * to this account is the address. So the provider must have verified it, it must be this
-     * account's address, and the account must be active. A suspended or closed account is never
-     * reached through a new identity.
+     * [linkSocialProvider]와 달리 비로그인 상태에서 이메일 주소 하나만으로 연결하므로,
+     * 공급자가 이메일 소유를 확인했는지, 이 계정의 주소와 일치하는지, 계정이 활성 상태인지를 모두 검증합니다.
+     * 정지되었거나 탈퇴한 계정에는 새 소셜 신원을 연결하지 않습니다.
      */
     fun autoLinkSocialProvider(
         provider: AuthProvider,
@@ -182,7 +159,7 @@ class Account private constructor(
         linkSocialProvider(provider, providerId)
     }
 
-    /** Orphan removal deletes the row; the check keeps the account from losing every way in. */
+    /** 마지막 로그인 수단까지 제거되어 계정에 접근할 수 없게 되는 상황을 막고, 제거된 자격증명은 고아 객체 제거로 삭제합니다. */
     fun unlinkProvider(provider: AuthProvider) {
         val credential = credentialFor(provider)
             ?: throw AccountException.ProviderNotLinked(provider)
@@ -192,11 +169,10 @@ class Account private constructor(
     }
 
     /**
-     * Sets the password, creating the email credential if this account has none yet.
+     * 비밀번호 해시를 설정하며, 이메일 자격증명이 아직 없으면 새로 생성합니다.
      *
-     * Takes a hash: the raw value exists only in the use case that received it. Covers the
-     * first password on a social-only account, a reset, and a change. Checking the current
-     * password before a change is the use case's job, through [authenticateWithPassword].
+     * 평문 비밀번호는 유스케이스에서만 다루고 애그리거트에는 해시만 전달합니다.
+     * 소셜 전용 계정의 최초 비밀번호 설정, 재설정, 변경에 모두 사용되며, 변경 전 현재 비밀번호 확인은 유스케이스가 [authenticateWithPassword]로 수행합니다.
      */
     fun setPassword(passwordHash: String) {
         val credential = credentialFor(AuthProvider.EMAIL)
@@ -212,18 +188,15 @@ class Account private constructor(
     private fun credentialFor(provider: AuthProvider): Credential? =
         credentialList.firstOrNull { it.provider == provider }
 
-    // ---------------------------------------------------------------- lifecycle
-
     fun suspend() = transitionTo(AccountStatus.SUSPENDED)
 
     fun reinstate() = transitionTo(AccountStatus.ACTIVE)
 
     /**
-     * Closes the account and lets go of everything that identified its owner.
+     * 계정을 탈퇴 상태로 전환하고 소유자를 식별할 수 있는 모든 인증 정보와 이메일을 비웁니다.
      *
-     * Changing the status alone would keep the address and the social identities occupied,
-     * and the same person could never sign up again. The row stays, so other aggregates that
-     * hold this [id] still resolve.
+     * 상태만 변경하면 기존 이메일과 소셜 신원이 계속 점유되어 동일 사용자가 재가입할 수 없게 됩니다.
+     * 다른 애그리거트가 보유한 [id] 참조가 깨지지 않도록 계정 행 자체는 유지합니다.
      */
     fun close() {
         transitionTo(AccountStatus.DELETED)
@@ -232,11 +205,10 @@ class Account private constructor(
     }
 
     /**
-     * Replaces the address with one the owner has already confirmed.
+     * 소유권 확인을 마친 새 이메일 주소로 교체합니다.
      *
-     * The confirmation itself (a code sent to the new address, a notice to the old one) belongs
-     * to the use case. The account's address decides automatic linking, so assigning an
-     * unconfirmed one would let anyone claim another person's social sign-in.
+     * 새 주소 코드 검증과 기존 주소 알림은 유스케이스가 수행합니다.
+     * 계정 이메일은 소셜 자동 연동의 기준이 되므로 반드시 검증된 주소만 반영해야 합니다.
      */
     fun changeToVerifiedEmail(verifiedEmail: String) {
         email = EmailAddresses.normalize(verifiedEmail)
@@ -248,8 +220,6 @@ class Account private constructor(
         }
         status = next
     }
-
-    // ---------------------------------------------------------------- authorities
 
     fun grant(role: Role) {
         roleSet.add(role)
@@ -271,13 +241,12 @@ class Account private constructor(
 
         const val EMAIL_MAX_LENGTH = EmailAddresses.MAX_LENGTH
 
-        /** `.invalid` is reserved (RFC 2606) and can never be a real mailbox. */
+        /** RFC 2606에 의해 예약된 도메인으로, 실제 메일함이 존재할 수 없습니다. */
         private const val ANONYMISED_EMAIL_DOMAIN = "deleted.invalid"
 
         /**
-         * Email sign-up, called after the sign-up code has been confirmed. Active immediately,
-         * because the address is already proven. Takes a hash: the raw password never enters
-         * the aggregate.
+         * 가입 코드 검증을 마친 뒤 호출되는 로컬 이메일 가입 팩토리입니다.
+         * 이메일 소유가 이미 입증되었으므로 즉시 `ACTIVE` 상태로 시작하며, 평문 대신 비밀번호 해시만 전달받습니다.
          */
         fun registerWithPassword(email: String, passwordHash: String): Account {
             val account = Account(
@@ -291,9 +260,8 @@ class Account private constructor(
         }
 
         /**
-         * Social sign-up. Active immediately, but only if the provider verified the address:
-         * the address is what later decides automatic linking, so an unverified one could hand
-         * this account to whoever really owns it.
+         * 소셜 가입 팩토리로, 공급자가 이메일 소유를 확인한 경우에만 즉시 `ACTIVE` 상태로 생성합니다.
+         * 계정 이메일은 추후 자동 연동의 기준이 되므로 미확인 이메일로 가입을 허용하면 실제 주소 소유자에게 계정이 넘어갈 수 있습니다.
          */
         fun registerWithSocialProvider(
             email: String,

@@ -12,9 +12,8 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 
 /**
- * docs/contexts/media/01-rules.md, 흐름 V5, as a one-shot job that apps/batch runs on a schedule.
- * As [ImageCleanupJob]: every video has its own transaction in the use case, and any video that
- * could not be removed fails the job so that the schedule's run shows it.
+ * `apps/batch`가 스케줄에 따라 단발성으로 실행하는 영상 정리 잡입니다 (`docs/contexts/media/01-rules.md`, 흐름 V5).
+ * [ImageCleanupJob]과 마찬가지로 유스케이스 내부에서 영상마다 개별 트랜잭션을 사용하며, 정리 실패 건이 있으면 잡을 실패 처리하여 실행 결과에 드러냅니다.
  */
 @Configuration(proxyBeanMethods = false)
 class VideoCleanupJob {

@@ -8,7 +8,7 @@ import org.springframework.boot.test.web.server.LocalServerPort
 import java.net.http.HttpResponse
 import java.util.UUID
 
-/** Comments and replies (interaction 01-rules 흐름 3, 4). */
+/** 댓글과 답글 작성·수정·삭제·목록 조회 흐름을 검증합니다(interaction 01-rules 흐름 3, 4). */
 class InteractionCommentIntegrationTest : ApiIntegrationTest() {
 
     @LocalServerPort
@@ -32,7 +32,7 @@ class InteractionCommentIntegrationTest : ApiIntegrationTest() {
         val comment = written.field("commentId")
         assertThat(written.body()).contains("\"body\":\"좋은 글이네요\\n잘 읽었습니다\"")
 
-        // 자기 글에도 쓴다. 블로그 소유자가 답하는 것은 대화다
+        // 블로그 소유자도 자신의 글과 댓글에 답글을 작성할 수 있습니다.
         val reply = blog.owner.post("/posts/$post/comments", """{"body":"감사합니다","parentId":"$comment"}""")
         assertThat(reply.statusCode()).isEqualTo(201)
         assertThat(reply.field("parentId")).isEqualTo(comment)
@@ -145,7 +145,7 @@ class InteractionCommentIntegrationTest : ApiIntegrationTest() {
         val post = publish(blog)
         val reader = member()
         val all = (1..21).map { reader.post("/posts/$post/comments", """{"body":"댓글 $it"}""").field("commentId") }
-        // 모두 같은 시각에 쓴 것으로 만들어 ID만으로 순서가 갈리게 한다
+        // 작성 시각을 모두 동일하게 맞춰 ID만으로 페이지 순서가 결정되는지 검증합니다.
         ApiTestEnvironment.execute(
             "update interaction.comments set created_at = '2026-01-01T00:00:00Z' where post_id = ?",
             UUID.fromString(post),
@@ -192,7 +192,6 @@ class InteractionCommentIntegrationTest : ApiIntegrationTest() {
         return Blog(owner, ownerId, slug, created.field("blogId"))
     }
 
-    /** Writes and publishes a post; returns its id. */
     private fun publish(blog: Blog): String {
         val id = blog.owner.post("/blogs/${blog.slug}/posts", draft()).field("postId")
         check(blog.owner.post("/posts/$id/publish", "").statusCode() == 200)

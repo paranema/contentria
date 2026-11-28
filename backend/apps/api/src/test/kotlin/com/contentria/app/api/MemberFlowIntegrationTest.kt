@@ -9,8 +9,7 @@ import org.springframework.boot.test.web.server.LocalServerPort
 import java.util.UUID
 
 /**
- * The member flows end to end: HTTP in, PostgreSQL behind, cookies carried by the client
- * the way a browser would.
+ * 실제 PostgreSQL과 브라우저 쿠키 동작을 통해 회원 가입·로그인·세션 관리 흐름을 검증합니다.
  */
 class MemberFlowIntegrationTest : ApiIntegrationTest() {
 
@@ -27,28 +26,28 @@ class MemberFlowIntegrationTest : ApiIntegrationTest() {
         val email = "reader-${UUID.randomUUID()}@contentria.com"
         val password = "correct horse battery"
 
-        // 가입 시작: 계정은 아직 없다
+        // 가입을 시작해도 인증 완료 전까지 계정은 생성되지 않습니다.
         val started = browser.post("/auth/sign-up/start", """{"email":"${email.uppercase()}","recaptchaV3Token":"${FakeHumanVerifier.HUMAN}"}""")
         assertThat(started.statusCode()).isEqualTo(202)
         val attemptId = started.field("attemptId")
         val code = codes.lastCodeFor(email)
 
-        // 틀린 코드는 거부하고 실패 횟수를 남긴다
+        // 잘못된 코드는 거부하고 실패 횟수를 기록합니다.
         val wrong = browser.post("/auth/sign-up/complete", completion(attemptId, wrongCodeFor(code), password))
         assertThat(wrong.statusCode()).isEqualTo(400)
         assertThat(wrong.body()).contains("VERIFICATION_MISMATCH")
 
-        // 맞는 코드로 계정, 프로필, 세션이 생긴다
+        // 올바른 코드를 제출하면 계정, 프로필, 세션 쿠키가 생성됩니다.
         val completed = browser.post("/auth/sign-up/complete", completion(attemptId, code, password))
         assertThat(completed.statusCode()).isEqualTo(201)
         assertThat(browser.cookie("accessToken")).isNotNull()
         assertThat(browser.cookie("refreshToken")).isNotNull()
 
-        // 같은 시도는 다시 쓸 수 없다
+        // 완료된 가입 시도는 재사용할 수 없습니다.
         val reused = browser.post("/auth/sign-up/complete", completion(attemptId, code, password))
         assertThat(reused.statusCode()).isEqualTo(400)
 
-        // 내 프로필: 자동 생성된 표시 이름과 정규화된 이메일
+        // 내 프로필 조회 시 자동 생성된 표시 이름과 정규화된 이메일을 반환합니다.
         val profile = browser.get("/me/profile")
         assertThat(profile.statusCode()).isEqualTo(200)
         assertThat(profile.field("email")).isEqualTo(email)
@@ -58,32 +57,31 @@ class MemberFlowIntegrationTest : ApiIntegrationTest() {
         assertThat(renamed.statusCode()).isEqualTo(200)
         assertThat(renamed.field("displayName")).startsWith("새 이름 ")
 
-        // 같은 주소로 다시 가입하면 409와 가입 수단을 알려준다
+        // 이미 가입된 이메일로 재가입을 시도하면 409와 등록된 인증 수단을 반환합니다.
         val duplicate = browser.post("/auth/sign-up/start", """{"email":"$email","recaptchaV3Token":"${FakeHumanVerifier.HUMAN}"}""")
         assertThat(duplicate.statusCode()).isEqualTo(409)
         assertThat(duplicate.body()).contains("EMAIL_ALREADY_REGISTERED", "EMAIL")
 
-        // 로그인: 틀린 비밀번호와 없는 주소는 같은 응답
+        // 잘못된 비밀번호와 미등록 이메일에 대해 동일한 401 응답을 반환합니다.
         val other = TestBrowser(port)
         assertThat(other.post("/auth/login", login(email, "wrong password")).statusCode()).isEqualTo(401)
         assertThat(other.post("/auth/login", login("nobody-${UUID.randomUUID()}@contentria.com", password)).statusCode()).isEqualTo(401)
         assertThat(other.post("/auth/login", login(email, password)).statusCode()).isEqualTo(200)
         assertThat(other.get("/me/profile").statusCode()).isEqualTo(200)
 
-        // 토큰 교체: 옛 리프레시 토큰은 다시 쓸 수 없다
+        // 토큰 갱신 시 이전 리프레시 토큰은 즉시 무효화됩니다.
         val oldRefresh = other.cookie("refreshToken")!!
         assertThat(other.post("/auth/refresh", "").statusCode()).isEqualTo(200)
         assertThat(other.cookie("refreshToken")).isNotEqualTo(oldRefresh)
         assertThat(TestBrowser(port).postWithCookie("/auth/refresh", "refreshToken=$oldRefresh").statusCode()).isEqualTo(401)
 
-        // 토큰 없이는 내 프로필을 볼 수 없다
+        // 인증 토큰 없이는 내 프로필을 조회할 수 없습니다.
         assertThat(TestBrowser(port).get("/me/profile").statusCode()).isEqualTo(401)
     }
 
     /**
-     * Each wrong code arrives as its own request, so the count only survives if every one of
-     * them is committed. An implementation that throws inside the transaction rolls the count
-     * back, the attempt never locks, and the sixth request below signs up instead of failing.
+     * 코드 오입력 요청이 각각 별도 트랜잭션으로 커밋되어야 실패 횟수가 누적됩니다.
+     * 예외로 인해 롤백되면 잠금이 걸리지 않으므로 실제 HTTP 요청 단위로 잠금 여부를 검증합니다.
      */
     @Test
     @DisplayName("틀린 코드가 5번 쌓이면 맞는 코드를 내도 잠겨 있다. 실패 횟수가 요청마다 저장된다")
@@ -111,7 +109,7 @@ class MemberFlowIntegrationTest : ApiIntegrationTest() {
         val email = signUp()
         val browser = TestBrowser(port)
 
-        // 재발송: 첫 시도는 더 이상 쓸 수 없다
+        // 코드를 재발송하면 이전 인증 시도는 만료 처리됩니다.
         val first = browser.post("/auth/login/code/start", """{"email":"$email","recaptchaV3Token":"${FakeHumanVerifier.HUMAN}"}""")
         assertThat(first.statusCode()).isEqualTo(202)
         val firstCode = codes.lastCodeFor(email, CodePurpose.LOGIN)
@@ -129,7 +127,7 @@ class MemberFlowIntegrationTest : ApiIntegrationTest() {
         assertThat(browser.cookie("accessToken")).isNotNull()
         assertThat(browser.get("/me/profile").field("email")).isEqualTo(email)
 
-        // 한 번 쓴 시도는 다시 쓸 수 없다
+        // 이미 사용한 인증 시도는 재사용할 수 없습니다.
         assertThat(TestBrowser(port).post("/auth/login/code/complete", codeLogin(attemptId, code)).body()).contains("VERIFICATION_EXPIRED")
     }
 
@@ -146,7 +144,7 @@ class MemberFlowIntegrationTest : ApiIntegrationTest() {
         assertThat(forUnknown.body().replace(UUID_PATTERN, "<id>")).isEqualTo(forRegistered.body().replace(UUID_PATTERN, "<id>"))
         assertThat(codes.sentAnyTo(unknown)).isFalse()
 
-        // 받은 ID로 아무 코드나 내면 만료된 시도와 같은 실패다
+        // 미등록 주소로 발급된 시도 ID에 코드를 제출하면 만료된 시도와 동일한 오류를 반환합니다.
         val completed = TestBrowser(port).post("/auth/login/code/complete", codeLogin(forUnknown.field("attemptId"), "123456"))
         assertThat(completed.statusCode()).isEqualTo(400)
         assertThat(completed.body()).contains("VERIFICATION_EXPIRED")
@@ -167,15 +165,14 @@ class MemberFlowIntegrationTest : ApiIntegrationTest() {
         assertThat(browser.cookie("accessToken")).isNull()
         assertThat(browser.cookie("refreshToken")).isNull()
 
-        // 쿠키를 지우지 않은 클라이언트가 옛 리프레시 토큰을 다시 내도 통하지 않는다
+        // 쿠키를 삭제하지 않은 클라이언트가 이전 리프레시 토큰을 제출해도 거부합니다.
         assertThat(TestBrowser(port).postWithCookie("/auth/refresh", "refreshToken=$refreshToken").statusCode()).isEqualTo(401)
         assertThat(otherDevice.post("/auth/refresh", "").statusCode()).isEqualTo(200)
 
-        // 로그인하지 않은 상태의 로그아웃도 같은 응답이다
+        // 비로그인 상태에서의 로그아웃 요청도 동일하게 204를 반환합니다.
         assertThat(TestBrowser(port).post("/auth/logout", "").statusCode()).isEqualTo(204)
     }
 
-    /** Registers a fresh address through the HTTP flow and returns it. */
     private fun signUp(): String {
         val browser = TestBrowser(port)
         val email = "member-${UUID.randomUUID()}@contentria.com"

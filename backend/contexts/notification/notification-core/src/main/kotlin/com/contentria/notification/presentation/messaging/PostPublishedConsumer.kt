@@ -10,8 +10,8 @@ import org.springframework.kafka.annotation.KafkaListener
 import org.springframework.stereotype.Component
 
 /**
- * Tells a blog's subscribers of its new post (02-implementation, 이벤트). Other events on the topic,
- * and versions this consumer does not know, pass by.
+ * 게시글 발행 이벤트를 수신해 블로그 구독자에게 새 글 알림을 생성합니다 (02-implementation, 이벤트).
+ * 같은 토픽의 다른 이벤트나 알 수 없는 버전의 메시지는 무시합니다.
  */
 @Component
 class PostPublishedConsumer(
@@ -24,7 +24,7 @@ class PostPublishedConsumer(
         val envelope = EventEnvelope.parse(message)
         if (envelope.type != PostPublished.TYPE || envelope.version != PostPublished.VERSION) return
         val event = envelope.payloadAs<PostPublished>()
-        // Interaction is asked before the inbox's transaction opens; a repeat asks again and is then dropped.
+        // 인박스 트랜잭션을 열기 전에 interaction을 먼저 조회하며, 중복 수신된 이벤트는 인박스에서 걸러집니다.
         val subscribers = newPosts.subscribersOf(event.blogId)
         inbox.processOnce(envelope.eventId, CONSUMER) {
             newPosts.notify(envelope.eventId, event.postId, event.blogId, subscribers)
@@ -32,7 +32,7 @@ class PostPublishedConsumer(
     }
 
     companion object {
-        /** The consumer group, and the consumer's name in the inbox. */
+        /** Kafka 컨슈머 그룹 ID이자 인박스에 기록되는 소비자 식별자입니다. */
         const val CONSUMER = "notification.post-published"
     }
 }

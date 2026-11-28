@@ -4,15 +4,14 @@ import com.contentria.publishing.domain.post.PostStatus
 import java.time.Instant
 import java.util.UUID
 
-// docs/contexts/publishing/01-rules.md, 흐름 3~5와 글 slug. Every use case here acts for the
-// blog's owner and refuses anyone else.
+// 블로그 소유자 전용 게시글 유스케이스 모음입니다 (docs/contexts/publishing/01-rules.md, 흐름 3~5, 글 slug). 소유자가 아닌 요청은 모두 거부합니다.
 
 interface WritePostUseCase {
-    /** A new draft. Its slug comes from the title. */
+    /** 새 임시 저장 글을 작성하며, 슬러그를 제목에서 생성합니다. */
     fun write(command: WritePostCommand): PostView
 }
 
-/** [summary] is the author's; null or blank means "derive it from the body". */
+/** [summary]는 작성자가 직접 입력한 요약문이며, null이거나 공백이면 본문에서 추출합니다. */
 data class WritePostCommand(
     val requesterId: UUID,
     val blogSlug: String,
@@ -24,7 +23,7 @@ data class WritePostCommand(
 )
 
 interface RevisePostUseCase {
-    /** A draft's slug follows a changed title; a post that has been public keeps its slug. */
+    /** 임시 저장 글은 제목이 바뀌면 슬러그도 함께 바뀌지만, 한 번이라도 공개된 글은 기존 슬러그를 유지합니다. */
     fun revise(command: RevisePostCommand): PostView
 }
 
@@ -39,7 +38,7 @@ data class RevisePostCommand(
 )
 
 interface ChangePostSlugUseCase {
-    /** [newSlug] as typed, or null to make one from the title again. */
+    /** 입력한 [newSlug]로 슬러그를 변경하며, null이면 제목에서 슬러그를 다시 생성합니다. */
     fun changeSlug(requesterId: UUID, postId: UUID, newSlug: String?): PostView
 }
 
@@ -53,11 +52,11 @@ interface DeletePostUseCase {
     fun delete(requesterId: UUID, postId: UUID)
 }
 
-/** The owner's view of their own posts, drafts included. Readers use [GetPublishedPostsQuery]. */
+/** 임시 저장 글을 포함한 소유자 본인의 게시글 조회 포트입니다. 일반 독자 조회는 [GetPublishedPostsQuery]를 사용합니다. */
 interface GetMyPostsQuery {
     fun get(requesterId: UUID, postId: UUID): PostView
 
-    /** Every status, most recently changed first, a [PostPage.SIZE] at a time. */
+    /** 모든 상태의 게시글을 최근 수정순으로 [PostPage.SIZE]개씩 조회합니다. */
     fun list(requesterId: UUID, blogSlug: String, page: Int): PostPage
 }
 
@@ -86,6 +85,6 @@ data class PostListItem(
     val publishedAt: Instant?,
     val slug: String,
     val updatedAt: Instant,
-    /** The blog's owner. A screen asks member for the profile; publishing does not hold it. */
+    /** 블로그 소유자 ID입니다. 프로필 정보는 출판 컨텍스트가 보관하지 않으므로 화면에서 회원 컨텍스트에 조회합니다. */
     val authorId: UUID,
 )

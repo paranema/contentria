@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Size
 import java.time.Instant
 import java.util.UUID
 
-/** Tokens from the human check (docs/contexts/member/01-rules.md, 사람 확인); Google's are about 2KB. */
+/** 사람 확인 토큰의 최대 길이입니다 (`docs/contexts/member/01-rules.md`, 사람 확인). Google 토큰은 약 2KB입니다. */
 private const val HUMAN_TOKEN_MAX = 4096
 
 data class StartSignUpRequest(
@@ -16,13 +16,13 @@ data class StartSignUpRequest(
     @field:Size(max = HUMAN_TOKEN_MAX) val recaptchaV2Token: String? = null,
 )
 
-/** Answer to every request that sends a code: the id to present with the code. */
+/** 인증 코드를 발송하는 모든 요청의 응답으로, 코드 제출 시 함께 전달해야 하는 시도 ID를 담습니다. */
 data class CodeSentResponse(val attemptId: UUID)
 
 data class CompleteSignUpRequest(
     @field:NotNull val attemptId: UUID,
     @field:Pattern(regexp = "\\d{6}") val code: String,
-    // BCrypt reads at most 72 bytes; a longer password would be silently truncated.
+    // BCrypt는 최대 72바이트까지만 처리하므로 초과 입력이 조용히 잘리지 않도록 길이를 제한합니다.
     @field:Size(min = 8, max = 72) val password: String,
 )
 
@@ -79,7 +79,7 @@ data class RenameProfileRequest(
     @field:NotBlank val displayName: String,
 )
 
-/** Token values travel only in cookies; the body says who signed in and until when. */
+/** 토큰 원문은 쿠키로만 전달하며, 응답 본문에는 로그인한 계정 ID와 액세스 토큰 만료 시각만 담습니다. */
 data class SessionResponse(val accountId: UUID, val accessTokenExpiresAt: Instant)
 
 data class MyCredentialsResponse(val providers: List<String>)

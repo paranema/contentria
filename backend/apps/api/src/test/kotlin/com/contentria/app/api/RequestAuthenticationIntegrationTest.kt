@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.web.server.LocalServerPort
 
-/** How a request's session decides its answer (docs/conventions/security.md). */
+/** 요청의 인증 유무에 따른 응답 상태 코드 규칙을 검증합니다(docs/conventions/security.md). */
 class RequestAuthenticationIntegrationTest : ApiIntegrationTest() {
 
     @LocalServerPort

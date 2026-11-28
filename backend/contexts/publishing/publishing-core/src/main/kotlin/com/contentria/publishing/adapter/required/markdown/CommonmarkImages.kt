@@ -9,8 +9,8 @@ import org.commonmark.parser.Parser
 import org.springframework.stereotype.Component
 
 /**
- * The image nodes of the commonmark syntax tree: `![alt](url)` and reference images, wherever they
- * sit, and nothing that only looks like one inside code. Raw HTML `<img>` is not an image here.
+ * CommonMark 구문 트리에서 `![alt](url)` 및 참조 이미지 노드의 주소만 추출합니다.
+ * 코드 블록 안의 텍스트나 원시 HTML `<img>` 태그는 이미지로 취급하지 않습니다.
  */
 @Component
 class CommonmarkImages : MarkdownImages {

@@ -12,10 +12,9 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 
 /**
- * docs/contexts/media/01-rules.md, 흐름 6, as a one-shot job that apps/batch runs on a schedule.
- * The step itself is not transactional: every image has its own transaction in the use case.
- * Any image that could not be removed fails the job, so the schedule's run shows it; the image is
- * tried again on the next run.
+ * `apps/batch`가 스케줄에 따라 단발성으로 실행하는 이미지 정리 잡입니다 (`docs/contexts/media/01-rules.md`, 흐름 6).
+ * 유스케이스 내부에서 이미지마다 개별 트랜잭션을 사용하므로 스텝 자체에는 트랜잭션을 걸지 않습니다.
+ * 삭제에 실패한 이미지가 하나라도 있으면 잡을 실패 처리하여 스케줄 실행 결과에 드러내며, 남은 이미지는 다음 실행에서 재시도합니다.
  */
 @Configuration(proxyBeanMethods = false)
 class ImageCleanupJob {

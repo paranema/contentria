@@ -2,25 +2,22 @@ server:
   port: 8080
   servlet:
     context-path: /api
-  # The API sits behind the gateway and, for the web's server-side calls, behind Next.js. The
-  # client's address comes from X-Forwarded-For, which Tomcat honours only when the request itself
-  # comes from a private address (a proxy of ours); anyone else's header is ignored. Analytics
-  # keys visitors by this address (docs/contexts/analytics/02-implementation.md).
+  # 게이트웨이 및 Next.js 서버 사이드 요청 뒤에서 동작하므로 사설 프록시가 전달한 X-Forwarded-For만 신뢰합니다.
+  # 분석 컨텍스트는 이 주소로 방문자를 식별합니다(docs/contexts/analytics/02-implementation.md).
   forward-headers-strategy: native
 
 spring:
   application:
     name: contentria-api
 
-  # api_app has DML on the context schemas and no DDL; apps/migrator applies the schema (docs/architecture/04-database-structure.md).
+  # api_app 롤은 컨텍스트 스키마에 대한 DML 권한만 가지며, 스키마 변경은 apps/migrator가 담당합니다(docs/architecture/04-database-structure.md).
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/contentria}
     username: ${DATABASE_USERNAME:api_app}
     password: ${DATABASE_PASSWORD}
 
-  # Google only for now (docs/contexts/member/01-rules.md, 확인 필요). Boot fills in Google's
-  # endpoints. The redirect URI must match one registered with Google; behind a proxy, set it
-  # explicitly instead of letting {baseUrl} come from the request.
+  # 현재 Google 로그인만 지원합니다(docs/contexts/member/01-rules.md, 확인 필요).
+  # 프록시 뒤에서 동작할 때는 Google에 등록된 리다이렉트 URI를 명시적으로 지정해야 합니다.
   security:
     oauth2:
       client:
@@ -31,23 +28,35 @@ spring:
             scope: openid,email
             redirect-uri: ${GOOGLE_REDIRECT_URI:{baseUrl}/login/oauth2/code/{registrationId}}
 
-  # Events between contexts (docs/architecture/03-context-integration.md, 이벤트). Keys and values
-  # are strings: the key is the aggregate id, the value the JSON envelope.
+  # 컨텍스트 간 이벤트 설정입니다(docs/architecture/03-context-integration.md, 이벤트).
+  # 키는 애그리거트 ID 문자열이고 값은 JSON 봉투 문자열입니다.
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:
-      # The relay marks an event sent only once every in-sync replica has it.
+      # 모든 동기화 복제본에 기록된 뒤에만 릴레이가 발송 완료로 표시합니다.
       acks: all
     consumer:
-      # A new consumer group starts from the oldest event it can still read, so none is missed.
+      # 새 컨슈머 그룹은 읽을 수 있는 가장 오래된 이벤트부터 소비합니다.
       auto-offset-reset: earliest
+
+  # SMTP 메일 발송 설정입니다. 로컬 개발(MEMBER_MAIL_MODE=log)에서는 실제 발송을 수행하지 않습니다.
+  mail:
+    host: ${SPRING_MAIL_HOST:smtp.mailgun.org}
+    port: ${SPRING_MAIL_PORT:587}
+    username: ${SPRING_MAIL_USERNAME:}
+    password: ${SPRING_MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
 
   jpa:
     hibernate:
-      # Flyway owns the schema. Hibernate only checks at start-up that the entities match it.
+      # 스키마는 Flyway가 관리하며 Hibernate는 시작 시 엔티티 일치 여부만 검증합니다.
       ddl-auto: validate
-    # Releases the connection when the transaction ends instead of holding it for the whole
-    # request. Lazy associations must therefore be resolved inside the service layer.
+    # 트랜잭션 종료 시 커넥션을 즉시 반환하므로 지연 로딩은 서비스 계층 안에서 처리합니다.
     open-in-view: false
     show-sql: false
     properties.hibernate:
@@ -63,11 +72,10 @@ logging:
     org.hibernate.SQL: DEBUG
 
 contentria:
-  # Readers' visits (docs/contexts/analytics). The secret keys the visitor hash; no default.
+  # 독자 방문 기록 설정입니다(docs/contexts/analytics). 방문자 해시용 비밀 키는 반드시 지정해야 합니다.
   analytics:
     visitor-key-secret: ${ANALYTICS_VISITOR_KEY_SECRET}
-  # Images for post bodies (docs/contexts/media). The bucket is Cloudflare R2 over its S3 API; the
-  # browser puts files to it directly, and the public domain serves them.
+  # 게시글 미디어 저장소 설정입니다(docs/contexts/media). 브라우저는 Cloudflare R2 S3 API로 직접 업로드하고 공개 도메인으로 조회합니다.
   media:
     public-base-url: ${MEDIA_PUBLIC_BASE_URL}
     upload-url-ttl: 10m
@@ -79,27 +87,27 @@ contentria:
       secret-access-key: ${R2_SECRET_ACCESS_KEY}
   member:
     access-token:
-      # Base64-encoded key of at least 256 bits. No default: the app must not start without one.
+      # Base64로 인코딩한 256비트 이상의 비밀 키입니다. 기본값이 없으며 비어 있으면 애플리케이션이 시작되지 않습니다.
       secret: ${MEMBER_ACCESS_TOKEN_SECRET}
       ttl: 15m
     refresh-token-ttl: 7d
     cookie:
       secure: ${MEMBER_COOKIE_SECURE:true}
-    # Asked before sign-up, login and anything that mails a code or link (docs/contexts/member/01-rules.md,
-    # 사람 확인). off only for local development; with google, both secrets must be set.
+    # 가입, 로그인, 코드·링크 메일 발송 전에 수행하는 사람 확인 설정입니다(docs/contexts/member/01-rules.md, 사람 확인).
+    # off는 로컬 개발 전용이며, google 모드에서는 두 비밀 키를 모두 지정해야 합니다.
     recaptcha:
       mode: ${MEMBER_RECAPTCHA_MODE:google}
       v3-secret-key: ${GOOGLE_RECAPTCHA_V3_SECRET_KEY:}
       v2-secret-key: ${GOOGLE_RECAPTCHA_V2_SECRET_KEY:}
       minimum-score: ${MEMBER_RECAPTCHA_MINIMUM_SCORE:0.5}
     mail:
-      # smtp in every deployed environment. log writes codes to the log and is for local use only.
+      # 배포 환경에서는 smtp를 사용하며, log는 코드와 링크를 로그에 남기는 로컬 전용 모드입니다.
       mode: ${MEMBER_MAIL_MODE:smtp}
       from: ${MEMBER_MAIL_FROM:no-reply@contentria.com}
-    # The frontend page that reads #token= from a password setup or reset link.
+    # 비밀번호 설정·재설정 링크의 #token=을 읽는 프론트엔드 페이지 주소입니다.
     password:
       link-url: ${MEMBER_PASSWORD_LINK_URL:http://localhost:3000/password}
-    # Where the browser lands after a social sign-in or link. Never taken from the request.
+    # 소셜 로그인 또는 연동 후 브라우저가 이동할 주소입니다. 요청 값에서 가져오지 않습니다.
     social:
       login-success-url: ${MEMBER_SOCIAL_LOGIN_SUCCESS_URL:http://localhost:3000/login/callback}
       login-failure-url: ${MEMBER_SOCIAL_LOGIN_FAILURE_URL:http://localhost:3000/login}

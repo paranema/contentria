@@ -9,8 +9,8 @@ import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
 /**
- * Account status for other contexts. Runs in its own read-only transaction rather than the
- * caller's, which is how it will behave once it sits behind a network call.
+ * 다른 컨텍스트에 계정 상태를 제공하는 조회 서비스입니다.
+ * 향후 네트워크 호출로 분리될 때와 동일하게 동작하도록 자체 읽기 전용 트랜잭션에서 실행됩니다.
  */
 @Service
 class AccountStatusQueryService(private val accounts: AccountRepository) : GetAccountStatusQuery {

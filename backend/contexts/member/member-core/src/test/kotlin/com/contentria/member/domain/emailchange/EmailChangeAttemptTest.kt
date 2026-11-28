@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test
 import java.time.Instant
 import java.util.UUID
 
-/** The contract's six-digit code is split into the two addresses' codes, three digits each. */
+/** 상위 계약 테스트의 6자리 코드를 두 이메일 주소의 코드(각 3자리)로 나누어 검증합니다. */
 class EmailChangeAttemptTest : EmailCodeAttemptContract() {
 
     override fun start(email: String, code: String, now: Instant) =

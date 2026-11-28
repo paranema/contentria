@@ -12,7 +12,7 @@ import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
-/** docs/contexts/member/01-rules.md, 흐름 2. 소셜 로그인 (가입 겸용) */
+/** 소셜 로그인(신규 가입 겸용) 유스케이스 구현체입니다 (`docs/contexts/member/01-rules.md`, 흐름 2. 소셜 로그인). */
 @Service
 class SocialLoginService(
     private val accounts: AccountRepository,
@@ -26,24 +26,24 @@ class SocialLoginService(
         val provider = identity.provider
         val providerUserId = identity.providerUserId
 
-        // 2번: 신원은 공급자 사용자 ID로만 판단한다. email_verified는 보지 않는다.
+        // 이미 연동된 신원은 공급자 사용자 ID로만 판별하며 `email_verified` 클레임은 확인하지 않습니다 (흐름 2의 2번).
         accounts.findBySocialIdentity(provider, providerUserId)?.let { account ->
             account.authenticateWithSocialProvider(provider, providerUserId)
             return sessions.startFor(account)
         }
 
-        // 3번
+        // 미연동 신원인데 공급자가 이메일 클레임을 제공하지 않으면 거부합니다 (흐름 2의 3번).
         val email = identity.email ?: throw MemberUseCaseException.SocialEmailMissing()
 
         val sameAddress = accounts.findByEmail(EmailAddresses.normalize(email))
         if (sameAddress == null) {
-            // 4, 5번: an address the provider did not verify is refused before anything is created
+            // 공급자가 이메일 소유를 확인하지 않은 경우 계정 생성 전에 거부합니다 (흐름 2의 4~5번).
             val account = accounts.save(Account.registerWithSocialProvider(email, provider, providerUserId, identity.emailVerified))
             profiles.createFor(account.id)
             return sessions.startFor(account)
         }
 
-        // 4, 6, 7번: refused if the provider did not verify the address, then if the account is not ACTIVE
+        // 공급자의 이메일 확인 여부와 기존 계정의 활성(`ACTIVE`) 상태를 검증한 뒤 자동 연동합니다 (흐름 2의 4, 6, 7번).
         sameAddress.autoLinkSocialProvider(provider, providerUserId, email, identity.emailVerified)
         events.publishEvent(AccountNoticeRequested(sameAddress.email, AccountNotice.SocialProviderLinked(provider, automatic = true)))
         return sessions.startFor(sameAddress)

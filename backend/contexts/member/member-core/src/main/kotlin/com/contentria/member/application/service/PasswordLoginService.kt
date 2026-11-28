@@ -16,7 +16,7 @@ class PasswordLoginService(
     private val sessions: SessionService,
 ) : LoginWithPasswordUseCase {
 
-    /** 01-rules 공통: 미가입인지 비밀번호 오류인지 구분하지 않는다. 둘 다 InvalidCredentials. */
+    /** 미가입 이메일과 비밀번호 불일치를 구분하지 않고 모두 [AccountException.InvalidCredentials]를 던집니다 (`docs/contexts/member/01-rules.md`, 공통). */
     @Transactional
     override fun login(email: String, rawPassword: String): IssuedSession {
         val account = runCatching { EmailAddresses.normalize(email) }.getOrNull()

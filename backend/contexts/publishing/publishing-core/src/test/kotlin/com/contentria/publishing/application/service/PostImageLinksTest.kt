@@ -12,7 +12,7 @@ import java.util.UUID
 
 class PostImageLinksTest {
 
-    /** One image per line of the body, so a test writes "n images" as n lines. */
+    /** 테스트에서 이미지 n개를 n줄의 텍스트로 간편하게 표현할 수 있도록 본문의 각 줄을 이미지 주소로 간주합니다. */
     private val lines = object : MarkdownImages {
         override fun urlsIn(markdown: String) = markdown.lines().filter { it.isNotBlank() }
     }

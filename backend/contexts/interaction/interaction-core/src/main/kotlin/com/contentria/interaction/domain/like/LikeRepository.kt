@@ -10,7 +10,7 @@ interface LikeRepository : Repository<Like, UUID> {
     fun deleteByAccountIdAndPostId(accountId: UUID, postId: UUID)
     fun deleteByPostId(postId: UUID)
 
-    /** [Like]'s named queries of the same names. */
+    /** [Like]에 정의된 동명의 네임드 쿼리를 실행합니다. */
     fun countByPosts(postIds: Collection<UUID>): List<CountRow>
     fun findPostsLikedBy(accountId: UUID, postIds: Collection<UUID>): List<UUID>
 }

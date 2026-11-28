@@ -9,8 +9,8 @@ import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
 /**
- * Counts for screens and for other contexts. Its own read-only transaction. Counts are grouped
- * queries over indexed columns; a stored counter waits until they show up as slow.
+ * 화면과 다른 컨텍스트에 좋아요·댓글·구독자 수를 제공합니다.
+ * 읽기 전용 트랜잭션에서 인덱스 컬럼 기반의 그룹 집계 쿼리를 수행합니다.
  */
 @Service
 class InteractionCountService(

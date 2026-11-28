@@ -58,7 +58,7 @@ class AuthController(
         return cookies.respond(ResponseEntity.ok(), loginWithPassword.login(request.email, request.password))
     }
 
-    /** 202 whether or not an account uses the address (01-rules, 코드 로그인은 계정 존재를 알려주지 않는다). */
+    /** 계정 존재 여부를 노출하지 않기 위해 가입 여부와 무관하게 202를 반환합니다 (`docs/contexts/member/01-rules.md`, 흐름 6). */
     @PostMapping("/login/code/start")
     fun startCodeLogin(@Valid @RequestBody request: StartCodeLoginRequest): ResponseEntity<CodeSentResponse> {
         humans.check(HumanProof(request.recaptchaV3Token, request.recaptchaV2Token), HumanAction.LOGIN_CODE)
@@ -69,7 +69,7 @@ class AuthController(
     fun completeCodeLogin(@Valid @RequestBody request: CompleteCodeLoginRequest): ResponseEntity<SessionResponse> =
         cookies.respond(ResponseEntity.ok(), completeCodeLogin.complete(request.attemptId, request.code))
 
-    /** This browser only; other devices stay signed in. Always 204, with both cookies expired. */
+    /** 현재 브라우저의 세션만 종료하며, 두 쿠키를 만료시켜 항상 204를 반환합니다. */
     @PostMapping("/logout")
     fun logout(
         @CookieValue(name = SessionCookieNames.REFRESH_TOKEN, required = false) refreshToken: String?,
@@ -78,7 +78,7 @@ class AuthController(
         return cookies.cleared(ResponseEntity.status(HttpStatus.NO_CONTENT))
     }
 
-    /** 202 whether or not an account uses the address, as for a code login. */
+    /** 코드 로그인과 마찬가지로 계정 존재 여부와 무관하게 항상 202를 반환합니다. */
     @PostMapping("/password/reset-link")
     fun requestResetLink(@Valid @RequestBody request: PasswordResetLinkRequest): ResponseEntity<Void> {
         humans.check(HumanProof(request.recaptchaV3Token, request.recaptchaV2Token), HumanAction.PASSWORD_RESET)
@@ -86,7 +86,7 @@ class AuthController(
         return ResponseEntity.accepted().build()
     }
 
-    /** Spends a setup or reset link. The account's other sessions end; this one starts. */
+    /** 비밀번호 설정·재설정 링크 토큰을 소진하여 기존 세션을 모두 종료하고 새 세션을 시작합니다. */
     @PostMapping("/password/reset")
     fun resetPassword(@Valid @RequestBody request: ResetPasswordRequest): ResponseEntity<SessionResponse> =
         cookies.respond(ResponseEntity.ok(), resetPassword.reset(request.token, request.newPassword))

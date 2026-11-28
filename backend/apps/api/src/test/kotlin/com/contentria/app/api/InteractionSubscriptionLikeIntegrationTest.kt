@@ -8,7 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.web.server.LocalServerPort
 import java.util.UUID
 
-/** Subscriptions, likes, and the counts anyone may see (interaction 01-rules 흐름 1, 2). */
+/** 구독, 좋아요, 공개 카운트 일괄 조회 흐름을 검증합니다(interaction 01-rules 흐름 1, 2). */
 class InteractionSubscriptionLikeIntegrationTest : ApiIntegrationTest() {
 
     @LocalServerPort
@@ -162,7 +162,7 @@ class InteractionSubscriptionLikeIntegrationTest : ApiIntegrationTest() {
         val leaver = member().also { it.put("/blogs/${blog.slug}/subscription") }
         leaver.delete("/blogs/${blog.slug}/subscription")
         blogger().let { other -> member().put("/blogs/${other.slug}/subscription") }
-        // HTTP로 1000명을 만들지 않고 행을 직접 넣는다
+        // 1,000건의 구독 데이터를 HTTP 호출 대신 SQL로 일괄 적재합니다.
         ApiTestEnvironment.execute(
             "insert into interaction.subscriptions (id, subscriber_id, blog_id, created_at, updated_at) " +
                 "select gen_random_uuid(), gen_random_uuid(), ?, now(), now() from generate_series(1, 1000)",
@@ -193,7 +193,6 @@ class InteractionSubscriptionLikeIntegrationTest : ApiIntegrationTest() {
         return Blog(owner, slug, created.field("blogId"))
     }
 
-    /** Writes and publishes a post; returns its id. */
     private fun publish(blog: Blog, title: String): String {
         val id = blog.owner.post("/blogs/${blog.slug}/posts", draft(title)).field("postId")
         check(blog.owner.post("/posts/$id/publish", "").statusCode() == 200)

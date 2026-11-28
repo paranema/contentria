@@ -1,4 +1,4 @@
-// Fixtures for the layered rules: a context called gamma, one class per layer and a few that break the rules.
+// 레이어드 아키텍처 규칙 검증을 위한 gamma 컨텍스트 픽스처입니다.
 package com.contentria.gamma.domain
 
 import org.springframework.data.repository.Repository
@@ -9,9 +9,9 @@ class GammaEntity(val id: UUID)
 
 interface GammaRepository : Repository<GammaEntity, UUID>
 
-/** Breaks the allowed-packages rule: a web annotation in the domain. */
+/** domain 계층에서 웹 애노테이션을 사용하여 허용 패키지 규칙을 위반하는 픽스처입니다. */
 @RestController
 class DomainUsingWebInLayered
 
-/** Breaks the direction rule: domain reaching up into application. */
+/** domain 계층이 상위 application 계층을 역참조하여 의존 방향 규칙을 위반하는 픽스처입니다. */
 class DomainUsingApplication(val service: com.contentria.gamma.application.GammaService)

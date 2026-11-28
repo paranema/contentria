@@ -13,10 +13,8 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter
 
 /**
- * Request authentication (docs/conventions/security.md).
- *
- * Stateless: every request carries its access token. CSRF protection is off because the only
- * credential the browser sends automatically is a SameSite=Lax cookie.
+ * 요청 인증 및 인가 필터 체인을 구성합니다(docs/conventions/security.md).
+ * 매 요청이 액세스 토큰을 전달하는 무상태 구조이며, 브라우저가 자동 전송하는 쿠키에는 SameSite=Lax가 적용되므로 CSRF 보호는 비활성화합니다.
  */
 @Configuration(proxyBeanMethods = false)
 class SecurityConfiguration {
@@ -33,33 +31,31 @@ class SecurityConfiguration {
             .formLogin { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests {
-                // Spring forwards a request it could not serve (no such path, an unhandled failure) to
-                // /error, and the access-token filter does not run again on that forward. Securing
-                // /error would turn every such 404 or 500 into a 401, which a client reads as a
-                // lost session. The request itself was already authorized before the forward.
+                // 처리 실패 요청이 /error로 포워딩될 때 액세스 토큰 필터는 재실행되지 않으므로,
+                // 404·500 응답이 401로 바뀌어 세션 만료로 오인되지 않도록 /error를 열어 둡니다.
                 it.requestMatchers("/error").permitAll()
                 it.requestMatchers("/auth/**").permitAll()
-                // Blogs and their categories are public; changing them needs a session.
+                // 블로그와 카테고리 조회는 공개하며 변경만 인증을 요구합니다.
                 it.requestMatchers(HttpMethod.GET, "/blogs/**").permitAll()
-                // The home page's latest posts across blogs
+                // 홈 화면의 전체 블로그 최신 글 목록입니다.
                 it.requestMatchers(HttpMethod.GET, "/posts").permitAll()
-                // Published posts' titles by id, for screens such as the notification inbox
+                // 알림함 등의 화면에서 사용하는 발행 글 제목 일괄 조회입니다.
                 it.requestMatchers(HttpMethod.GET, "/posts/titles").permitAll()
-                // Like and subscriber counts, which anyone may see
+                // 누구나 조회할 수 있는 좋아요·댓글·구독자 수입니다.
                 it.requestMatchers(HttpMethod.GET, "/interactions/counts").permitAll()
-                // A published post's comments
+                // 발행된 글의 댓글 목록입니다.
                 it.requestMatchers(HttpMethod.GET, "/posts/*/comments").permitAll()
-                // A reader opening a blog or a post, signed in or not
+                // 로그인 여부와 무관한 블로그·게시글 방문 기록입니다.
                 it.requestMatchers(HttpMethod.POST, "/analytics/visits").permitAll()
-                // A published post's video, for its page
+                // 발행된 글의 첨부 영상 정보입니다.
                 it.requestMatchers(HttpMethod.GET, "/posts/*/video").permitAll()
-                // Members' public profiles: who wrote a post or a comment
+                // 게시글·댓글 작성자 표시를 위한 회원 공개 프로필입니다.
                 it.requestMatchers(HttpMethod.GET, "/members/profiles").permitAll()
                 it.anyRequest().authenticated()
             }
             .exceptionHandling { it.authenticationEntryPoint(HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)) }
             .addFilterBefore(AccessTokenAuthenticationFilter(accessTokens), UsernamePasswordAuthenticationFilter::class.java)
-            // /oauth2/authorization/{provider} and /login/oauth2/code/{provider}, answered by their own filters
+            // /oauth2/authorization/{provider} 및 /login/oauth2/code/{provider}는 전용 필터에서 처리합니다.
             .also(socialLogin::applyTo)
             .build()
 }

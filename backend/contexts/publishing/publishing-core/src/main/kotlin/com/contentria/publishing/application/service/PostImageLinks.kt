@@ -8,9 +8,9 @@ import org.springframework.stereotype.Component
 import java.util.UUID
 
 /**
- * The post's side of its images (docs/architecture/03-context-integration.md, 글 저장과 이미지 연결).
- * The count is checked before the post is saved. Media is told after, and a failure there does not
- * undo the save: the next save puts it right, or media's cleanup takes what stays unattached.
+ * 게시글에 포함된 이미지 및 영상 참조를 관리합니다 (docs/architecture/03-context-integration.md, 글 저장과 이미지 연결).
+ * 저장 전에 이미지 개수 한도를 검증하고, 저장 후에 미디어 컨텍스트에 동기화합니다.
+ * 미디어 동기화 실패가 게시글 저장을 롤백시키지 않으며, 다음 저장 시 보정되거나 미디어 정리 작업에서 회수됩니다.
  */
 @Component
 class PostImageLinks(
@@ -20,12 +20,12 @@ class PostImageLinks(
 
     private val log = LoggerFactory.getLogger(javaClass)
 
-    /** 01-rules, 처음 정하는 값: every image the body shows counts, other sites' included. */
+    /** 외부 사이트 이미지를 포함하여 본문에 노출되는 모든 이미지 수가 허용 한도 이내인지 검증합니다 (01-rules, 처음 정하는 값). */
     fun requireWithinLimit(body: String) {
         if (markdown.urlsIn(body).size > MAX_IMAGES) throw PublishingUseCaseException.TooManyImages()
     }
 
-    /** The images of [body] and the attached [videoId], each told on its own: one failing leaves the other done. */
+    /** 한쪽이 실패하더라도 다른 쪽은 완료되도록 본문 이미지와 첨부 영상([videoId])을 각각 독립적으로 동기화합니다. */
     fun afterSave(postId: UUID, ownerId: UUID, body: String, videoId: UUID? = null) {
         quietly(postId) { images.sync(postId, ownerId, markdown.urlsIn(body)) }
         quietly(postId) { images.syncVideo(postId, ownerId, videoId) }

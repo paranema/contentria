@@ -7,7 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.web.server.LocalServerPort
 import java.util.UUID
 
-/** Recording readers' visits (analytics 01-rules 흐름 1). */
+/** 독자 방문 기록 흐름을 검증합니다(analytics 01-rules 흐름 1). */
 class AnalyticsVisitIntegrationTest : ApiIntegrationTest() {
 
     @LocalServerPort
@@ -61,7 +61,7 @@ class AnalyticsVisitIntegrationTest : ApiIntegrationTest() {
     fun `the forwarded address tells readers apart`() {
         val blog = blogger()
         val post = publish(blog)
-        // The test client connects from 127.0.0.1, a private address, as Next.js does in the cluster
+        // 테스트 클라이언트는 클러스터 내부의 Next.js와 마찬가지로 사설 주소(127.0.0.1)에서 접속합니다.
         val first = mapOf("User-Agent" to "Same Browser/1.0", "X-Forwarded-For" to "203.0.113.10")
         val second = mapOf("User-Agent" to "Same Browser/1.0", "X-Forwarded-For" to "203.0.113.20")
 

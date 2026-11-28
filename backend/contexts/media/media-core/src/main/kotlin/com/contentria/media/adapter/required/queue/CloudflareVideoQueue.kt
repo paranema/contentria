@@ -11,9 +11,9 @@ import java.net.http.HttpResponse
 import java.time.Duration
 
 /**
- * Cloudflare Queues over its REST API, as an http_pull consumer (docs/operations/cloudflare-video-pipeline.md).
- * Each message's body is the bucket's event notification; only the object key and the action are read.
- * Timeouts are set: the worker polls on one thread, and a hung call would stop it for good.
+ * Cloudflare Queues REST API를 사용하는 `http_pull` 컨슈머 어댑터입니다 (`docs/operations/cloudflare-video-pipeline.md`).
+ * 각 메시지 본문은 버킷의 이벤트 알림이며 객체 키와 동작(action)만 추출합니다.
+ * 워커가 단일 스레드에서 폴링하므로 응답 지연으로 스레드가 영구 블로킹되지 않도록 연결 및 요청 타임아웃을 설정합니다.
  */
 class CloudflareVideoQueue(private val properties: MediaWorkerProperties.Queue) : VideoQueue {
 
@@ -45,7 +45,7 @@ class CloudflareVideoQueue(private val properties: MediaWorkerProperties.Queue) 
             .POST(HttpRequest.BodyPublishers.ofString(body))
             .build()
         val response = http.send(request, HttpResponse.BodyHandlers.ofString())
-        // The status only: the body may echo the request, token aside.
+        // 응답 본문에 요청 정보나 민감한 데이터가 포함될 수 있으므로 상태 코드와 경로만 예외 메시지에 남깁니다.
         check(response.statusCode() in 200..299) { "Cloudflare Queues answered ${response.statusCode()} for ${URI.create(url).path}" }
         return response.body()
     }

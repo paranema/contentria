@@ -7,8 +7,7 @@ import java.net.URLEncoder
 import java.net.http.HttpResponse
 
 /**
- * Plays the browser's part of a Google sign-in: follows the API's redirect to the provider, has
- * the fake provider issue a code for [identity], and returns with it to the callback.
+ * API의 공급자 리다이렉트를 따라가 가짜 공급자에서 [identity]용 인가 코드를 발급받고 콜백 엔드포인트를 호출합니다.
  */
 fun TestBrowser.signInWithGoogle(
     identity: Identity,

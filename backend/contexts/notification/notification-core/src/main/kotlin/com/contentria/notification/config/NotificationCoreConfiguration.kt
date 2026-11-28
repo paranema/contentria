@@ -6,8 +6,8 @@ import org.springframework.context.annotation.Configuration
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories
 
 /**
- * Wires the notification context into whichever application module hosts it. The host provides
- * a [java.time.Clock] bean and the interaction context's `-api` ports.
+ * 호스트 애플리케이션 모듈에 notification 컨텍스트의 핵심 구성을 등록합니다.
+ * 호스트는 [java.time.Clock] 빈과 interaction 컨텍스트의 `-api` 포트를 제공해야 합니다.
  */
 @Configuration(proxyBeanMethods = false)
 @EntityScan("com.contentria.notification")

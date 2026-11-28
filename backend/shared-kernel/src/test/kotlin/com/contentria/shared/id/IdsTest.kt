@@ -37,12 +37,10 @@ class IdsTest {
     }
 
     /**
-     * The reason for choosing UUIDv7 at all. Postgres compares `uuid` values as unsigned bytes,
-     * so an index on the primary key stores rows in this order. Identifiers that increase in it
-     * append to the right edge of the B-tree; identifiers that do not scatter writes across it.
+     * UUIDv7을 채택한 핵심 이유를 검증합니다. PostgreSQL은 `uuid` 값을 부호 없는 바이트 배열로 비교하여 기본 키 인덱스를 정렬하므로,
+     * 이 순서대로 증가하는 식별자는 B-tree 우측 끝에 추가되어 페이지 분할과 랜덤 쓰기를 방지합니다.
      *
-     * The assertion is strict rather than merely sorted, because a burst of inserts lands inside
-     * one millisecond and that is exactly where a non-monotonic generator gives up ordering.
+     * 대량 INSERT가 한 밀리초 안에 몰리더라도 순서가 역전되지 않아야 하므로 단순 정렬 여부가 아니라 엄격한 단조 증가를 검증합니다.
      */
     @Test
     @DisplayName("데이터베이스 인덱스가 보는 순서로 엄격히 증가한다. 같은 밀리초 안에서도 뒤집히지 않는다")
@@ -77,7 +75,7 @@ class IdsTest {
 
     private companion object {
 
-        /** Unsigned, high half first. The order a Postgres `uuid` column is indexed in. */
+        /** 상위 64비트부터 부호 없는 정수로 비교하는 PostgreSQL `uuid` 컬럼의 인덱스 정렬 기준입니다. */
         val INDEX_ORDER = Comparator<UUID> { left, right ->
             val high = left.mostSignificantBits.toULong().compareTo(right.mostSignificantBits.toULong())
             if (high != 0) high
@@ -85,6 +83,6 @@ class IdsTest {
         }
     }
 
-    /** UUIDv7 lays the 48-bit Unix millisecond timestamp in the high bits of the high half. */
+    /** UUIDv7의 상위 48비트에 기록된 Unix 밀리초 타임스탬프를 추출합니다. */
     private fun millisOf(id: UUID): Long = id.mostSignificantBits ushr 16
 }
