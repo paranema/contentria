@@ -1,8 +1,8 @@
 import RecaptchaWrapper from '@/features/member/components/RecaptchaWrapper';
 
 export const metadata = {
-  title: 'Auth',
-  description: 'Authentication related pages',
+  title: '인증',
+  description: '로그인 및 회원가입 페이지',
 };
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
@@ -15,36 +15,37 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
         <div className="space-y-1.5 px-4 py-6 text-center text-sm text-gray-500">
           <p>
-            By continuing, you agree to our{' '}
+            계속 진행하면 Contentria의{' '}
             <a href="/policy?tab=privacy" className="text-indigo-600 hover:text-indigo-500">
-              Privacy Policy
+              개인정보처리방침
             </a>{' '}
-            and{' '}
+            및{' '}
             <a href="/policy?tab=terms" className="text-indigo-600 hover:text-indigo-500">
-              Terms of Service
+              서비스 이용약관
             </a>
+            에 동의하게 됩니다.
           </p>
           {/* reCAPTCHA 배지를 숨기는 대신 Google 정책이 요구하는 보호 문구를 표기합니다. (https://developers.google.com/recaptcha/docs/faq) */}
           <p className="text-xs text-gray-400">
-            This site is protected by reCAPTCHA and the Google{' '}
+            이 사이트는 reCAPTCHA로 보호되며 Google{' '}
             <a
               href="https://policies.google.com/privacy"
               target="_blank"
               rel="noreferrer"
               className="underline hover:text-gray-600"
             >
-              Privacy Policy
+              개인정보처리방침
             </a>{' '}
-            and{' '}
+            및{' '}
             <a
               href="https://policies.google.com/terms"
               target="_blank"
               rel="noreferrer"
               className="underline hover:text-gray-600"
             >
-              Terms of Service
-            </a>{' '}
-            apply.
+              서비스 약관
+            </a>
+            이 적용됩니다.
           </p>
         </div>
       </main>

@@ -12,7 +12,7 @@ export default function AuthFormCard({ title, children }: AuthFormCardProps) {
       <div className="mb-6 flex justify-center">
         <Image
           src="/contentria-icon.png"
-          alt="Contentria Logo"
+          alt="Contentria 로고"
           width={500}
           height={500}
           className="h-24 w-24 object-contain"

@@ -11,23 +11,28 @@ import { useInvisibleRecaptcha } from './useInvisibleRecaptcha';
 import { useSignedIn } from './useSignedIn';
 
 /**
- * 이메일 입력, 코드 확인, 비밀번호 설정으로 이어지는 회원가입 단계입니다. (docs/contexts/member/01-rules.md, 흐름 1)
- * 인증 코드는 비밀번호와 함께 제출할 때 검증되므로 코드가 틀리면 코드 입력 단계로 돌아갑니다.
+ * 이메일 입력(중복 확인 및 코드 발송), 비밀번호 입력, 인증 코드 확인으로 이어지는 회원가입 단계입니다. (docs/contexts/member/01-rules.md, 흐름 1)
+ * 서버의 가입 시도에는 비밀번호를 저장하지 않고 브라우저 상태에만 보관했다가 인증 코드와 함께 최종 제출합니다.
  */
-export type SignUpStep = 'email' | 'recaptcha_v2_challenge' | 'verify_code' | 'password';
+export type SignUpStep = 'email' | 'recaptcha_v2_challenge' | 'password' | 'verify_code';
+
+type CodeRequestOrigin = 'start' | 'resend';
 
 function useSignUpFlowLogic() {
   const [step, setStep] = useState<SignUpStep>('email');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [attemptId, setAttemptId] = useState<string | null>(null);
+  const [codeRequestOrigin, setCodeRequestOrigin] = useState<CodeRequestOrigin>('start');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<SerializedError | null>(null);
   const invisibleToken = useInvisibleRecaptcha();
   const { startGoogleLogin } = useGoogleOAuth();
   const signedIn = useSignedIn();
 
-  async function sendCode(to: string, proof: HumanProof) {
+  async function sendCode(to: string, proof: HumanProof, origin: CodeRequestOrigin) {
+    setCodeRequestOrigin(origin);
     setIsLoading(true);
     setError(null);
     const result = await startSignUpAction({ email: to, ...proof });
@@ -35,72 +40,96 @@ function useSignUpFlowLogic() {
     if (result.success) {
       setAttemptId(result.data.attemptId);
       setCode('');
-      setStep('verify_code');
+      setStep(origin === 'resend' ? 'verify_code' : 'password');
     } else if (result.error.code === MEMBER_ERRORS.RECAPTCHA_CHALLENGE_REQUIRED) {
       setStep('recaptcha_v2_challenge');
     } else {
       setError(result.error);
-      setStep('email');
+      setStep(origin === 'resend' ? 'verify_code' : 'email');
     }
   }
 
   async function submitEmail(value: string) {
     setEmail(value);
-    await sendCode(value, { recaptchaV3Token: await invisibleToken(RECAPTCHA_ACTIONS.SIGN_UP) });
+    await sendCode(
+      value,
+      { recaptchaV3Token: await invisibleToken(RECAPTCHA_ACTIONS.SIGN_UP) },
+      'start'
+    );
   }
 
   async function submitRecaptchaV2(token: string) {
-    await sendCode(email, { recaptchaV2Token: token });
+    await sendCode(email, { recaptchaV2Token: token }, codeRequestOrigin);
   }
 
   /** 새 인증 코드를 재발송하면 이전 코드는 무효화됩니다. (01-rules, 가입 시도) */
   async function resendCode() {
-    await sendCode(email, { recaptchaV3Token: await invisibleToken(RECAPTCHA_ACTIONS.SIGN_UP) });
+    await sendCode(
+      email,
+      { recaptchaV3Token: await invisibleToken(RECAPTCHA_ACTIONS.SIGN_UP) },
+      'resend'
+    );
   }
 
-  function changeCode(value: string) {
+  function submitPassword(value: string) {
+    setPassword(value);
+    setCode('');
+    setError(null);
+    setStep('verify_code');
+  }
+
+  async function changeCode(value: string) {
     setCode(value);
     setError(null);
-    if (value.length === 6) setStep('password');
-  }
-
-  async function submitPassword(password: string) {
-    if (!attemptId) return;
+    if (value.length !== 6 || !attemptId) return;
     setIsLoading(true);
-    setError(null);
-    const result = await completeSignUpAction({ attemptId, code, password });
+    const result = await completeSignUpAction({ attemptId, code: value, password });
     setIsLoading(false);
     if (result.success) {
       signedIn();
     } else if (result.error.code === MEMBER_ERRORS.VERIFICATION_MISMATCH) {
       setError(result.error);
       setCode('');
-      setStep('verify_code');
-    } else if (isAttemptOver(result.error)) {
+    } else if (isAttemptOver(result.error) || result.error.code === 'EMAIL_ALREADY_REGISTERED') {
       setError(result.error);
+      setPassword('');
+      setCode('');
+      setAttemptId(null);
       setStep('email');
+    } else if (result.error.code === 'INVALID_REQUEST') {
+      setError(result.error);
+      setCode('');
+      setStep('password');
     } else {
       setError(result.error);
+      setCode('');
     }
   }
 
   function goToPreviousStep() {
     setError(null);
-    if (step === 'password') setStep('verify_code');
-    else setStep('email');
+    if (step === 'verify_code') {
+      setCode('');
+      setStep('password');
+    } else if (step === 'recaptcha_v2_challenge' && codeRequestOrigin === 'resend') {
+      setStep('verify_code');
+    } else {
+      setStep('email');
+    }
   }
 
   return {
     step,
     email,
+    password,
     code,
     isLoading,
     error,
     submitEmail,
     submitRecaptchaV2,
     resendCode,
-    changeCode,
     submitPassword,
+    changeCode,
     goToPreviousStep,
     startGoogleLogin,
   };

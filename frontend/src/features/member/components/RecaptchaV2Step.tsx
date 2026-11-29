@@ -57,7 +57,7 @@ export default function RecaptchaV2Step({
       <>
         <BackButton onClick={goToPreviousStep} />
         <p className="mt-4 text-center text-red-500">
-          reCAPTCHA v2 is not configured. Please contact support.
+          보안 확인 설정이 올바르지 않습니다. 고객센터로 문의해 주세요.
         </p>
       </>
     );
@@ -69,9 +69,9 @@ export default function RecaptchaV2Step({
 
       <div className="mt-4 text-center">
         <ShieldCheck className="mx-auto h-12 w-12 text-gray-400" />
-        <h2 className="mt-2 text-lg font-medium text-gray-900">Security Check</h2>
+        <h2 className="mt-2 text-lg font-medium text-gray-900">보안 확인</h2>
         <p className="mt-2 text-sm text-gray-600">
-          Before continuing, we need to be sure you are human.
+          계속 진행하려면 자동 입력 방지를 완료해 주세요.
         </p>
       </div>
 

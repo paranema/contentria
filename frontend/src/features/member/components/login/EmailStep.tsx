@@ -32,11 +32,11 @@ export default function EmailStep({ notice }: { notice: string | null }) {
     <>
       <form className="mt-8 flex flex-col" onSubmit={handleSubmit(onSubmit)}>
         <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">이메일</Label>
           <Input
             id="email"
             type="email"
-            placeholder="Your email address"
+            placeholder="이메일 주소를 입력해 주세요"
             autoComplete="email"
             disabled={isLoading}
             {...register('email')}
@@ -45,9 +45,6 @@ export default function EmailStep({ notice }: { notice: string | null }) {
             data-1p-ignore="true"
             data-lpignore="true"
           />
-          {errors.email && (
-            <p className="text-sm font-medium text-destructive">{errors.email.message}</p>
-          )}
         </div>
 
         <div className="relative mt-1.5 h-5 w-full">
@@ -64,7 +61,7 @@ export default function EmailStep({ notice }: { notice: string | null }) {
           disabled={isLoading}
         >
           {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {isLoading ? 'Processing...' : 'Continue'}
+          {isLoading ? '처리 중...' : '계속하기'}
         </Button>
       </form>
 
@@ -73,8 +70,8 @@ export default function EmailStep({ notice }: { notice: string | null }) {
           <div className="absolute inset-0 flex items-center">
             <Separator className="w-full" />
           </div>
-          <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-background px-2 text-muted-foreground">Or</span>
+          <div className="relative flex justify-center text-xs">
+            <span className="bg-background px-2 text-muted-foreground">또는</span>
           </div>
         </div>
 
@@ -85,12 +82,12 @@ export default function EmailStep({ notice }: { notice: string | null }) {
 
       <div className="mt-4 text-center">
         <p className="text-sm text-muted-foreground">
-          Don't have an account?{' '}
+          아직 계정이 없으신가요?{' '}
           <Link
             href={PATHS.SIGNUP}
             className="font-medium text-indigo-600 hover:text-indigo-500 hover:underline"
           >
-            Sign up
+            회원가입
           </Link>
         </p>
       </div>
