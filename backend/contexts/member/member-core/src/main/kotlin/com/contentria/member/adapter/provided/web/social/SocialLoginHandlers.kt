@@ -62,7 +62,7 @@ class SocialLoginSuccessHandler(
         response.sendRedirect(target)
     }
 
-    /** `userinfo` 응답을 호출하지 않고 ID 토큰의 클레임만 사용합니다 (`docs/contexts/member/01-rules.md`, 흐름 2). */
+    /** `userinfo` 응답을 호출하지 않고 ID 토큰의 클레임만 사용하며, 공급자 실명(`name`)은 읽지 않습니다 (`docs/contexts/member/01-rules.md`, 흐름 2·5). */
     private fun identityOf(token: OAuth2AuthenticationToken): VerifiedSocialIdentity {
         val provider = AuthProvider.entries.single { !it.usesPassword && it.name.equals(token.authorizedClientRegistrationId, ignoreCase = true) }
         val idToken = (token.principal as OidcUser).idToken
@@ -71,6 +71,7 @@ class SocialLoginSuccessHandler(
             providerUserId = checkNotNull(idToken.subject) { "An ID token always carries sub" },
             email = idToken.email,
             emailVerified = idToken.getClaimAsBoolean(StandardClaimNames.EMAIL_VERIFIED) == true,
+            pictureUrl = idToken.picture,
         )
     }
 

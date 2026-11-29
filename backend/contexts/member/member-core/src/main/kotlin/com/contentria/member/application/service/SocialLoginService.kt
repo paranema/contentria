@@ -29,6 +29,7 @@ class SocialLoginService(
         // 이미 연동된 신원은 공급자 사용자 ID로만 판별하며 `email_verified` 클레임은 확인하지 않습니다 (흐름 2의 2번).
         accounts.findBySocialIdentity(provider, providerUserId)?.let { account ->
             account.authenticateWithSocialProvider(provider, providerUserId)
+            profiles.fillPictureIfAbsent(account.id, identity.pictureUrl)
             return sessions.startFor(account)
         }
 
@@ -39,12 +40,13 @@ class SocialLoginService(
         if (sameAddress == null) {
             // 공급자가 이메일 소유를 확인하지 않은 경우 계정 생성 전에 거부합니다 (흐름 2의 4~5번).
             val account = accounts.save(Account.registerWithSocialProvider(email, provider, providerUserId, identity.emailVerified))
-            profiles.createFor(account.id)
+            profiles.createFor(account.id, identity.pictureUrl)
             return sessions.startFor(account)
         }
 
         // 공급자의 이메일 확인 여부와 기존 계정의 활성(`ACTIVE`) 상태를 검증한 뒤 자동 연동합니다 (흐름 2의 4, 6, 7번).
         sameAddress.autoLinkSocialProvider(provider, providerUserId, email, identity.emailVerified)
+        profiles.fillPictureIfAbsent(sameAddress.id, identity.pictureUrl)
         events.publishEvent(AccountNoticeRequested(sameAddress.email, AccountNotice.SocialProviderLinked(provider, automatic = true)))
         return sessions.startFor(sameAddress)
     }

@@ -28,14 +28,24 @@ class ProfileService(
      * 저장 전에 중복 여부를 확인해 충돌 시 새 후보로 재시도합니다. 약 560만 개의 조합 중 동시 가입 두 건이 같은 이름을 뽑으면
      * 늦은 쪽이 DB 유일성 제약조건으로 실패하며, 발생 확률이 매우 낮으므로 별도 재시도 없이 이를 허용합니다.
      */
-    fun createFor(accountId: UUID): Profile {
+    fun createFor(accountId: UUID, pictureUrl: String? = null): Profile {
+        val initialPicture = usableSocialPicture(pictureUrl)
         repeat(MAX_NAME_ATTEMPTS) {
             val candidate = displayNames.generate()
             if (!profiles.existsByDisplayName(candidate)) {
-                return profiles.save(Profile.create(accountId, candidate))
+                return profiles.save(Profile.create(accountId, candidate, initialPicture))
             }
         }
         error("No free display name after $MAX_NAME_ATTEMPTS attempts")
+    }
+
+    /** 기존 프로필에 사진이 아직 없을 때만 소셜 공급자가 제공한 프로필 이미지 URL을 채워 넣습니다. */
+    fun fillPictureIfAbsent(accountId: UUID, pictureUrl: String?) {
+        val candidate = usableSocialPicture(pictureUrl) ?: return
+        val profile = profiles.findById(accountId) ?: return
+        if (profile.pictureUrl == null) {
+            profile.changePicture(candidate)
+        }
     }
 
     @Transactional(readOnly = true)
@@ -64,6 +74,13 @@ class ProfileService(
         val profile = profiles.findById(accountId) ?: error("Account $accountId has no profile")
         return MyProfile(account.id, account.email, profile.displayName, profile.pictureUrl)
     }
+
+    /** 외부 공급자가 비정상적이거나 허용 길이를 넘는 URL을 반환하더라도 로그인 자체가 실패하지 않도록 유효한 HTTP(S) URL만 채택합니다. */
+    private fun usableSocialPicture(raw: String?): String? =
+        raw?.trim()?.takeIf {
+            it.length <= Profile.PICTURE_URL_MAX_LENGTH &&
+                (it.startsWith("https://") || it.startsWith("http://"))
+        }
 
     private companion object {
         const val MAX_NAME_ATTEMPTS = 5

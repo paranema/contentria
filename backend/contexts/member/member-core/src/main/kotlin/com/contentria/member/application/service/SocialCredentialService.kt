@@ -19,6 +19,7 @@ import java.util.UUID
 @Service
 class SocialCredentialService(
     private val accounts: AccountRepository,
+    private val profiles: ProfileService,
     private val sessions: SessionService,
     private val events: ApplicationEventPublisher,
 ) : LinkSocialProviderUseCase, UnlinkSocialProviderUseCase, GetMyCredentialsQuery {
@@ -32,6 +33,7 @@ class SocialCredentialService(
 
         val account = load(accountId)
         account.linkSocialProvider(identity.provider, identity.providerUserId)
+        profiles.fillPictureIfAbsent(account.id, identity.pictureUrl)
         events.publishEvent(AccountNoticeRequested(account.email, AccountNotice.SocialProviderLinked(identity.provider, automatic = false)))
     }
 

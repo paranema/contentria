@@ -25,7 +25,7 @@ spring:
           google:
             client-id: ${GOOGLE_CLIENT_ID}
             client-secret: ${GOOGLE_CLIENT_SECRET}
-            scope: openid,email
+            scope: openid,email,profile
             redirect-uri: ${GOOGLE_REDIRECT_URI:{baseUrl}/login/oauth2/code/{registrationId}}
 
   # 컨텍스트 간 이벤트 설정입니다(docs/architecture/03-context-integration.md, 이벤트).
