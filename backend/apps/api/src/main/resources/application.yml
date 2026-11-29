@@ -41,7 +41,7 @@ spring:
 
   # SMTP 메일 발송 설정입니다. 로컬 개발(MEMBER_MAIL_MODE=log)에서는 실제 발송을 수행하지 않습니다.
   mail:
-    host: ${SPRING_MAIL_HOST:smtp.mailgun.org}
+    host: ${SPRING_MAIL_HOST:smtp-mail.nhncloudservice.com}
     port: ${SPRING_MAIL_PORT:587}
     username: ${SPRING_MAIL_USERNAME:}
     password: ${SPRING_MAIL_PASSWORD:}

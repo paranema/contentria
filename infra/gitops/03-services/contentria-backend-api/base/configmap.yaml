@@ -15,4 +15,4 @@ data:
   MEMBER_RECAPTCHA_MINIMUM_SCORE: "0.5"
   MEMBER_MAIL_MODE: "smtp"
   MEMBER_MAIL_FROM: "no-reply@contentria.com"
-  SPRING_MAIL_HOST: "smtp.mailgun.org"
+  SPRING_MAIL_HOST: "smtp-mail.nhncloudservice.com"
