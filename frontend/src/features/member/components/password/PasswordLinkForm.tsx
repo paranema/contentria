@@ -56,9 +56,9 @@ export default function PasswordLinkForm() {
 
   if (token === null) {
     return (
-      <AuthFormCard title="Set a new password">
+      <AuthFormCard title="새 비밀번호 설정">
         <p className="text-center text-sm text-gray-600">
-          This page opens from the link in a password email.
+          비밀번호 설정 메일에 포함된 링크를 통해 접속해 주세요.
         </p>
         <NewLinkLink />
       </AuthFormCard>
@@ -68,15 +68,15 @@ export default function PasswordLinkForm() {
   const displayError = errors.password?.message || memberErrorMessage(error);
 
   return (
-    <AuthFormCard title="Set a new password">
+    <AuthFormCard title="새 비밀번호 설정">
       <form className="flex flex-col" onSubmit={handleSubmit(onSubmit)}>
         <div className="space-y-2">
-          <Label htmlFor="password">New password</Label>
+          <Label htmlFor="password">새 비밀번호</Label>
           <Input
             id="password"
             type="password"
             autoComplete="new-password"
-            placeholder="At least 8 characters"
+            placeholder="8자 이상 입력해 주세요"
             disabled={isLoading}
             {...register('password')}
           />
@@ -90,7 +90,7 @@ export default function PasswordLinkForm() {
           disabled={isLoading}
         >
           {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          Set password and sign in
+          {isLoading ? '설정 중...' : '비밀번호 설정 후 로그인'}
         </Button>
         {error && <NewLinkLink />}
       </form>
@@ -104,7 +104,7 @@ function NewLinkLink() {
       href={PATHS.FORGOT_PASSWORD}
       className="mt-4 block text-center text-sm font-medium text-indigo-600 hover:underline"
     >
-      Get a new link
+      새 링크 받기
     </Link>
   );
 }

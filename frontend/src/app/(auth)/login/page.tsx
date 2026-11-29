@@ -15,7 +15,7 @@ export default async function LoginPage({
   const notice = error
     ? memberErrorMessage({ code: error })
     : alert === 'session_expired'
-      ? 'Your session has ended. Please sign in again.'
+      ? '세션이 만료되었습니다. 다시 로그인해 주세요.'
       : null;
   return <LoginContainer notice={notice} />;
 }

@@ -41,7 +41,7 @@ export default function PasswordStep() {
 
       <form className="mt-8 flex flex-col" onSubmit={handleSubmit(processPasswordSubmit)}>
         <div className="space-y-2">
-          <Label htmlFor="email-display">Email</Label>
+          <Label htmlFor="email-display">이메일</Label>
           <Input
             id="email-display"
             type="email"
@@ -56,12 +56,12 @@ export default function PasswordStep() {
 
         <div className="mt-5 space-y-2">
           <div className="flex items-center justify-between">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">비밀번호</Label>
             <Link
               href={PATHS.FORGOT_PASSWORD}
               className="text-sm font-medium text-indigo-600 hover:text-indigo-500 hover:underline"
             >
-              Forgot your password?
+              비밀번호를 잊으셨나요?
             </Link>
           </div>
 
@@ -69,7 +69,7 @@ export default function PasswordStep() {
             <Input
               id="password"
               type={showPassword ? 'text' : 'password'}
-              placeholder="Enter your password"
+              placeholder="비밀번호를 입력해 주세요"
               autoComplete="current-password"
               disabled={isLoading}
               {...register('password')}
@@ -83,7 +83,7 @@ export default function PasswordStep() {
               onClick={() => setShowPassword((prev) => !prev)}
               disabled={isLoading}
               className="absolute right-0 top-0 flex h-full w-10 items-center justify-center text-muted-foreground hover:text-foreground focus:outline-none disabled:opacity-50"
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              aria-label={showPassword ? '비밀번호 숨기기' : '비밀번호 표시'}
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
@@ -106,7 +106,7 @@ export default function PasswordStep() {
           {isLoading && pendingKind === 'password' && (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           )}
-          {isLoading && pendingKind === 'password' ? 'Signing in...' : 'Sign in'}
+          {isLoading && pendingKind === 'password' ? '로그인 중...' : '로그인'}
         </Button>
       </form>
 
@@ -115,8 +115,8 @@ export default function PasswordStep() {
           <div className="absolute inset-0 flex items-center">
             <Separator className="w-full" />
           </div>
-          <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-background px-2 text-muted-foreground">Or</span>
+          <div className="relative flex justify-center text-xs">
+            <span className="bg-background px-2 text-muted-foreground">또는</span>
           </div>
         </div>
 
@@ -133,7 +133,7 @@ export default function PasswordStep() {
             ) : (
               <Mail className="mr-2 h-4 w-4" />
             )}
-            {isLoading && pendingKind === 'code' ? 'Sending...' : 'Email sign-in code'}
+            {isLoading && pendingKind === 'code' ? '코드 발송 중...' : '이메일 인증 코드로 로그인'}
           </Button>
         </div>
       </div>

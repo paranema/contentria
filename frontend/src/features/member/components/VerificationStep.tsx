@@ -1,3 +1,4 @@
+import BackButton from '@/shared/components/BackButton';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/shared/ui/input-otp';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
@@ -9,6 +10,7 @@ interface VerificationStepProps {
   error: string | null;
   onCodeChange: (code: string) => void;
   onResendCode: () => void;
+  goToPreviousStep?: () => void;
 }
 
 export default function VerificationStep({
@@ -18,12 +20,15 @@ export default function VerificationStep({
   error,
   onCodeChange,
   onResendCode,
+  goToPreviousStep,
 }: VerificationStepProps) {
   return (
     <>
+      {goToPreviousStep && <BackButton onClick={goToPreviousStep} disabled={isLoading} />}
+
       <div className="mt-4 text-center text-sm text-muted-foreground">
-        <p>Enter the code sent to</p>
-        <span className="font-medium text-gray-900">{email}</span>
+        <p className="font-medium text-gray-900">{email}</p>
+        <p className="mt-1">위 이메일로 발송된 인증 코드를 입력해 주세요.</p>
       </div>
 
       <div className="mt-8 flex flex-col items-center space-y-6">
@@ -53,7 +58,7 @@ export default function VerificationStep({
           >
             <div className="flex items-center space-x-2 text-indigo-600">
               <Loader2 className="h-4 w-4 animate-spin" />
-              <span className="text-sm font-medium">Verifying code...</span>
+              <span className="text-sm font-medium">인증 코드 확인 중...</span>
             </div>
           </div>
 
@@ -72,7 +77,7 @@ export default function VerificationStep({
             disabled={isLoading}
             className="text-sm text-indigo-600 hover:bg-indigo-50 hover:text-indigo-500 disabled:opacity-50"
           >
-            Didn&apos;t receive a code? Send a new one
+            코드를 받지 못하셨나요? 새 코드 받기
           </Button>
         </div>
       </div>

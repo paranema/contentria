@@ -31,7 +31,7 @@ interface GoogleLoginButtonProps {
 export default function GoogleLoginButton({ onClick, disabled }: GoogleLoginButtonProps) {
   return (
     <SocialLoginButton onClick={onClick} disabled={disabled} icon={<GoogleLogo />}>
-      Continue with Google
+      Google로 계속하기
     </SocialLoginButton>
   );
 }

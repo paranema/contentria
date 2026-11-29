@@ -20,7 +20,7 @@ interface PolicyItem {
 }
 
 export default function PasswordStep() {
-  const { email, goToPreviousStep, error, isLoading, submitPassword } = useSignUpFlow();
+  const { email, password, goToPreviousStep, error, isLoading, submitPassword } = useSignUpFlow();
 
   const [showPassword, setShowPassword] = useState(false);
 
@@ -31,10 +31,10 @@ export default function PasswordStep() {
     watch,
   } = useForm<NewPasswordFormData>({
     resolver: zodResolver(newPasswordSchema),
-    defaultValues: { password: '' },
+    defaultValues: { password },
   });
 
-  const currentPassword = watch('password', '');
+  const currentPassword = watch('password', password);
   const [isPolicyVisible, setIsPolicyVisible] = useState(false);
 
   const passwordPolicies = useMemo(
@@ -56,7 +56,7 @@ export default function PasswordStep() {
 
       <form className="mt-8 flex flex-col" onSubmit={handleSubmit(processPasswordSubmit)}>
         <div className="space-y-2">
-          <Label htmlFor="email-display-password">Email</Label>
+          <Label htmlFor="email-display-password">이메일</Label>
           <Input
             id="email-display-password"
             type="email"
@@ -71,7 +71,7 @@ export default function PasswordStep() {
 
         <div className="mt-5 space-y-2">
           <div className="flex items-center space-x-1.5">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">비밀번호</Label>
             <div className="relative flex items-center">
               <button
                 type="button"
@@ -80,7 +80,7 @@ export default function PasswordStep() {
                 onFocus={() => setIsPolicyVisible(true)}
                 onBlur={() => setIsPolicyVisible(false)}
                 className="rounded-full text-muted-foreground transition-colors hover:text-foreground focus:outline-none"
-                aria-label="Show password policy"
+                aria-label="비밀번호 조건 보기"
                 aria-expanded={isPolicyVisible}
               >
                 <Info size={16} />
@@ -97,7 +97,7 @@ export default function PasswordStep() {
             <Input
               id="password"
               type={showPassword ? 'text' : 'password'}
-              placeholder="Enter your password"
+              placeholder="비밀번호를 입력해 주세요 (8자 이상)"
               autoComplete="new-password"
               disabled={isLoading}
               {...register('password')}
@@ -111,7 +111,7 @@ export default function PasswordStep() {
               onClick={() => setShowPassword((prev) => !prev)}
               disabled={isLoading}
               className="absolute right-0 top-0 flex h-full w-10 items-center justify-center text-muted-foreground hover:text-foreground focus:outline-none disabled:opacity-50"
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              aria-label={showPassword ? '비밀번호 숨기기' : '비밀번호 표시'}
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
@@ -132,7 +132,7 @@ export default function PasswordStep() {
           disabled={isLoading}
         >
           {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {isLoading ? 'Creating account...' : 'Create account'}
+          {isLoading ? '처리 중...' : '계속하기'}
         </Button>
       </form>
     </>

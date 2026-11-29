@@ -22,7 +22,7 @@ import RecaptchaV2Step from '../RecaptchaV2Step';
 type Step = 'email' | 'recaptcha_v2_challenge' | 'sent';
 
 /**
- * 비밀번호 재설정 링크 발송 폼입니다. (01-rules 흐름 3)
+ * 비밀번호 재설정 링크 발송 폼입니다. (01-rules 흐름 4)
  * API가 계정 존재 여부와 무관하게 동일하게 응답하므로 화면도 동일한 안내를 표시합니다.
  */
 export default function ForgotPasswordForm() {
@@ -65,18 +65,18 @@ export default function ForgotPasswordForm() {
 
   if (step === 'sent') {
     return (
-      <AuthFormCard title="Check your email">
+      <AuthFormCard title="이메일을 확인해 주세요">
         <div className="text-center">
           <MailCheck className="mx-auto h-12 w-12 text-indigo-500" />
           <p className="mt-4 text-sm text-gray-600">
-            If an account uses <span className="font-medium text-gray-900">{email}</span>, we sent
-            it a link to set a new password.
+            <span className="font-medium text-gray-900">{email}</span> 주소로 가입된 계정이 있다면
+            새 비밀번호를 설정할 수 있는 링크를 보냈습니다.
           </p>
           <Link
             href={PATHS.LOGIN}
             className="mt-6 inline-block text-sm font-medium text-indigo-600 hover:underline"
           >
-            Back to sign in
+            로그인으로 돌아가기
           </Link>
         </div>
       </AuthFormCard>
@@ -85,7 +85,7 @@ export default function ForgotPasswordForm() {
 
   if (step === 'recaptcha_v2_challenge') {
     return (
-      <AuthFormCard title="Reset your password">
+      <AuthFormCard title="비밀번호 재설정">
         <RecaptchaV2Step
           isLoading={isLoading}
           error={memberErrorMessage(error)}
@@ -100,16 +100,17 @@ export default function ForgotPasswordForm() {
   const displayError = errors.email?.message || memberErrorMessage(error);
 
   return (
-    <AuthFormCard title="Reset your password">
+    <AuthFormCard title="비밀번호 재설정">
       <form className="flex flex-col" onSubmit={handleSubmit(onSubmit)}>
         <p className="text-sm text-gray-600">
-          Enter your account&apos;s email address and we will send you a link to set a new password.
+          가입한 이메일 주소를 입력하시면 새 비밀번호를 설정할 수 있는 링크를 보내드립니다.
         </p>
         <div className="mt-5 space-y-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">이메일</Label>
           <Input
             id="email"
             type="email"
+            placeholder="이메일 주소를 입력해 주세요"
             autoComplete="email"
             disabled={isLoading}
             {...register('email')}
@@ -124,13 +125,13 @@ export default function ForgotPasswordForm() {
           disabled={isLoading}
         >
           {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          Send link
+          {isLoading ? '발송 중...' : '재설정 링크 받기'}
         </Button>
         <Link
           href={PATHS.LOGIN}
           className="mt-4 text-center text-sm font-medium text-indigo-600 hover:underline"
         >
-          Back to sign in
+          로그인으로 돌아가기
         </Link>
       </form>
     </AuthFormCard>

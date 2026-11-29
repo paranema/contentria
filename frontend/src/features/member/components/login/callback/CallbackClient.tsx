@@ -23,7 +23,7 @@ export default function CallbackClient() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-gray-50">
       <Loader2 className="h-12 w-12 animate-spin text-indigo-600" />
-      <p className="mt-4 text-lg text-gray-700">Signing you in...</p>
+      <p className="mt-4 text-lg text-gray-700">로그인 처리 중입니다...</p>
     </div>
   );
 }

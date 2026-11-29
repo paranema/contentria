@@ -13,7 +13,7 @@ function SignUpFlow() {
   const error = memberErrorMessage(signUpFlow.error);
 
   function getTitle() {
-    return signUpFlow.step === 'verify_code' ? 'Verify your email' : 'Sign up';
+    return signUpFlow.step === 'verify_code' ? '이메일 인증' : '회원가입';
   }
 
   function renderCurrentStep() {
@@ -41,6 +41,7 @@ function SignUpFlow() {
             error={error}
             onCodeChange={signUpFlow.changeCode}
             onResendCode={signUpFlow.resendCode}
+            goToPreviousStep={signUpFlow.goToPreviousStep}
           />
         );
       default:

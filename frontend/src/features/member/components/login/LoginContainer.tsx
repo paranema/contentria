@@ -12,7 +12,7 @@ const LoginFlow = ({ notice }: { notice: string | null }) => {
   const loginFlow = useLoginFlow();
   const error = memberErrorMessage(loginFlow.error);
 
-  const getTitle = () => (loginFlow.step === 'verify_code' ? 'Verify your email' : 'Sign in');
+  const getTitle = () => (loginFlow.step === 'verify_code' ? '이메일 인증' : '로그인');
 
   const renderCurrentStep = () => {
     switch (loginFlow.step) {
@@ -39,6 +39,7 @@ const LoginFlow = ({ notice }: { notice: string | null }) => {
             error={error}
             onCodeChange={loginFlow.changeCode}
             onResendCode={loginFlow.resendCode}
+            goToPreviousStep={loginFlow.goToPreviousStep}
           />
         );
       default:
