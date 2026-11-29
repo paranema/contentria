@@ -15,25 +15,25 @@ const SidebarMenuItem = ({
   disabled: boolean;
   onClick?: () => void;
 }) => {
-  const commonClasses = 'flex items-center rounded-lg px-3 py-2';
+  const commonClasses = 'flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors';
 
   if (disabled) {
     return (
-      <span className={`${commonClasses} cursor-not-allowed text-gray-400`}>
-        <span className="mr-3">{icon}</span>
-        <span>{label}</span>
+      <span className={`${commonClasses} cursor-not-allowed text-gray-300`}>
+        <span className="shrink-0">{icon}</span>
+        <span className="truncate">{label}</span>
       </span>
     );
   }
 
   const activeClasses = isActive
-    ? 'bg-indigo-50 font-medium text-indigo-600'
-    : 'text-gray-600 hover:bg-gray-100';
+    ? 'bg-indigo-50 font-semibold text-indigo-600'
+    : 'font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900';
 
   return (
     <Link href={path} onClick={onClick} className={`${commonClasses} ${activeClasses}`}>
-      <span className="mr-3">{icon}</span>
-      <span>{label}</span>
+      <span className={`shrink-0 ${isActive ? 'text-indigo-600' : 'text-gray-400'}`}>{icon}</span>
+      <span className="truncate">{label}</span>
     </Link>
   );
 };

@@ -19,7 +19,7 @@
 | `Transcoder`, `ProcessRunner`                           | 아웃바운드(필요) | `FfmpegTranscoder`, `LocalProcessRunner`         | `ffprobe` 스트림·길이 확인 및 `ffmpeg` HLS·포스터 변환 실행                                               |
 | 미디어 업로드 웹 API                                    | 인바운드(제공)   | `adapter/provided/web`                           | 이미지 준비·완료·삭제(흐름 1, 2, 5) 및 영상 준비(흐름 V1) HTTP 엔드포인트 제공                            |
 | `PostImageAttachments`, `PostVideoAttachments` (`-api`) | 인바운드(제공)   | `PostImageAttachmentService`, `PostVideoService` | 게시글 저장·삭제 시 이미지·영상 연결 동기화 및 해제(흐름 3, 4, V3)                                        |
-| `GetPostVideosQuery` (`-api`)                           | 인바운드(제공)   | `PostVideoService`                               | 독자용 첨부 영상 재생 정보 조회(흐름 V4, `apps/api`의 `GET /posts/{id}/video`에서 호출)                   |
+| `GetPostVideosQuery`, `GetPostThumbnailsQuery` (`-api`) | 인바운드(제공)   | `PostVideoService`, `PostImageAttachmentService` | 독자용 첨부 영상 재생 정보 및 피드·목록용 대표 썸네일 조회(`GET /posts/{id}/video`, `GET /posts/media-previews`) |
 | 영상 변환 큐 폴러                                       | 인바운드(제공)   | `adapter/provided/queue/VideoQueuePoller`        | 큐 메시지 폴링 및 `TranscodeVideoUseCase`(`VideoTranscodingService`) 호출(흐름 V2)                        |
 | 이미지·영상 정리 배치 잡                                | 인바운드(제공)   | `adapter/provided/batch/{Image,Video}CleanupJob` | 만료·미연결 이미지 및 영상 정기 정리(흐름 6, V5)                                                          |
 
@@ -89,7 +89,7 @@
 | `Video.startTranscoding(at)`                                      | 이미 `COMPLETED`나 `FAILED`이면 `false`를 반환하고, `PROCESSING`이면 재시작을 허용합니다(워커 비정상 종료 후 큐가 재전달한 경우).                                                                                                                              |
 | `Video.complete(result)` / `Video.fail(reason)`                   | 변환 완료 메타데이터를 기록하거나 실패 사유(최대 500자)를 기록합니다.                                                                                                                                                                                          |
 | `FfmpegTranscoder` / `LocalProcessRunner`                         | `ffprobe`로 영상 스트림과 길이(5분 이하)를 확인한 뒤, 한 번의 `ffmpeg` 실행으로 HLS(fMP4 6초 세그먼트, `720p`·`480p`)와 포스터를 생성합니다. 표준 출력·에러를 별도 스레드로 소비해 버퍼 데드락을 방지하며 제한 시간(`20m`) 초과 시 프로세스를 강제 종료합니다. |
-| `GetPostVideosQuery` (`media-api`)                                | 독자용 영상 재생 조회는 `apps/api`의 `PostVideoController`(`GET /posts/{id}/video`)에서 출판 컨텍스트의 게시글 공개 여부를 먼저 확인한 뒤 조합해 반환합니다.                                                                                                   |
+| `GetPostVideosQuery`, `GetPostThumbnailsQuery` (`media-api`)      | 독자용 영상 재생 조회(`GET /posts/{id}/video`)와 피드·목록용 미디어 미리보기 일괄 조회(`GET /posts/media-previews?ids=`)는 `apps/api`의 `PostVideoController`에서 출판 컨텍스트의 게시글 공개(`PUBLISHED`) 여부를 먼저 확인한 뒤 조합해 반환합니다. |
 
 변환 워커(`apps/worker`)가 큐 폴링 주기와 FFmpeg 실행 환경을 제어하기 위해 사용하는 설정 프로퍼티(`contentria.media.worker`)는 다음과 같습니다.
 

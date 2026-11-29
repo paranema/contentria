@@ -1,5 +1,3 @@
-import React from 'react';
-
 import DashboardHeader from '@/app/dashboard/_components/DashboardHeader';
 import Footer from '@/app/_components/Footer';
 
@@ -9,10 +7,10 @@ import Footer from '@/app/_components/Footer';
  */
 export default function OnboardingLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid h-screen grid-rows-[auto_1fr_auto] bg-gray-50">
-      <DashboardHeader blogSlug={null} />
+    <div className="grid min-h-[100dvh] grid-rows-[auto_1fr_auto] bg-gray-50/60 antialiased">
+      <DashboardHeader blog={null} />
 
-      <main className="mx-auto flex w-full max-w-2xl items-center p-4">
+      <main className="mx-auto flex w-full max-w-2xl items-center px-4 py-10">
         <div className="w-full">{children}</div>
       </main>
 

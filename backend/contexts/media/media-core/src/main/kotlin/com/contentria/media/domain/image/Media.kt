@@ -53,6 +53,11 @@ import java.util.UUID
     name = "Media.findAttachedTo",
     query = "select m from Media m where ?1 member of m.postIds",
 )
+// 목록 화면 썸네일 구성을 위해 여러 게시글에 연결된 이미지를 한 번에 조회합니다.
+@NamedQuery(
+    name = "Media.findAttachedToAny",
+    query = "select distinct m from Media m join m.postIds p where p in ?1",
+)
 @Table(
     name = "media",
     schema = MediaSchema.NAME,

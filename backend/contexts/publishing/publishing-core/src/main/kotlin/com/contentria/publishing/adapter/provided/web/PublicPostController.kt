@@ -35,7 +35,10 @@ class PublicPostController(private val published: GetPublishedPostsQuery) {
     }
 
     @GetMapping("/posts")
-    fun recent(@RequestParam(defaultValue = "0") page: Int): PostPage = published.recent(page)
+    fun recent(
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "false") hasVideo: Boolean,
+    ): PostPage = published.recent(page, hasVideo)
 
     /**
      * 이전 슬러그로 요청하면 `Location` 헤더에 현재 주소를 담아 301로 응답하며,

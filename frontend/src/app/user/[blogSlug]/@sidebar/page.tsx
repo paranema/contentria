@@ -1,6 +1,9 @@
+import Link from 'next/link';
+import { LayoutDashboard, SquarePen } from 'lucide-react';
 import { getCounts, isSubscribed } from '@/features/interaction/api/interactions';
 import SubscribeButton from '@/features/interaction/components/SubscribeButton';
 import Sidebar from '@/features/publishing/components/blog/Sidebar';
+import { Button } from '@/shared/ui/button';
 import { getBlogLayoutData } from '../../../_composition/blog';
 import { viewerOf } from '../../../_composition/viewer';
 
@@ -12,12 +15,13 @@ interface SidebarSlotProps {
 
 export default async function SidebarSlot({ params }: SidebarSlotProps) {
   const { blogSlug } = await params;
-  const layout = await getBlogLayoutData(blogSlug);
+  const decodedSlug = decodeURIComponent(blogSlug);
+  const layout = await getBlogLayoutData(decodedSlug);
   if (!layout) {
     return null;
   }
 
-  // 소유자 프로필 하단에 interaction의 구독 버튼을 조합합니다. (04-context-map, 조회 조합: 블로그 레이아웃)
+  // 소유자 프로필 하단에 interaction의 구독 버튼(소유자인 경우 관리 바로가기 포함)을 조합합니다. (04-context-map, 조회 조합: 블로그 레이아웃)
   const { blog } = layout;
   const [{ viewer }, counts] = await Promise.all([
     viewerOf(blog.ownerId),
@@ -31,12 +35,33 @@ export default async function SidebarSlot({ params }: SidebarSlotProps) {
       owner={layout.owner}
       categories={layout.categories}
       actions={
-        <SubscribeButton
-          blogSlug={blog.slug}
-          viewer={viewer}
-          initialSubscribed={subscribed}
-          initialCount={counts.subscribers[blog.blogId] ?? 0}
-        />
+        <div className="flex flex-col items-center gap-3">
+          <SubscribeButton
+            blogSlug={blog.slug}
+            viewer={viewer}
+            initialSubscribed={subscribed}
+            initialCount={counts.subscribers[blog.blogId] ?? 0}
+          />
+          {viewer === 'owner' && (
+            <div className="grid w-full grid-cols-2 gap-2">
+              <Button asChild variant="outline" size="sm" className="w-full text-xs">
+                <Link href="/dashboard">
+                  <LayoutDashboard className="h-3.5 w-3.5" />
+                  블로그 관리
+                </Link>
+              </Button>
+              <Button
+                asChild
+                size="sm"
+                className="w-full bg-indigo-600 text-xs text-white hover:bg-indigo-700"
+              >
+                <Link href="/dashboard/posts/new">
+                  <SquarePen className="h-3.5 w-3.5" />새 글 쓰기
+                </Link>
+              </Button>
+            </div>
+          )}
+        </div>
       }
     />
   );

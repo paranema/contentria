@@ -11,6 +11,8 @@ export default function TableOfContents({ headings }: TableOfContentsProps) {
   const [activeId, setActiveId] = useState<string>('');
 
   useEffect(() => {
+    if (headings.length === 0) return;
+
     let ticking = false;
 
     const handleScroll = () => {
@@ -24,7 +26,6 @@ export default function TableOfContents({ headings }: TableOfContentsProps) {
             if (element && element.getBoundingClientRect().top < 150) {
               currentId = heading.id;
             } else {
-              // 기준선 아래에 있는 헤딩을 만나면 순회를 중단합니다.
               break;
             }
           }
@@ -41,41 +42,53 @@ export default function TableOfContents({ headings }: TableOfContentsProps) {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [headings]);
 
+  if (headings.length === 0) {
+    return null;
+  }
+
+  const minLevel = Math.min(...headings.map((h) => h.level));
+
   return (
-    <aside className="sticky top-24 max-h-[calc(100vh-6rem)] overflow-y-auto">
-      <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-gray-700">
-        On this page
-      </h2>
-      <ul className="space-y-2">
+    <nav aria-label="본문 목차">
+      <p className="mb-3 text-xs font-bold tracking-wider text-gray-900">목차</p>
+      <ul className="space-y-1 border-l border-gray-200 text-[13px]">
         <li>
           <a
             href="#"
-            className={`block text-sm transition-colors hover:text-gray-900 ${
-              // 스크롤이 최상단에 있어 활성 헤딩이 없으면 도입부 항목을 강조합니다.
-              activeId === '' ? 'font-semibold text-indigo-600' : 'text-gray-500'
+            className={`-ml-px block border-l-2 py-1 pl-3 transition-colors ${
+              activeId === ''
+                ? 'border-indigo-600 font-semibold text-indigo-600'
+                : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-900'
             }`}
             onClick={(e) => {
               e.preventDefault();
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           >
-            Introduction
+            맨 위로
           </a>
         </li>
 
-        {headings.map((heading) => (
-          <li key={heading.id} style={{ paddingLeft: `${(heading.level - 1) * 1}rem` }}>
-            <a
-              href={`#${heading.id}`}
-              className={`block text-sm transition-colors hover:text-gray-900 ${
-                activeId === heading.id ? 'font-semibold text-indigo-600' : 'text-gray-500'
-              }`}
-            >
-              {heading.text}
-            </a>
-          </li>
-        ))}
+        {headings.map((heading) => {
+          const depthOffset = Math.max(0, heading.level - minLevel);
+          const isActive = activeId === heading.id;
+          return (
+            <li key={heading.id}>
+              <a
+                href={`#${heading.id}`}
+                style={{ paddingLeft: `${0.75 + depthOffset * 0.75}rem` }}
+                className={`-ml-px line-clamp-2 block break-keep border-l-2 py-1 leading-snug transition-colors ${
+                  isActive
+                    ? 'border-indigo-600 font-semibold text-indigo-600'
+                    : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-900'
+                }`}
+              >
+                {heading.text}
+              </a>
+            </li>
+          );
+        })}
       </ul>
-    </aside>
+    </nav>
   );
 }

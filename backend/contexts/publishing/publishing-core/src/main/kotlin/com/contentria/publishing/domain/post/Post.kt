@@ -94,6 +94,18 @@ import java.util.UUID
     query = "select count(p) from Post p where p.status = com.contentria.publishing.domain.post.PostStatus.PUBLISHED",
 )
 @NamedQuery(
+    name = "Post.findRecentPublishedWithVideo",
+    query = "select p.id as postId, b.slug as blogSlug, p.categoryId as categoryId, p.title as title, " +
+        "p.summary as summary, p.status as status, p.publishedAt as publishedAt, p.slug as slug, " +
+        "p.updatedAt as updatedAt, b.ownerId as authorId from Post p join Blog b on b.id = p.blogId where p.status = " +
+        "com.contentria.publishing.domain.post.PostStatus.PUBLISHED and p.videoId is not null " +
+        "order by p.publishedAt desc, p.id desc limit ?1 offset ?2",
+)
+@NamedQuery(
+    name = "Post.countRecentPublishedWithVideo",
+    query = "select count(p) from Post p where p.status = com.contentria.publishing.domain.post.PostStatus.PUBLISHED and p.videoId is not null",
+)
+@NamedQuery(
     name = "Post.findInBlogByUpdate",
     query = "select p.id as postId, b.slug as blogSlug, p.categoryId as categoryId, p.title as title, " +
         "p.summary as summary, p.status as status, p.publishedAt as publishedAt, p.slug as slug, " +

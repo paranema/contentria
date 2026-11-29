@@ -9,6 +9,11 @@ import WithdrawalCard from '@/features/member/components/account/WithdrawalCard'
 import ProfileForm from '@/features/member/components/ProfileForm';
 import { accountErrorMessage } from '@/features/member/errors';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: '설정 | 대시보드',
+};
 
 /**
  * Google 계정 연동 후 API 서버가 리다이렉트(`?linked=true` 또는 `?error=<code>`, MEMBER_SOCIAL_LINK_RESULT_URL)하는 설정 페이지입니다.
@@ -31,10 +36,8 @@ export default async function SettingsPage({
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-gray-900">설정</h1>
-        <p className="text-muted-foreground">블로그와 계정 설정을 관리하세요.</p>
+        <p className="mt-1 text-sm text-gray-500">블로그 정보와 계정 보안 설정을 관리합니다.</p>
       </div>
-
-      <div className="border-b border-gray-200" />
 
       {linked === 'true' && (
         <Alert className="max-w-2xl">

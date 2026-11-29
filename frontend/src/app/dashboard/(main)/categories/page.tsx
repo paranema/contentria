@@ -23,11 +23,13 @@ export default async function CategoriesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-800">카테고리 관리</h1>
-        <p className="mt-1 text-sm text-gray-500">카테고리 구조를 편집하고 순서를 변경합니다.</p>
+        <h1 className="text-2xl font-bold tracking-tight text-gray-900">카테고리 관리</h1>
+        <p className="mt-1 text-sm text-gray-500">
+          최대 2단계 계층으로 블로그 카테고리를 구성하고 표시 순서를 변경합니다.
+        </p>
       </div>
 
-      <div className="rounded-lg border bg-white p-4 shadow-sm sm:p-6">
+      <div className="rounded-2xl border border-gray-200/80 bg-white p-5 shadow-sm sm:p-6">
         <CategoryManager blogSlug={blog.slug} initialTree={tree} />
       </div>
     </div>

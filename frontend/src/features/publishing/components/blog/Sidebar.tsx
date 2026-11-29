@@ -1,11 +1,12 @@
 import { ReactNode } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
+import { FolderTree } from 'lucide-react';
 import CategoryItem from './CategoryItem';
 import { getHighResGoogleProfileImage } from '@/shared/lib/imageUtil';
 import { buildCategoryTree } from '../../categoryTree';
 import { BlogView, CategoryView } from '../../types';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
-import { Separator } from '@/shared/ui/separator';
+import { Card, CardContent } from '@/shared/ui/card';
 
 /** 회원의 공개 프로필에서 조합한 블로그 소유자 정보입니다. */
 export interface BlogOwner {
@@ -17,47 +18,61 @@ interface SidebarProps {
   blog: BlogView;
   owner: BlogOwner | null;
   categories: CategoryView[];
-  /** 프로필 하단에 렌더링할 구독 버튼 등의 추가 액션 영역입니다. */
+  /** 프로필 하단에 렌더링할 구독 버튼 또는 블로그 관리 액션 영역입니다. */
   actions?: ReactNode;
 }
 
 export default function Sidebar({ blog, owner, categories, actions }: SidebarProps) {
   const profileImageUrl =
-    getHighResGoogleProfileImage(owner?.pictureUrl ?? null, 256) ?? '/images/default-profile.png';
-  const blogDescription = blog.description ?? '블로그에 오신 것을 환영합니다.';
+    getHighResGoogleProfileImage(owner?.pictureUrl ?? null, 192) ?? '/images/default-profile.png';
+  const ownerName = owner?.displayName ?? blog.title;
+  const blogDescription = blog.description?.trim() || '블로그에 오신 것을 환영합니다.';
 
   const categoryTree = buildCategoryTree(categories);
 
   return (
-    <aside className="mb-10 w-full shrink-0 lg:sticky lg:top-24 lg:mb-0 lg:h-[calc(100vh-8rem)] lg:w-72 lg:overflow-y-auto lg:pr-4">
-      <Card className="mb-6 shadow-sm">
+    <aside className="mb-8 w-full shrink-0 lg:sticky lg:top-24 lg:mb-0 lg:max-h-[calc(100vh-8rem)] lg:w-72 lg:overflow-y-auto">
+      <Card className="mb-4">
         <CardContent className="flex flex-col items-center p-6 text-center">
-          <div className="relative mb-5 flex h-32 w-32 overflow-hidden rounded-full border border-gray-100 bg-gray-50 sm:h-40 sm:w-40">
+          <Link
+            href={`/@${blog.slug}`}
+            className="relative mb-4 flex h-20 w-20 overflow-hidden rounded-full border border-gray-200 bg-gray-50 transition-opacity hover:opacity-90"
+          >
             <Image
               src={profileImageUrl}
-              alt={`${owner?.displayName ?? blog.title} profile`}
+              alt={`${ownerName} 프로필`}
               fill
               style={{ objectFit: 'cover' }}
-              sizes="(max-width: 768px) 128px, 160px"
+              sizes="80px"
               priority
             />
-          </div>
-          <h2 className="mb-2 text-xl font-bold text-gray-900">
-            {owner?.displayName ?? blog.title}
-          </h2>
-          <p className="text-sm text-muted-foreground">{blogDescription}</p>
-          {actions && <div className="mt-4 w-full">{actions}</div>}
+          </Link>
+
+          <Link
+            href={`/@${blog.slug}`}
+            className="break-keep text-lg font-bold tracking-tight text-gray-900 transition-colors hover:text-indigo-600"
+          >
+            {blog.title}
+          </Link>
+
+          <p className="mt-0.5 text-xs font-medium text-gray-500">
+            {ownerName !== blog.title ? `${ownerName} · ` : ''}@{blog.slug}
+          </p>
+
+          <p className="mt-3 break-keep text-sm leading-relaxed text-gray-600">{blogDescription}</p>
+
+          {actions && <div className="mt-5 w-full">{actions}</div>}
         </CardContent>
       </Card>
 
       {categories.length > 0 && (
-        <Card className="shadow-sm">
-          <CardHeader className="pb-3 text-center">
-            <CardTitle className="text-lg font-bold text-indigo-600">카테고리</CardTitle>
-          </CardHeader>
-          <Separator />
+        <Card>
           <CardContent className="p-4">
-            <ul className="space-y-1">
+            <div className="mb-2.5 flex items-center gap-1.5 px-2 text-xs font-bold tracking-wider text-gray-500">
+              <FolderTree className="h-3.5 w-3.5 text-gray-400" />
+              <span>카테고리</span>
+            </div>
+            <ul className="space-y-0.5">
               {categoryTree.map((node) => (
                 <CategoryItem key={node.id} category={node} blogSlug={blog.slug} />
               ))}

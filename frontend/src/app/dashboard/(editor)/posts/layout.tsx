@@ -11,12 +11,10 @@ export default async function EditorLayout({ children }: { children: React.React
     redirect('/dashboard/welcome');
   }
 
-  const firstBlogSlug = blogs[0].slug;
-
   return (
     <>
-      <div className="flex min-h-screen flex-col bg-gray-50 antialiased">
-        <DashboardHeader blogSlug={firstBlogSlug} />
+      <div className="flex min-h-[100dvh] flex-col bg-gray-50/60 antialiased">
+        <DashboardHeader blog={blogs[0]} />
         <main className="flex flex-1 flex-col">{children}</main>
       </div>
       <Footer />

@@ -41,6 +41,8 @@ class SecurityConfiguration {
                 it.requestMatchers(HttpMethod.GET, "/posts").permitAll()
                 // 알림함 등의 화면에서 사용하는 발행 글 제목 일괄 조회입니다.
                 it.requestMatchers(HttpMethod.GET, "/posts/titles").permitAll()
+                // 목록 카드에 표시할 발행 글의 영상 포스터·본문 이미지 미리보기 일괄 조회입니다.
+                it.requestMatchers(HttpMethod.GET, "/posts/media-previews").permitAll()
                 // 누구나 조회할 수 있는 좋아요·댓글·구독자 수입니다.
                 it.requestMatchers(HttpMethod.GET, "/interactions/counts").permitAll()
                 // 발행된 글의 댓글 목록입니다.

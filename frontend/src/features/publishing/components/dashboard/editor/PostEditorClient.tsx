@@ -1,6 +1,6 @@
 'use client';
 
-import { ReactNode, useCallback, useRef, useState } from 'react';
+import { ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 import {
   AdmonitionDirectiveDescriptor,
   BlockTypeSelect,
@@ -42,10 +42,19 @@ import {
 import { ForwardRefEditor } from './ForwardRefEditor';
 import CustomInsertImage, { ImageUploader } from './CustomInsertImage';
 import CustomImageDialog from './CustomImageDialog';
+import PublishPostDialog from './PublishPostDialog';
 import { editorSyntaxHighlighting } from './editorCodeHighlight';
 import { codeFenceOnEnterPlugin } from './codeFenceOnEnterPlugin';
 import { mdxEditorKoTranslation } from './mdxEditorKoTranslation';
 import { Button } from '@/shared/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/shared/ui/dialog';
 import { Input } from '@/shared/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
 import {
@@ -56,9 +65,9 @@ import {
 } from '../../../api/posts';
 import { publishingErrorMessage } from '../../../errors';
 import { CategoryView, PostRequest, PostView } from '../../../types';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Check, ExternalLink, Loader2 } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { PATHS } from '@/shared/constants/paths';
 
 type AdmonitionKind = 'note' | 'tip' | 'danger' | 'info' | 'caution';
 
@@ -71,6 +80,19 @@ function whenInAdmonition(editorInFocus: EditorInFocus | null) {
   return ['note', 'tip', 'danger', 'info', 'caution'].includes(
     (node as DirectiveNode).getMdastNode().name as AdmonitionKind
   );
+}
+
+/** 출간 모달의 요약문 자리표시자에 보여줄 본문 앞부분 평문 미리보기를 생성합니다. */
+function extractPlainPreview(markdownText: string): string {
+  return markdownText
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/:::[\w-]*/g, ' ')
+    .replace(/!\[[^\]]*]\([^)]*\)/g, ' ')
+    .replace(/\[([^\]]+)]\([^)]*\)/g, '$1')
+    .replace(/[#>*`|~_-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120);
 }
 
 interface PostEditorClientProps {
@@ -105,16 +127,37 @@ export function PostEditorClient({
 }: PostEditorClientProps) {
   const router = useRouter();
   const editorRef = useRef<MDXEditorMethods>(null);
-
   const titleRef = useRef<HTMLInputElement>(null);
+
+  // 새 글 작성 중 첫 임시 저장 이후 동일 문서를 계속 수정할 수 있도록 최신 저장본을 상태로 유지합니다.
+  const [currentPost, setCurrentPost] = useState<PostView | null>(initialData ?? null);
   const [selectedCategory, setSelectedCategory] = useState<string>(
     initialData?.categoryId ?? NO_CATEGORY
   );
   const [videoId, setVideoId] = useState<string | null>(initialData?.videoId ?? null);
-  const status = initialData?.status ?? 'DRAFT';
-  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
-  // 현재 실행 중인 저장 동작을 추적하여 해당 버튼에만 로딩 표시기를 렌더링합니다.
   const [pendingAction, setPendingAction] = useState<SaveAction | null>(null);
+  const [feedback, setFeedback] = useState<{ kind: 'saved' | 'error'; message: string } | null>(
+    null
+  );
+
+  // 출간·재공개 다이얼로그 및 나가기 확인 다이얼로그 상태입니다.
+  const [publishDialogMode, setPublishDialogMode] = useState<'PUBLISH' | 'REPUBLISH' | null>(null);
+  const [draftTitleForDialog, setDraftTitleForDialog] = useState('');
+  const [autoSummaryPreview, setAutoSummaryPreview] = useState('');
+  const [customSummary, setCustomSummary] = useState<string>(
+    initialData?.summaryWrittenByAuthor ? initialData.summary : ''
+  );
+  const [publishError, setPublishError] = useState<string | null>(null);
+  const [publishedPost, setPublishedPost] = useState<PostView | null>(null);
+  const [isExitDialogOpen, setIsExitDialogOpen] = useState(false);
+
+  const status = currentPost?.status ?? 'DRAFT';
+  const isSaving = pendingAction !== null;
+
+  const selectedCategoryName = useMemo(() => {
+    if (selectedCategory === NO_CATEGORY) return '분류 없음';
+    return categories.find((c) => c.id === selectedCategory)?.name ?? '분류 없음';
+  }, [categories, selectedCategory]);
 
   const markdown =
     initialData?.body ||
@@ -151,12 +194,10 @@ function helloWorld() {
   const handleEditorAreaClick = (e: React.MouseEvent) => {
     const target = e.target as HTMLElement;
 
-    // 툴바 영역 클릭은 무시합니다.
     if (target.closest('.mdxeditor-toolbar')) {
       return;
     }
 
-    // 본문 편집 영역 내부 클릭은 무시합니다.
     if (
       target.getAttribute('contenteditable') === 'true' ||
       target.closest('[contenteditable="true"]')
@@ -166,7 +207,6 @@ function helloWorld() {
 
     editorRef.current?.focus();
 
-    // 포커스 이동이 끝난 뒤 본문 하단 여백을 클릭한 경우 커서를 문서 끝으로 옮깁니다.
     setTimeout(() => {
       const editorContainer = target.closest('.mdxeditor') as HTMLElement;
       const editableEl = editorContainer?.querySelector('[contenteditable="true"]') as HTMLElement;
@@ -182,7 +222,6 @@ function helloWorld() {
         if (lastVisibleElement) {
           const lastRect = lastVisibleElement.getBoundingClientRect();
 
-          // 마지막 본문 요소 아래 10px 이상의 여백을 클릭했을 때 커서를 끝으로 배치합니다.
           if (clickY > lastRect.bottom + 10) {
             const range = document.createRange();
             const sel = window.getSelection();
@@ -196,68 +235,140 @@ function helloWorld() {
     }, 10);
   };
 
-  const handleSave = useCallback(
-    async (action: SaveAction) => {
-      const title = titleRef.current?.value ?? '';
-      const body = editorRef.current?.getMarkdown() || '';
-      if (!title.trim() || !body.trim()) {
-        alert('제목과 내용을 입력해주세요.');
-        return;
+  const validateEditorFields = useCallback((): { title: string; body: string } | null => {
+    const title = titleRef.current?.value ?? '';
+    const body = editorRef.current?.getMarkdown() || '';
+    if (!title.trim()) {
+      setFeedback({ kind: 'error', message: '글 제목을 입력해 주세요.' });
+      titleRef.current?.focus();
+      return null;
+    }
+    if (!body.trim()) {
+      setFeedback({ kind: 'error', message: '본문 내용을 입력해 주세요.' });
+      editorRef.current?.focus();
+      return null;
+    }
+    return { title, body };
+  }, []);
+
+  /** 화면 이동 없이 현재 글을 제자리에서 저장합니다. */
+  const handleSaveInPlace = useCallback(async () => {
+    const fields = validateEditorFields();
+    if (!fields) return;
+
+    setFeedback(null);
+    setPendingAction('SAVE');
+
+    const request: PostRequest = {
+      title: fields.title,
+      body: fields.body,
+      summary: customSummary.trim()
+        ? customSummary.trim()
+        : currentPost?.summaryWrittenByAuthor
+          ? currentPost.summary
+          : null,
+      categoryId: selectedCategory === NO_CATEGORY ? null : selectedCategory,
+      videoId,
+    };
+
+    try {
+      const wasNew = currentPost === null;
+      const saved = currentPost
+        ? await revisePostAction(currentPost.postId, request)
+        : await writePostAction(blogSlug, request);
+      if (!saved.success) throw saved.error;
+
+      setCurrentPost(saved.data);
+      if (wasNew) {
+        // 에디터 포커스와 스크롤을 유지한 채 새로고침 대비 주소만 수정 경로로 갱신합니다.
+        window.history.replaceState(null, '', `/dashboard/posts/${saved.data.postId}`);
       }
-
-      setSaveStatus('saving');
-      setPendingAction(action);
-      const request: PostRequest = {
-        title,
-        body,
-        // 작성자가 직접 입력한 요약이 있으면 유지하고, 없으면 서버가 본문에서 자동 생성합니다.
-        summary: initialData?.summaryWrittenByAuthor ? initialData.summary : null,
-        categoryId: selectedCategory === NO_CATEGORY ? null : selectedCategory,
-        videoId,
-      };
-
-      try {
-        const saved = initialData
-          ? await revisePostAction(initialData.postId, request)
-          : await writePostAction(blogSlug, request);
-        if (!saved.success) throw saved.error;
-
-        const statusChange =
-          action === 'PUBLISH'
-            ? await publishPostAction(saved.data.postId)
-            : action === 'REPUBLISH'
-              ? await republishPostAction(saved.data.postId)
-              : null;
-        if (statusChange && !statusChange.success) throw statusChange.error;
-
-        setSaveStatus('saved');
-        alert(
-          action === 'SAVE'
-            ? status === 'DRAFT'
-              ? '포스트가 임시 저장되었습니다.'
-              : '포스트가 저장되었습니다.'
-            : '포스트가 성공적으로 게시되었습니다.'
-        );
-        router.replace(PATHS.DASHBOARD);
-      } catch (error) {
-        setSaveStatus('error');
-        alert(
+      setFeedback({
+        kind: 'saved',
+        message:
+          saved.data.status === 'DRAFT' ? '임시 저장되었습니다.' : '변경사항이 저장되었습니다.',
+      });
+    } catch (error) {
+      setFeedback({
+        kind: 'error',
+        message:
           publishingErrorMessage(error as { code: string }) ??
-            '포스트 저장에 실패했습니다. 다시 시도해주세요.'
-        );
-      } finally {
-        setPendingAction(null);
-        setTimeout(() => setSaveStatus('idle'), 2000);
-      }
+          '저장에 실패했습니다. 잠시 후 다시 시도해 주세요.',
+      });
+    } finally {
+      setPendingAction(null);
+    }
+  }, [blogSlug, currentPost, customSummary, selectedCategory, validateEditorFields, videoId]);
+
+  /** 출간 또는 재공개 확인 모달을 엽니다. */
+  const openPublishDialog = useCallback(
+    (mode: 'PUBLISH' | 'REPUBLISH') => {
+      const fields = validateEditorFields();
+      if (!fields) return;
+
+      setFeedback(null);
+      setPublishError(null);
+      setPublishedPost(null);
+      setDraftTitleForDialog(fields.title.trim());
+      setAutoSummaryPreview(extractPlainPreview(fields.body));
+      setPublishDialogMode(mode);
     },
-    [selectedCategory, blogSlug, router, initialData, videoId, status]
+    [validateEditorFields]
   );
 
-  const handleExit = () => {
-    if (confirm('작성 중인 내용이 저장되지 않았을 수 있습니다. 정말 나가시겠습니까?')) {
-      router.back();
+  /** 출간 확인 모달에서 확정 버튼을 눌렀을 때 저장 및 공개 전환을 수행합니다. */
+  const handleConfirmPublish = useCallback(async () => {
+    if (!publishDialogMode) return;
+    const fields = validateEditorFields();
+    if (!fields) {
+      setPublishDialogMode(null);
+      return;
     }
-  };
+
+    setPublishError(null);
+    setPendingAction(publishDialogMode);
+
+    const trimmedSummary = customSummary.trim();
+    const request: PostRequest = {
+      title: fields.title,
+      body: fields.body,
+      summary: trimmedSummary.length > 0 ? trimmedSummary : null,
+      categoryId: selectedCategory === NO_CATEGORY ? null : selectedCategory,
+      videoId,
+    };
+
+    try {
+      const saved = currentPost
+        ? await revisePostAction(currentPost.postId, request)
+        : await writePostAction(blogSlug, request);
+      if (!saved.success) throw saved.error;
+
+      const transitioned =
+        publishDialogMode === 'PUBLISH'
+          ? await publishPostAction(saved.data.postId)
+          : await republishPostAction(saved.data.postId);
+      if (!transitioned.success) throw transitioned.error;
+
+      setCurrentPost(transitioned.data);
+      window.history.replaceState(null, '', `/dashboard/posts/${transitioned.data.postId}`);
+      setPublishedPost(transitioned.data);
+    } catch (error) {
+      setPublishError(
+        publishingErrorMessage(error as { code: string }) ??
+          '출간 처리에 실패했습니다. 잠시 후 다시 시도해 주세요.'
+      );
+    } finally {
+      setPendingAction(null);
+    }
+  }, [
+    blogSlug,
+    currentPost,
+    customSummary,
+    publishDialogMode,
+    selectedCategory,
+    validateEditorFields,
+    videoId,
+  ]);
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col p-4 md:p-8">
@@ -286,6 +397,9 @@ function helloWorld() {
           ref={titleRef}
           type="text"
           defaultValue={initialData?.title || ''}
+          onChange={() => {
+            if (feedback?.kind === 'error') setFeedback(null);
+          }}
           placeholder="제목을 입력하세요"
           className="h-auto bg-white px-4 py-3 text-2xl font-semibold md:text-2xl"
         />
@@ -331,7 +445,6 @@ function helloWorld() {
                 kotlin: 'Kotlin',
                 bash: 'Bash',
               },
-              // 기본 라이트 테마의 낮은 대비를 보완하기 위해 커스텀 구문 강조 스타일을 적용합니다.
               codeMirrorExtensions: [editorSyntaxHighlighting],
             }),
             diffSourcePlugin({ diffMarkdown: 'An older version', viewMode: 'rich-text' }),
@@ -369,13 +482,18 @@ function helloWorld() {
                             />
 
                             <Separator />
+
                             <CreateLink />
                             <CustomInsertImage upload={uploadImage} />
+
                             <Separator />
+
                             <InsertTable />
                             <InsertThematicBreak />
+
                             <Separator />
                             <InsertCodeBlock />
+
                             <ConditionalContents
                               options={[
                                 {
@@ -398,44 +516,136 @@ function helloWorld() {
               ),
             }),
             directivesPlugin({ directiveDescriptors: [AdmonitionDirectiveDescriptor] }),
-            // 앞서 등록된 플러그인들을 기준으로 마크다운 단축키 변환기를 구성하도록 마지막에 배치합니다.
             markdownShortcutPlugin(),
             codeFenceOnEnterPlugin(),
           ]}
         />
       </div>
 
-      <div className="mt-6 flex items-center justify-between">
-        <Button variant="ghost" onClick={handleExit} className="group text-gray-500">
-          <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
-          <span className="font-semibold">나가기</span>
-        </Button>
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => setIsExitDialogOpen(true)}
+            disabled={isSaving}
+            className="group text-gray-500"
+          >
+            <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
+            <span className="font-semibold">나가기</span>
+          </Button>
+
+          {feedback && (
+            <div
+              role="status"
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${
+                feedback.kind === 'saved' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-600'
+              }`}
+            >
+              {feedback.kind === 'saved' ? (
+                <Check className="h-3.5 w-3.5 shrink-0" />
+              ) : (
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+              )}
+              <span>{feedback.message}</span>
+              {feedback.kind === 'saved' && currentPost?.status === 'PUBLISHED' && (
+                <Link
+                  href={`/@${blogSlug}/${currentPost.slug}`}
+                  className="ml-1 inline-flex items-center gap-0.5 font-semibold underline hover:text-green-800"
+                >
+                  글 보기
+                  <ExternalLink className="h-3 w-3" />
+                </Link>
+              )}
+            </div>
+          )}
+        </div>
 
         <div className="flex items-center justify-end space-x-3">
           <Button
+            type="button"
             variant={status === 'PUBLISHED' ? 'default' : 'secondary'}
-            onClick={() => handleSave('SAVE')}
-            disabled={saveStatus === 'saving'}
+            onClick={handleSaveInPlace}
+            disabled={isSaving}
+            className={
+              status === 'PUBLISHED' ? 'bg-indigo-600 text-white hover:bg-indigo-700' : undefined
+            }
           >
             {pendingAction === 'SAVE' && <Loader2 className="h-4 w-4 animate-spin" />}
             {pendingAction === 'SAVE' ? '저장 중...' : status === 'DRAFT' ? '임시 저장' : '저장'}
           </Button>
 
           {status === 'DRAFT' && (
-            <Button onClick={() => handleSave('PUBLISH')} disabled={saveStatus === 'saving'}>
-              {pendingAction === 'PUBLISH' && <Loader2 className="h-4 w-4 animate-spin" />}
-              {pendingAction === 'PUBLISH' ? '출간 중...' : '출간하기'}
+            <Button
+              type="button"
+              onClick={() => openPublishDialog('PUBLISH')}
+              disabled={isSaving}
+              className="bg-indigo-600 text-white hover:bg-indigo-700"
+            >
+              출간하기
             </Button>
           )}
 
           {status === 'PRIVATE' && (
-            <Button onClick={() => handleSave('REPUBLISH')} disabled={saveStatus === 'saving'}>
-              {pendingAction === 'REPUBLISH' && <Loader2 className="h-4 w-4 animate-spin" />}
-              {pendingAction === 'REPUBLISH' ? '공개 중...' : '저장하고 다시 공개'}
+            <Button
+              type="button"
+              onClick={() => openPublishDialog('REPUBLISH')}
+              disabled={isSaving}
+              className="bg-indigo-600 text-white hover:bg-indigo-700"
+            >
+              저장하고 다시 공개
             </Button>
           )}
         </div>
       </div>
+
+      {/* 출간 확인 및 완료 다이얼로그 */}
+      <PublishPostDialog
+        open={publishDialogMode !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPublishDialogMode(null);
+            setPublishedPost(null);
+            setPublishError(null);
+          }
+        }}
+        mode={publishDialogMode ?? 'PUBLISH'}
+        blogSlug={blogSlug}
+        title={draftTitleForDialog}
+        categoryName={selectedCategoryName}
+        hasVideo={Boolean(videoId)}
+        autoSummaryPreview={autoSummaryPreview}
+        summary={customSummary}
+        onSummaryChange={setCustomSummary}
+        isSubmitting={pendingAction === 'PUBLISH' || pendingAction === 'REPUBLISH'}
+        error={publishError}
+        publishedPost={publishedPost}
+        onConfirm={handleConfirmPublish}
+      />
+
+      {/* 나가기 확인 다이얼로그 */}
+      <Dialog open={isExitDialogOpen} onOpenChange={setIsExitDialogOpen}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>작성 화면에서 나가시겠습니까?</DialogTitle>
+            <DialogDescription>
+              저장하지 않은 변경사항은 사라질 수 있습니다. 필요한 경우 먼저 임시 저장을 눌러 주세요.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="mt-2">
+            <Button type="button" variant="outline" onClick={() => setIsExitDialogOpen(false)}>
+              계속 작성하기
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => router.push('/dashboard/posts')}
+            >
+              나가기
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

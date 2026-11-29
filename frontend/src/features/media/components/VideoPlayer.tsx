@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Hls from 'hls.js';
-import { AlertCircle, Loader2 } from 'lucide-react';
+import { AlertCircle, Film, Loader2, SlidersHorizontal } from 'lucide-react';
 import { PostVideo } from '../types';
 
 interface QualityLevel {
@@ -61,7 +61,7 @@ export default function VideoPlayer({ video }: { video: PostVideo }) {
   if (video.state === 'FAILED') {
     return (
       <Placeholder>
-        <AlertCircle className="h-6 w-6" />
+        <AlertCircle className="h-5 w-5 text-red-400" />
         <span>동영상 처리에 실패했습니다.</span>
       </Placeholder>
     );
@@ -70,46 +70,69 @@ export default function VideoPlayer({ video }: { video: PostVideo }) {
   if (!isPlayable) {
     return (
       <Placeholder>
-        <Loader2 className="h-6 w-6 animate-spin" />
-        <span>동영상을 처리 중입니다. 잠시 후 새로고침해주세요.</span>
+        <Loader2 className="h-5 w-5 animate-spin text-indigo-500" />
+        <span>동영상을 고화질 스트리밍용으로 변환하고 있습니다. 잠시 후 새로고침해 주세요.</span>
       </Placeholder>
     );
   }
 
   return (
-    <div className="mb-8 lg:mb-10">
+    <figure className="mb-8 overflow-hidden rounded-2xl border border-gray-200/90 bg-slate-950 shadow-sm lg:mb-10">
       <video
         ref={videoRef}
         controls
         playsInline
         poster={video.posterUrl ?? undefined}
-        className="aspect-video w-full rounded-lg bg-black"
+        className="aspect-video w-full bg-black"
       />
       {levels.length > 1 && (
-        <div className="mt-2 flex items-center justify-end gap-2 text-sm text-gray-500">
-          <label htmlFor="video-quality">화질</label>
-          <select
-            id="video-quality"
-            value={currentLevel}
-            onChange={(e) => handleQualityChange(Number(e.target.value))}
-            className="rounded-md border border-gray-300 bg-white px-2 py-1 text-sm focus:border-indigo-500 focus:outline-none"
-          >
-            <option value={-1}>자동</option>
-            {levels.map((level) => (
-              <option key={level.index} value={level.index}>
-                {level.height}p
-              </option>
-            ))}
-          </select>
-        </div>
+        <figcaption className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 bg-slate-900/95 px-4 py-2 text-xs text-slate-300">
+          <span className="inline-flex items-center gap-1.5 text-slate-400">
+            <Film className="h-3.5 w-3.5" />
+            첨부 동영상
+          </span>
+          <div className="flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 text-slate-400">
+              <SlidersHorizontal className="h-3 w-3" />
+              화질
+            </span>
+            <div className="flex items-center gap-1 rounded-lg bg-slate-800/90 p-0.5">
+              <button
+                type="button"
+                onClick={() => handleQualityChange(-1)}
+                className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                  currentLevel === -1
+                    ? 'bg-indigo-600 text-white'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                자동
+              </button>
+              {levels.map((level) => (
+                <button
+                  key={level.index}
+                  type="button"
+                  onClick={() => handleQualityChange(level.index)}
+                  className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                    currentLevel === level.index
+                      ? 'bg-indigo-600 text-white'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  {level.height}p
+                </button>
+              ))}
+            </div>
+          </div>
+        </figcaption>
       )}
-    </div>
+    </figure>
   );
 }
 
 function Placeholder({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mb-8 flex aspect-video w-full items-center justify-center gap-2 rounded-lg bg-gray-100 text-sm text-gray-500 lg:mb-10">
+    <div className="mb-8 flex aspect-video w-full items-center justify-center gap-2.5 rounded-2xl border border-gray-200/80 bg-gray-50 px-6 text-center text-sm text-gray-600 lg:mb-10">
       {children}
     </div>
   );

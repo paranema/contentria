@@ -11,24 +11,30 @@ interface BlogLayoutProps {
 }
 
 export async function generateMetadata({ params }: BlogLayoutProps): Promise<Metadata> {
-  const { blogSlug } = await params;
+  const { blogSlug: rawSlug } = await params;
+  const blogSlug = decodeURIComponent(rawSlug);
   const layout = await getBlogLayoutData(blogSlug);
 
+  const title = layout?.blog.title || '블로그';
+  const description = layout?.blog.description || 'Contentria 블로그입니다.';
+
   return {
-    title: layout?.blog.title || 'Blog',
-    description: layout?.blog.description || 'Welcome to my blog',
+    title,
+    description,
     openGraph: {
-      title: layout?.blog.title || 'Blog',
-      description: layout?.blog.description || 'Welcome to my blog',
+      title,
+      description,
     },
   };
 }
 
 /**
  * 공개 블로그 공통 레이아웃입니다. 병렬 라우트(`@sidebar`) 슬롯을 `sidebar` prop으로 전달받아 함께 렌더링합니다.
+ * 글 상세 화면에서는 `@sidebar/posts/[postSlug]` 슬롯이 null을 반환해 본문 중심 레이아웃으로 전환됩니다.
  */
 export default async function BlogLayout({ children, sidebar, params }: BlogLayoutProps) {
-  const { blogSlug } = await params;
+  const { blogSlug: rawSlug } = await params;
+  const blogSlug = decodeURIComponent(rawSlug);
   if (!(await getBlogLayoutData(blogSlug))) {
     notFound();
   }

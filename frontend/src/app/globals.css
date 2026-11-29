@@ -240,36 +240,180 @@ body {
   text-underline-offset: 0.2em;
 }
 
-/* 게시글 뷰어(.prose)의 문단, 제목, 목록 여백을 기본값보다 조밀하게 조정합니다. */
-.prose p {
+/* 에디터(.mdxeditor.prose)에는 기존 조밀한 여백을 유지하고, 발행 글 읽기 화면(.article-prose)에는 긴 한국어 글에 적합한 가독성 조판을 별도로 적용합니다. */
+.mdxeditor.prose p {
   margin-top: 0.7em;
   margin-bottom: 0.7em;
 }
 
-.prose h1 {
+.mdxeditor.prose h1 {
   margin-top: 0;
   margin-bottom: 0.4em;
 }
-.prose h2 {
+.mdxeditor.prose h2 {
   margin-top: 1.3em;
   margin-bottom: 0.4em;
 }
-.prose h3 {
+.mdxeditor.prose h3 {
   margin-top: 1em;
   margin-bottom: 0.3em;
 }
-.prose :is(h4, h5, h6) {
+.mdxeditor.prose :is(h4, h5, h6) {
   margin-top: 0.8em;
   margin-bottom: 0.3em;
 }
 
-.prose :is(ul, ol) {
+.mdxeditor.prose :is(ul, ol) {
   margin-top: 0.4em;
   margin-bottom: 0.4em;
 }
-.prose li {
+.mdxeditor.prose li {
   margin-top: 0.15em;
   margin-bottom: 0.15em;
+}
+
+/* 발행된 글 본문(.article-prose)의 한국어 장문 가독성을 위한 타이포그래피 규칙입니다. */
+.article-prose {
+  font-size: 1rem;
+  line-height: 1.82;
+  color: #1f2937;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 640px) {
+  .article-prose {
+    font-size: 1.0625rem;
+  }
+}
+
+.article-prose p {
+  margin-top: 1.15em;
+  margin-bottom: 1.15em;
+  line-height: 1.82;
+}
+
+/* rehypeShiftHeading({ shift: 1 }) 적용 후 본문 제목(h2~h4)이 뚜렷한 위계를 갖도록 크기와 여백을 지정합니다. */
+.article-prose h2 {
+  font-size: 1.55rem;
+  line-height: 1.35;
+  font-weight: 800;
+  color: #111827;
+  margin-top: 2.2em;
+  margin-bottom: 0.75em;
+  padding-bottom: 0.4em;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.article-prose h3 {
+  font-size: 1.325rem;
+  line-height: 1.4;
+  font-weight: 700;
+  color: #111827;
+  margin-top: 1.9em;
+  margin-bottom: 0.6em;
+}
+
+.article-prose h4 {
+  font-size: 1.125rem;
+  line-height: 1.45;
+  font-weight: 700;
+  color: #1f2937;
+  margin-top: 1.5em;
+  margin-bottom: 0.45em;
+}
+
+.article-prose :is(h2, h3, h4):first-child {
+  margin-top: 0;
+}
+
+.article-prose :is(ul, ol) {
+  margin-top: 0.9em;
+  margin-bottom: 1.1em;
+  padding-left: 1.45em;
+}
+
+.article-prose li {
+  margin-top: 0.35em;
+  margin-bottom: 0.35em;
+  line-height: 1.78;
+}
+
+/* 인라인 코드에서 기본 백틱(`) 기호를 숨기고 배지 형태로 강조합니다. */
+.article-prose :not(pre) > code {
+  background-color: #f1f5f9;
+  color: #1e293b;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.375rem;
+  padding: 0.15em 0.42em;
+  font-size: 0.875em;
+  font-weight: 500;
+}
+
+.article-prose :not(pre) > code::before,
+.article-prose :not(pre) > code::after {
+  content: none;
+}
+
+/* 인용구의 영문 큰따옴표 장식을 제거하고 차분한 좌측 포인트 박스로 표현합니다. */
+.article-prose blockquote {
+  quotes: none;
+  font-style: normal;
+  font-weight: 400;
+  color: #334155;
+  border-left: 3px solid #6366f1;
+  background-color: #f8fafc;
+  border-radius: 0 0.75rem 0.75rem 0;
+  padding: 0.85rem 1.25rem;
+  margin-top: 1.4em;
+  margin-bottom: 1.4em;
+}
+
+.article-prose blockquote p:first-of-type::before,
+.article-prose blockquote p:last-of-type::after {
+  content: none;
+}
+
+.article-prose blockquote > :first-child {
+  margin-top: 0;
+}
+
+.article-prose blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.article-prose img {
+  border-radius: 0.875rem;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  margin: 1.75rem auto;
+}
+
+.article-prose hr {
+  margin-top: 2.25em;
+  margin-bottom: 2.25em;
+  border-color: #e5e7eb;
+}
+
+.article-prose thead {
+  background-color: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.article-prose thead th {
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.article-prose tbody td {
+  padding: 0.75rem 1rem;
+  font-size: 0.925rem;
+  vertical-align: top;
+}
+
+.article-prose tbody tr {
+  border-bottom-color: #f1f5f9;
 }
 
 /* SyntaxHighlighter가 내부 div에 배경과 패딩을 부여하므로 바깥 pre의 스타일을 비우고 내부 div로 일원화합니다. */

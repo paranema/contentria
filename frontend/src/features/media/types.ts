@@ -43,3 +43,10 @@ export interface PostVideo {
   width: number | null;
   height: number | null;
 }
+
+/** 게시글 목록 카드에 표시할 대표 썸네일 및 첨부 동영상 요약 정보입니다. */
+export interface PostMediaPreview {
+  thumbnailUrl: string | null;
+  videoState: VideoState | null;
+  videoDurationMs: number | null;
+}
