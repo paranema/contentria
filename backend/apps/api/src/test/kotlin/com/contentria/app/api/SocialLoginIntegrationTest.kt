@@ -43,14 +43,17 @@ class SocialLoginIntegrationTest : ApiIntegrationTest() {
         val profile = browser.get("/me/profile")
         assertThat(profile.field("email")).isEqualTo(identity.email)
         assertThat(profile.field("displayName")).matches(".+_.+_\\d{4}")
+        assertThat(profile.field("pictureUrl")).isEqualTo(identity.picture)
         assertThat(browser.get("/me/credentials").body()).isEqualTo("""{"providers":["GOOGLE"]}""")
 
         // PKCE code_verifier가 토큰 교환 요청에 포함되었는지 확인합니다.
         assertThat(google.tokenRequests.last()["code_verifier"]).isNotBlank()
 
         val again = TestBrowser(port)
-        socialSignIn(again, identity)
-        assertThat(again.get("/me/profile").field("accountId")).isEqualTo(profile.field("accountId"))
+        socialSignIn(again, identity.copy(picture = "https://lh3.googleusercontent.com/a/changed=s96-c"))
+        val signedInAgain = again.get("/me/profile")
+        assertThat(signedInAgain.field("accountId")).isEqualTo(profile.field("accountId"))
+        assertThat(signedInAgain.field("pictureUrl")).isEqualTo(identity.picture)
     }
 
     @Test
@@ -72,10 +75,13 @@ class SocialLoginIntegrationTest : ApiIntegrationTest() {
         val accountId = signUpWithEmail(email)
 
         val browser = TestBrowser(port)
-        val callback = socialSignIn(browser, Identity("sub-${UUID.randomUUID()}", email.uppercase(), emailVerified = true))
+        val picture = "https://lh3.googleusercontent.com/a/auto-linked=s96-c"
+        val callback = socialSignIn(browser, Identity("sub-${UUID.randomUUID()}", email.uppercase(), emailVerified = true, picture = picture))
 
         assertThat(callback.location()).isEqualTo(ApiTestEnvironment.LOGIN_SUCCESS_URL)
-        assertThat(browser.get("/me/profile").field("accountId")).isEqualTo(accountId)
+        val profile = browser.get("/me/profile")
+        assertThat(profile.field("accountId")).isEqualTo(accountId)
+        assertThat(profile.field("pictureUrl")).isEqualTo(picture)
         assertThat(browser.get("/me/credentials").body()).isEqualTo("""{"providers":["EMAIL","GOOGLE"]}""")
         assertThat(notices.sentTo(email)).containsExactly(AccountNotice.SocialProviderLinked(AuthProvider.GOOGLE, automatic = true))
     }
@@ -91,7 +97,9 @@ class SocialLoginIntegrationTest : ApiIntegrationTest() {
         val linked = socialSignIn(browser, identity, intent = "link")
         assertThat(linked.location()).isEqualTo("${ApiTestEnvironment.LINK_RESULT_URL}?linked=true")
         assertThat(browser.get("/me/credentials").body()).isEqualTo("""{"providers":["EMAIL","GOOGLE"]}""")
-        assertThat(browser.get("/me/profile").field("email")).isEqualTo(email)
+        val linkedProfile = browser.get("/me/profile")
+        assertThat(linkedProfile.field("email")).isEqualTo(email)
+        assertThat(linkedProfile.field("pictureUrl")).isEqualTo(identity.picture)
         assertThat(notices.sentTo(email)).containsExactly(AccountNotice.SocialProviderLinked(AuthProvider.GOOGLE, automatic = false))
 
         val viaGoogle = TestBrowser(port)
@@ -201,5 +209,11 @@ class SocialLoginIntegrationTest : ApiIntegrationTest() {
     }
 
     private fun verifiedIdentity() =
-        Identity("sub-${UUID.randomUUID()}", "social-${UUID.randomUUID()}@gmail.com", emailVerified = true)
+        Identity(
+            subject = "sub-${UUID.randomUUID()}",
+            email = "social-${UUID.randomUUID()}@gmail.com",
+            emailVerified = true,
+            picture = "https://lh3.googleusercontent.com/a/avatar-${UUID.randomUUID()}=s96-c",
+            name = "홍길동",
+        )
 }

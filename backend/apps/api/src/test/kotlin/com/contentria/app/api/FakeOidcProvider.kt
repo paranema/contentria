@@ -24,7 +24,13 @@ import java.util.concurrent.CopyOnWriteArrayList
 class FakeOidcProvider {
 
     /** 공급자가 반환할 사용자 클레임 정보이며, [emailVerified]가 null이면 해당 클레임을 생략합니다. */
-    data class Identity(val subject: String, val email: String?, val emailVerified: Boolean?)
+    data class Identity(
+        val subject: String,
+        val email: String?,
+        val emailVerified: Boolean?,
+        val picture: String? = null,
+        val name: String? = null,
+    )
 
     private class Grant(val identity: Identity, val nonce: String, val forged: Boolean)
 
@@ -46,7 +52,7 @@ class FakeOidcProvider {
             if (grant == null) {
                 respond(exchange, 400, """{"error":"invalid_grant"}""")
             } else {
-                respond(exchange, 200, """{"access_token":"${UUID.randomUUID()}","token_type":"Bearer","expires_in":300,"scope":"openid email","id_token":"${idToken(grant)}"}""")
+                respond(exchange, 200, """{"access_token":"${UUID.randomUUID()}","token_type":"Bearer","expires_in":300,"scope":"openid email profile","id_token":"${idToken(grant)}"}""")
             }
         }
         server.createContext("/jwks") { exchange -> respond(exchange, 200, JWKSet(key.toPublicJWK()).toString()) }
@@ -73,6 +79,8 @@ class FakeOidcProvider {
             .apply {
                 grant.identity.email?.let { claim("email", it) }
                 grant.identity.emailVerified?.let { claim("email_verified", it) }
+                grant.identity.picture?.let { claim("picture", it) }
+                grant.identity.name?.let { claim("name", it) }
             }
             .build()
         return SignedJWT(JWSHeader.Builder(JWSAlgorithm.RS256).keyID(key.keyID).build(), claims)
