@@ -34,6 +34,8 @@ class ImageCleanupServiceTest {
         override fun findByIdIn(ids: Collection<UUID>) = ids.mapNotNull(rows::get)
         override fun sumSizePreparedSince(uploaderId: UUID, since: Instant) = 0L
         override fun findAttachedTo(postId: UUID) = rows.values.filter { postId in it.attachedPostIds }
+        override fun findAttachedToAny(postIds: Collection<UUID>) =
+            rows.values.filter { media -> media.attachedPostIds.any { it in postIds } }
         override fun findExpiredUploadIds(createdBefore: Instant) =
             rows.values.filter { !it.isReady() && it.createdAt < createdBefore }.map { it.id }
         override fun findUnusedIds(unattachedBefore: Instant) =

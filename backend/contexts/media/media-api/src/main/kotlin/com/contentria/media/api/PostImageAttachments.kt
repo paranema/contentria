@@ -17,3 +17,9 @@ interface PostImageAttachments {
     /** 삭제된 게시글에 연결된 이미지와 영상의 연결을 모두 해제하여, 어떤 게시글에서도 쓰이지 않는 미디어를 정리 대상에 포함시킵니다. */
     fun releasePostImages(postId: UUID)
 }
+
+/** 목록 화면 썸네일 구성을 위해 게시글에 연결된 완료 이미지 중 대표(최초 업로드) 이미지 주소를 일괄 조회합니다. 게시글 공개 여부는 호출자가 검증합니다. */
+interface GetPostThumbnailsQuery {
+    /** 연결된 이미지가 없는 게시글은 결과 맵에서 제외됩니다. */
+    fun thumbnailsOf(postIds: Set<UUID>): Map<UUID, String>
+}

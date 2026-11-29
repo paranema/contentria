@@ -20,6 +20,10 @@ export default function CustomPagination({ totalPages }: PaginationProps) {
   const searchParams = useSearchParams();
   const currentPage = Number(searchParams.get('page') || 1);
 
+  if (totalPages <= 1) {
+    return null;
+  }
+
   const createPageUrl = (pageNumber: number | string) => {
     const params = new URLSearchParams(searchParams);
     params.set('page', pageNumber.toString());

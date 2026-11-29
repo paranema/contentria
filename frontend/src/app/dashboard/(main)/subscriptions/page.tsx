@@ -12,7 +12,7 @@ export default async function SubscriptionsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-800">구독 중인 블로그</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-gray-900">구독 중인 블로그</h1>
         <p className="mt-1 text-sm text-gray-500">
           구독한 블로그에 새 글이 올라오면 알림함으로 알려드립니다.
         </p>

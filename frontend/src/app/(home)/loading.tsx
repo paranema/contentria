@@ -4,7 +4,7 @@ import SkeletonMain from '@/app/(home)/_components/SkeletonMain';
 
 export default function Loading() {
   return (
-    <div className="grid min-h-screen grid-rows-[auth_1fr_auto] bg-white antialiased">
+    <div className="grid min-h-[100dvh] grid-rows-[auto_1fr_auto] bg-white antialiased">
       <SkeletonHeader />
       <SkeletonMain />
       <Footer />

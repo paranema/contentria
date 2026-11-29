@@ -66,6 +66,43 @@ class PostVideoIntegrationTest : ApiIntegrationTest() {
     }
 
     @Test
+    @DisplayName("홈 목록은 영상 첨부 글만 걸러 조회할 수 있고 공개 글의 영상 포스터 미리보기만 반환한다")
+    fun `filtering video posts and reading media previews`() {
+        val blog = blogger()
+        val video = prepare(blog.owner)
+        val videoPost = write(blog, video)
+        val textPost = write(blog, null)
+
+        // 발행 전에는 목록 필터와 미리보기 모두에 노출되지 않습니다.
+        assertThat(TestBrowser(port).get("/posts/media-previews?ids=$videoPost,$textPost").body()).isEqualTo("{}")
+
+        check(blog.owner.post("/posts/$videoPost/publish", "").statusCode() == 200)
+        check(blog.owner.post("/posts/$textPost/publish", "").statusCode() == 200)
+
+        ApiTestEnvironment.execute(
+            "update media.videos set status = 'COMPLETED', master_key = ?, poster_key = ?, duration_ms = 84000, width = 1280, height = 720 where id = ?",
+            "hls/$video/master.m3u8", "hls/$video/poster.jpg", video,
+        )
+
+        val filtered = TestBrowser(port).get("/posts?page=0&hasVideo=true").body()
+        assertThat(filtered).contains(videoPost.toString())
+        assertThat(filtered).doesNotContain(textPost.toString())
+
+        val previews = TestBrowser(port).get("/posts/media-previews?ids=$videoPost,$textPost")
+        assertThat(previews.statusCode()).isEqualTo(200)
+        assertThat(previews.body()).contains(
+            "\"$videoPost\"",
+            "\"thumbnailUrl\":\"${ApiTestEnvironment.mediaPublicBaseUrl}/hls/$video/poster.jpg\"",
+            "\"videoState\":\"COMPLETED\"",
+            "\"videoDurationMs\":84000",
+        )
+        assertThat(previews.body()).doesNotContain("\"$textPost\"")
+
+        blog.owner.post("/posts/$videoPost/hide", "")
+        assertThat(TestBrowser(port).get("/posts/media-previews?ids=$videoPost").body()).isEqualTo("{}")
+    }
+
+    @Test
     @DisplayName("다른 영상으로 바꾸면 앞의 영상은 연결이 풀리고, 영상을 빼면 글에 영상이 없다")
     fun `replacing and removing`() {
         val blog = blogger()

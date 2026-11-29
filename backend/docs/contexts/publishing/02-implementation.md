@@ -103,7 +103,7 @@
 | 흐름 5 게시글 삭제             | `DeletePostUseCase`             | `PostService`          | `DELETE /posts/{id}` → `204 No Content`                                                                |
 | 소유자용 내 게시글 조회        | `GetMyPostsQuery`               | `PostService`          | `GET /me/posts/{id}`, `GET /me/blogs/{slug}/posts?page=` (`DRAFT`·`PRIVATE` 포함, 최근 수정 순)        |
 | 블로그별 발행 게시글 목록      | `GetPublishedPostsQuery.inBlog` | `PublishedPostService` | `GET /blogs/{slug}/posts?category=&page=`                                                              |
-| 플랫폼 홈 최근 발행 글 목록    | `GetPublishedPostsQuery.recent` | `PublishedPostService` | `GET /posts?page=`                                                                                     |
+| 플랫폼 홈 최근 발행 글 목록    | `GetPublishedPostsQuery.recent` | `PublishedPostService` | `GET /posts?page=&hasVideo=` (`hasVideo=true`이면 영상이 첨부된 발행 글만 필터링)                      |
 | 발행된 게시글 제목 일괄 조회   | `GetPublishedPostsQuery.titles` | `PublishedPostService` | `GET /posts/titles?ids=a,b` (최대 100개, 비로그인 허용, `PUBLISHED` 글만 반환하여 비공개 글 제목 보호) |
 | 공개 게시글 상세 및 리다이렉트 | `GetPublishedPostsQuery.find`   | `PublishedPostService` | `GET /blogs/{slug}/posts/{postSlug}` → 현재 slug면 `200 OK`, 이전 slug면 `301 Moved Permanently`       |
 

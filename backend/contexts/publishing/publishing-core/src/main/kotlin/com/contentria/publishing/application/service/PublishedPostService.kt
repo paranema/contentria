@@ -44,8 +44,14 @@ class PublishedPostService(
     }
 
     @Transactional(readOnly = true)
-    override fun recent(page: Int): PostPage =
-        PostPages.of(posts.findRecentPublished(PostPage.SIZE, PostPages.offsetOf(page)), page, posts.countRecentPublished())
+    override fun recent(page: Int, hasVideo: Boolean): PostPage {
+        val offset = PostPages.offsetOf(page)
+        return if (hasVideo) {
+            PostPages.of(posts.findRecentPublishedWithVideo(PostPage.SIZE, offset), page, posts.countRecentPublishedWithVideo())
+        } else {
+            PostPages.of(posts.findRecentPublished(PostPage.SIZE, offset), page, posts.countRecentPublished())
+        }
+    }
 
     @Transactional(readOnly = true)
     override fun titles(postIds: Set<UUID>): List<PublishedTitle> =

@@ -1,10 +1,15 @@
 const SkeletonHeader = () => {
   return (
-    <header className="border-b shadow-sm">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3">
-        <div className="w-24"></div>
-        <div className="h-8 w-32 animate-pulse rounded-md bg-gray-200"></div>
-        <div className="h-10 w-24 animate-pulse rounded-lg bg-gray-200"></div>
+    <header className="border-b border-gray-200/80 bg-white">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
+        <div className="flex items-center gap-2.5">
+          <div className="h-7 w-7 animate-pulse rounded-md bg-gray-200" />
+          <div className="h-6 w-28 animate-pulse rounded-md bg-gray-200" />
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="h-9 w-16 animate-pulse rounded-lg bg-gray-200" />
+          <div className="h-9 w-20 animate-pulse rounded-lg bg-gray-200" />
+        </div>
       </div>
     </header>
   );

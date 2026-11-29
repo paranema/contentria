@@ -2,6 +2,7 @@
 
 import { formatPostDate } from '@/shared/lib/dateFormatUtil';
 import { Button } from '@/shared/ui/button';
+import { Bell, CheckCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { markAllReadAction, markReadAction } from '../api/notifications';
@@ -61,7 +62,17 @@ export default function NotificationList({ initial, loadMore }: NotificationList
     });
 
   if (entries.length === 0) {
-    return <p className="text-sm text-muted-foreground">아직 알림이 없습니다.</p>;
+    return (
+      <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-white px-6 py-16 text-center">
+        <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-indigo-50 text-indigo-600">
+          <Bell className="h-5 w-5" />
+        </div>
+        <h2 className="text-base font-semibold text-gray-900">도착한 알림이 없습니다</h2>
+        <p className="mt-1 max-w-sm break-keep text-xs text-gray-500">
+          내 글에 새 댓글이 달리거나 구독한 블로그에 새 글이 발행되면 이곳에 표시됩니다.
+        </p>
+      </div>
+    );
   }
 
   return (
@@ -70,33 +81,47 @@ export default function NotificationList({ initial, loadMore }: NotificationList
         <Button
           variant="outline"
           size="sm"
+          className="rounded-xl"
           disabled={isPending || entries.every((e) => e.read)}
           onClick={readAll}
         >
-          모두 읽음
+          <CheckCheck className="h-4 w-4" />
+          모두 읽음 처리
         </Button>
       </div>
-      <ul className="divide-y rounded-lg border bg-white">
+      <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200/80 bg-white shadow-sm">
         {entries.map((entry) => (
           <li key={entry.notificationId}>
             <button
-              className={`flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-gray-50 ${entry.read ? 'text-gray-500' : 'text-gray-900'}`}
+              type="button"
+              className={`flex w-full items-start gap-3 px-5 py-4 text-left transition-colors hover:bg-gray-50 ${
+                entry.read ? 'text-gray-500' : 'bg-indigo-50/25 font-medium text-gray-900'
+              }`}
               disabled={isPending}
               onClick={() => open(entry)}
             >
               <span
-                className={`mt-2 h-2 w-2 shrink-0 rounded-full ${entry.read ? 'bg-transparent' : 'bg-indigo-500'}`}
+                className={`mt-2 h-2 w-2 shrink-0 rounded-full ${
+                  entry.read ? 'bg-transparent' : 'bg-indigo-600'
+                }`}
               />
               <span className="min-w-0 flex-1">
-                <span className="block text-sm">{sentence(entry)}</span>
-                <span className="text-xs text-gray-400">{formatPostDate(entry.createdAt)}</span>
+                <span className="block break-keep text-sm">{sentence(entry)}</span>
+                <span className="mt-0.5 block text-xs font-normal text-gray-400">
+                  {formatPostDate(entry.createdAt)}
+                </span>
               </span>
             </button>
           </li>
         ))}
       </ul>
       {cursor && (
-        <Button variant="ghost" className="w-full" disabled={isPending} onClick={more}>
+        <Button
+          variant="outline"
+          className="w-full rounded-xl bg-white"
+          disabled={isPending}
+          onClick={more}
+        >
           알림 더 보기
         </Button>
       )}

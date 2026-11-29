@@ -32,15 +32,13 @@ export const getPublishedPosts = cache(
 
 /**
  * 홈 화면에 표시할 전체 블로그의 최신 발행 글을 조회합니다.
- * 정적 렌더링(5분 주기 재검증)을 유지하기 위해 쿠키 없이 호출하며, 실패 시 빈 페이지를 반환합니다.
+ * hasVideo가 true이면 동영상이 첨부된 발행 글만 조회하며, 실패 시 빈 페이지를 반환합니다.
  */
-export async function getRecentPosts(): Promise<PostPage> {
+export async function getRecentPosts(options?: { hasVideo?: boolean }): Promise<PostPage> {
   try {
-    const response = await fetch(`${getApiBaseUrl()}/api/posts?page=0`, {
-      next: { revalidate: 300 },
-    });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return (await response.json()) as PostPage;
+    const query = new URLSearchParams({ page: '0' });
+    if (options?.hasVideo) query.set('hasVideo', 'true');
+    return await apiServer.get<PostPage>(`/api/posts?${query}`, { requireAuth: false });
   } catch (error) {
     console.error('Failed to fetch recent posts:', error);
     return { items: [], page: 0, totalItems: 0, totalPages: 0 };

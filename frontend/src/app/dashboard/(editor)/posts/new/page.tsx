@@ -2,6 +2,7 @@ import { getMyBlogs } from '@/features/publishing/api/blogs';
 import { getCategoryTree } from '@/features/publishing/api/categories';
 import PostEditor from '../_components/PostEditor';
 import { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 
 export const metadata: Metadata = {
   title: '새 글 작성',
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 export default async function NewPostPage() {
   const blog = (await getMyBlogs())[0];
   if (!blog) {
-    return <div>블로그를 먼저 생성해주세요.</div>;
+    redirect('/dashboard/welcome');
   }
 
   const tree = await getCategoryTree(blog.slug);

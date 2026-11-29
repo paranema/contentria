@@ -15,8 +15,8 @@ interface GetPublishedPostsQuery {
      */
     fun inBlog(blogSlug: String, categorySlug: String?, page: Int): PostPage
 
-    /** 홈페이지 노출용으로 전체 블로그의 발행 게시글을 최신순으로 조회합니다. */
-    fun recent(page: Int): PostPage
+    /** 홈페이지 노출용으로 전체 블로그의 발행 게시글을 최신순으로 조회합니다. [hasVideo]가 true이면 영상이 첨부된 발행 글만 조회합니다. */
+    fun recent(page: Int, hasVideo: Boolean = false): PostPage
 
     /**
      * ID 목록([postIds]) 중 현재 공개 상태인 게시글의 제목과 주소를 조회합니다.

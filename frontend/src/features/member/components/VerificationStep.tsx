@@ -26,7 +26,7 @@ export default function VerificationStep({
     <>
       {goToPreviousStep && <BackButton onClick={goToPreviousStep} disabled={isLoading} />}
 
-      <div className="mt-4 text-center text-sm text-muted-foreground">
+      <div className="mt-6 text-center text-sm text-muted-foreground">
         <p className="font-medium text-gray-900">{email}</p>
         <p className="mt-1">위 이메일로 발송된 인증 코드를 입력해 주세요.</p>
       </div>

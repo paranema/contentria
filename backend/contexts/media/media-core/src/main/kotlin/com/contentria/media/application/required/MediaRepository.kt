@@ -16,6 +16,7 @@ interface MediaRepository : Repository<Media, UUID> {
     /** [Media] 엔티티에 선언된 동명의 NamedQuery와 매핑됩니다. */
     fun sumSizePreparedSince(uploaderId: UUID, since: Instant): Long
     fun findAttachedTo(postId: UUID): List<Media>
+    fun findAttachedToAny(postIds: Collection<UUID>): List<Media>
     fun findExpiredUploadIds(createdBefore: Instant): List<UUID>
     fun findUnusedIds(unattachedBefore: Instant): List<UUID>
     fun findLockedById(id: UUID): Media?

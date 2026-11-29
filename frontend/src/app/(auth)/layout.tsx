@@ -1,4 +1,7 @@
 import RecaptchaWrapper from '@/features/member/components/RecaptchaWrapper';
+import { PATHS } from '@/shared/constants/paths';
+import { ArrowLeft } from 'lucide-react';
+import Link from 'next/link';
 
 export const metadata = {
   title: '인증',
@@ -9,8 +12,18 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
   return (
     <RecaptchaWrapper>
       <main className="flex min-h-[100dvh] flex-col bg-gray-50">
+        <div className="px-4 pt-4 sm:px-6 sm:pt-6">
+          <Link
+            href={PATHS.HOME}
+            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-gray-500 transition-colors hover:bg-gray-200/60 hover:text-gray-900"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>홈으로</span>
+          </Link>
+        </div>
+
         <div className="flex flex-1 flex-col items-center justify-center px-4 sm:px-6 lg:px-8">
-          <div className="w-full max-w-md sm:-mt-20">{children}</div>
+          <div className="w-full max-w-md sm:-mt-12">{children}</div>
         </div>
 
         <div className="space-y-1.5 px-4 py-6 text-center text-sm text-gray-500">
