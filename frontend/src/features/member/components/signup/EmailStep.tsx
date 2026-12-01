@@ -4,6 +4,8 @@ import GoogleLoginButton from '../GoogleLoginButton';
 import Link from 'next/link';
 import { SubmitHandler, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { PATHS } from '@/shared/constants/paths';
+import { withRedirectQuery } from '@/shared/lib/authRedirect';
 import { memberErrorMessage } from '../../errors';
 import { EmailStepFormData, emailStepSchema } from '../../schemas';
 import { useSignUpFlow } from '../../hooks/useSignUpFlow';
@@ -13,7 +15,7 @@ import { Button } from '@/shared/ui/button';
 import { Loader2 } from 'lucide-react';
 import { Separator } from '@/shared/ui/separator';
 
-export default function EmailStep() {
+export default function EmailStep({ redirectTo = null }: { redirectTo?: string | null }) {
   const { email, isLoading, error, submitEmail, startGoogleLogin } = useSignUpFlow();
   const {
     register,
@@ -85,7 +87,7 @@ export default function EmailStep() {
         <p className="text-sm text-muted-foreground">
           이미 계정이 있으신가요?{' '}
           <Link
-            href="/login"
+            href={withRedirectQuery(PATHS.LOGIN, redirectTo)}
             className="font-medium text-indigo-600 hover:text-indigo-500 hover:underline"
           >
             로그인

@@ -20,6 +20,7 @@ const MESSAGES: Record<string, string> = {
   TOO_MANY_IMAGES: '본문의 이미지는 20개까지 넣을 수 있습니다.',
   POST_NOT_FOUND: '글을 찾을 수 없습니다.',
   POST_STATUS_NOT_ALLOWED: '지금 상태에서는 할 수 없는 작업입니다.',
+  POST_HIDDEN_BY_ADMIN: '운영 정책에 의해 비공개 처리된 글은 직접 공개로 전환할 수 없습니다.',
   POST_SLUG_TAKEN: '이미 쓰이는 글 주소입니다.',
   POST_SLUG_FIXED: '발행된 글의 주소는 여기서 바꿀 수 없습니다.',
   INVALID_POST_SLUG: '쓸 수 없는 글 주소입니다.',

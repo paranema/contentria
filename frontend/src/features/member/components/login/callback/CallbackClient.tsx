@@ -1,6 +1,7 @@
 'use client';
 
 import { PATHS } from '@/shared/constants/paths';
+import { AUTH_REDIRECT_STORAGE_KEY, sanitizeInternalRedirect } from '@/shared/lib/authRedirect';
 import { useMyProfile } from '../../../hooks/useMyProfile';
 import { Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -13,8 +14,16 @@ export default function CallbackClient() {
 
   useEffect(() => {
     if (isSuccess && profile) {
+      let target: string = PATHS.HOME;
+      try {
+        const stored = sessionStorage.getItem(AUTH_REDIRECT_STORAGE_KEY);
+        sessionStorage.removeItem(AUTH_REDIRECT_STORAGE_KEY);
+        target = sanitizeInternalRedirect(stored) ?? PATHS.HOME;
+      } catch {
+        target = PATHS.HOME;
+      }
       // 모든 서버 컴포넌트가 로그인 상태로 다시 렌더링되도록 전체 페이지를 새로 로드합니다.
-      window.location.href = PATHS.HOME;
+      window.location.href = target;
     } else if (isError || (isSuccess && !profile)) {
       router.replace(PATHS.LOGIN);
     }

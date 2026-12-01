@@ -13,6 +13,7 @@ data class MemberProperties(
     val social: Social = Social(),
     val password: Password = Password(),
     val recaptcha: Recaptcha = Recaptcha(),
+    val admin: Admin = Admin(),
 ) {
     /** [secret]은 최소 256비트 이상의 Base64 인코딩된 비밀키입니다. */
     data class AccessToken(val secret: String, val ttl: Duration = Duration.ofMinutes(15))
@@ -53,4 +54,14 @@ data class MemberProperties(
         val loginFailureUrl: String = "http://localhost:3000/login",
         val linkResultUrl: String = "http://localhost:3000/dashboard/settings",
     )
+
+    /**
+     * 기동 및 로그인 시 자동으로 `ADMIN` 역할을 부여하고 콘솔 내 해제·정지로부터 보호할 시드 관리자 이메일 목록입니다.
+     */
+    data class Admin(
+        val emails: List<String> = emptyList(),
+    ) {
+        val seedEmails: Set<String>
+            get() = emails.map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
+    }
 }

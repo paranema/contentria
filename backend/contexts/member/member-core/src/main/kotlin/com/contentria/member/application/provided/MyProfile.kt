@@ -25,10 +25,11 @@ data class PublicProfile(
     val pictureUrl: String?,
 )
 
-/** 계정 소유자 본인에게만 보이는 프로필로, 이메일 주소를 포함합니다. */
+/** 계정 소유자 본인에게만 보이는 프로필로, 이메일 주소와 부여된 권한 목록을 포함합니다. */
 data class MyProfile(
     val accountId: UUID,
     val email: String,
     val displayName: String,
     val pictureUrl: String?,
+    val roles: Set<String> = emptySet(),
 )

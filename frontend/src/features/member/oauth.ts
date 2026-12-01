@@ -1,5 +1,6 @@
 'use client';
 
+import { AUTH_REDIRECT_STORAGE_KEY, sanitizeInternalRedirect } from '@/shared/lib/authRedirect';
 import { usePublicConfig } from '@/shared/providers/PublicConfigProvider';
 import { useCallback } from 'react';
 
@@ -13,6 +14,17 @@ export function useGoogleOAuth() {
   const { publicApiBaseUrl } = usePublicConfig();
 
   const startGoogleLogin = useCallback(() => {
+    try {
+      const requested = new URLSearchParams(window.location.search).get('redirect');
+      const safe = sanitizeInternalRedirect(requested);
+      if (safe) {
+        sessionStorage.setItem(AUTH_REDIRECT_STORAGE_KEY, safe);
+      } else {
+        sessionStorage.removeItem(AUTH_REDIRECT_STORAGE_KEY);
+      }
+    } catch {
+      // sessionStorage가 제한된 환경에서도 소셜 로그인은 그대로 진행합니다.
+    }
     window.location.href = `${publicApiBaseUrl}/api/oauth2/authorization/google`;
   }, [publicApiBaseUrl]);
 

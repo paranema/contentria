@@ -53,6 +53,7 @@ export interface PostView {
   summary: string;
   summaryWrittenByAuthor: boolean;
   status: PostStatus;
+  hiddenByAdmin?: boolean;
   publishedAt: string | null;
   slug: string;
   oldSlugs: string[];
@@ -74,6 +75,7 @@ export interface PostListItem {
   title: string;
   summary: string;
   status: PostStatus;
+  hiddenByAdmin?: boolean;
   publishedAt: string | null;
   slug: string;
   updatedAt: string;

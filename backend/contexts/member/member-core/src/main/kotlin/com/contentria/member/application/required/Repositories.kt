@@ -1,7 +1,9 @@
 package com.contentria.member.application.required
 
 import com.contentria.member.domain.account.Account
+import com.contentria.member.domain.account.AccountStatus
 import com.contentria.member.domain.account.AuthProvider
+import com.contentria.member.domain.account.Role
 import com.contentria.member.domain.emailchange.EmailChangeAttempt
 import com.contentria.member.domain.login.LoginAttempt
 import com.contentria.member.domain.password.PasswordToken
@@ -10,6 +12,7 @@ import com.contentria.member.domain.session.RefreshToken
 import com.contentria.member.domain.signup.SignUpAttempt
 import com.contentria.member.domain.withdrawal.WithdrawalAttempt
 import org.springframework.data.repository.Repository
+import java.time.Instant
 import java.util.UUID
 
 // 필요한 메서드만 명시적으로 노출하는 Spring Data 마커 리포지토리입니다 (docs/architecture/02-context-architecture.md, 리포지토리).
@@ -22,6 +25,27 @@ interface AccountRepository : Repository<Account, UUID> {
 
     /** 소셜 신원을 소유한 계정을 조회하며, [Account]에 정의된 동명의 `@NamedQuery`를 실행합니다. */
     fun findBySocialIdentity(provider: AuthProvider, providerUserId: String): Account?
+}
+
+/** 관리자 콘솔의 회원 집계·검색·페이지 조회를 담당하는 전용 마커 리포지토리입니다. */
+interface AdminAccountQueryRepository : Repository<Account, UUID> {
+    fun count(): Long
+    fun countByStatus(status: AccountStatus): Long
+    fun countByCreatedAtGreaterThanEqualAndStatusNot(since: Instant, excluded: AccountStatus): Long
+    fun countActiveByRole(role: Role): Long
+
+    fun findForAdmin(pattern: String, statuses: Collection<AccountStatus>, limit: Int, offset: Int): List<Account>
+    fun countForAdmin(pattern: String, statuses: Collection<AccountStatus>): Long
+
+    fun findAdminsForAdmin(
+        pattern: String,
+        statuses: Collection<AccountStatus>,
+        role: Role,
+        limit: Int,
+        offset: Int,
+    ): List<Account>
+
+    fun countAdminsForAdmin(pattern: String, statuses: Collection<AccountStatus>, role: Role): Long
 }
 
 interface ProfileRepository : Repository<Profile, UUID> {

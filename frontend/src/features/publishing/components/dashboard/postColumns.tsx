@@ -27,6 +27,7 @@ import {
   Eye,
   EyeOff,
   Loader2,
+  Lock,
   MoreHorizontal,
   Send,
   Trash,
@@ -149,13 +150,19 @@ function PostActions({ post }: { post: PostListItem }) {
                 비공개로 전환
               </DropdownMenuItem>
             )}
-            {post.status === 'PRIVATE' && (
+            {post.status === 'PRIVATE' && !post.hiddenByAdmin && (
               <DropdownMenuItem
                 className="cursor-pointer"
                 onClick={() => run(() => republishPostAction(post.postId))}
               >
                 <Eye className="mr-2 h-4 w-4 text-gray-500" />
                 다시 공개
+              </DropdownMenuItem>
+            )}
+            {post.status === 'PRIVATE' && post.hiddenByAdmin && (
+              <DropdownMenuItem disabled className="text-xs text-gray-400">
+                <Lock className="mr-2 h-3.5 w-3.5 text-red-400" />
+                관리자 비공개 (공개 제한)
               </DropdownMenuItem>
             )}
 
@@ -250,7 +257,18 @@ export const postColumns: ColumnDef<PostListItem>[] = [
     accessorKey: 'status',
     header: '상태',
     cell: ({ row }) => {
-      const badge = STATUS_BADGES[row.getValue('status') as PostStatus];
+      const post = row.original;
+      if (post.status === 'PRIVATE' && post.hiddenByAdmin) {
+        return (
+          <Badge
+            variant="secondary"
+            className="shrink-0 border-red-200 bg-red-50 font-medium text-red-700 hover:bg-red-50"
+          >
+            관리자 비공개
+          </Badge>
+        );
+      }
+      const badge = STATUS_BADGES[post.status];
       return (
         <Badge variant="secondary" className={`shrink-0 font-medium ${badge.className}`}>
           {badge.label}

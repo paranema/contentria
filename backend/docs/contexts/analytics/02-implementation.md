@@ -85,7 +85,9 @@
 | `GetBlogTrafficQuery.summary(blogId)`                   | 오늘·어제·누적 방문자 수와 조회수                              | 흐름 3 — 블로그 대시보드 요약 지표      |
 | `GetBlogTrafficQuery.trend(blogId, days)`               | 최근 `days`일간의 일별 방문자 수와 조회수 (방문 없는 날은 `0`) | 흐름 3 — 블로그 대시보드 일별 방문 추이 |
 | `GetBlogTrafficQuery.popularPosts(blogId, days, limit)` | 기간 내 조회수 상위 게시글 ID 및 조회수 목록                   | 흐름 3 — 블로그 대시보드 인기 글 선정   |
-| `GetViewCountsQuery.viewCounts(postIds)`                | 요청한 게시글 ID별 누적 조회수 (기록이 없는 ID는 `0` 반환)     | 흐름 4 — 게시글 목록·상세 화면 조회수   |
+| `GetViewCountsQuery.viewCounts(postIds)`                | 요청한 게시글 ID별 누적 조회수 (기록이 없는 ID는 `0` 반환)     | 흐름 4, 게시글 목록·상세 화면 조회수    |
+| `GetPlatformTrafficQuery.platformSummary()`             | 플랫폼 전체 오늘·어제·누적 방문자 수와 조회수                  | 관리자 콘솔 플랫폼 현황 요약 지표       |
+| `GetPlatformTrafficQuery.platformTrend(days)`           | 플랫폼 전체 최근 `days`일간 일별 방문자 수와 조회수            | 관리자 콘솔 플랫폼 일별 트래픽 추이     |
 
 #### 블로그 대시보드 조회 조합 (`apps/api`)
 

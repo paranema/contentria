@@ -16,6 +16,7 @@
 | 출판 → 미디어 연결 동기화 | `application/service/PostImageLinks` → `adapter/required/media/MediaPostImages` (`media-api` 호출) | 게시글 저장·삭제 트랜잭션이 **커밋된 이후**에 본문 이미지 목록과 첨부 영상(`posts.video_id`) 연결을 동기화합니다(연결 실패 시에도 글 저장은 성공). |
 | 출판 → 도메인 이벤트 발행 | `application/required/PostEvents` → `adapter/required/messaging/OutboxPostEvents` (`OutboxWriter`) | 비즈니스 트랜잭션 안에서 `publishing.outbox_event`에 `PostPublished`·`PostDeleted`를 기록합니다(토픽 `publishing.post`, 파티션 키는 게시글 ID).    |
 | 타 컨텍스트 → 출판 조회   | `publishing-api`의 `GetBlogReferencesQuery`, `GetPostReferencesQuery`, `GetPostOverviewsQuery`     | `ReferenceQueryService`가 구현하며 상호작용·분석 컨텍스트 및 대시보드 조합 계층이 호출합니다(자체 읽기 전용 트랜잭션, 무거운 `body` 컬럼 제외).    |
+| 관리자 콘솔 → 출판 관리   | `publishing-api`의 `GetAdminPublishingQuery`, `ModeratePostUseCase`                                | `PublishingAdminService`가 구현하며 `apps/api` 관리자 콘솔이 호출합니다(미발행 `DRAFT` 원고 제외, `PUBLISHED`·`PRIVATE` 직권 전환).                 |
 
 ### 스프링 설정 구성
 

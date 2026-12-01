@@ -91,7 +91,15 @@ function whenInAdmonition(editorInFocus: EditorInFocus | null) {
   );
 }
 
-function StatusChip({ status, isNew }: { status: PostStatus; isNew: boolean }) {
+function StatusChip({
+  status,
+  hiddenByAdmin,
+  isNew,
+}: {
+  status: PostStatus;
+  hiddenByAdmin: boolean;
+  isNew: boolean;
+}) {
   if (status === 'PUBLISHED') {
     return (
       <span className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-3 text-xs font-semibold text-emerald-700">
@@ -101,6 +109,14 @@ function StatusChip({ status, isNew }: { status: PostStatus; isNew: boolean }) {
     );
   }
   if (status === 'PRIVATE') {
+    if (hiddenByAdmin) {
+      return (
+        <span className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-red-200/80 bg-red-50/80 px-3 text-xs font-semibold text-red-700">
+          <Lock className="h-3.5 w-3.5" />
+          관리자 비공개
+        </span>
+      );
+    }
     return (
       <span className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-amber-200/80 bg-amber-50/70 px-3 text-xs font-semibold text-amber-700">
         <Lock className="h-3.5 w-3.5" />
@@ -368,7 +384,11 @@ export function PostEditorClient({
         {/* 상단 메타 및 첨부 컨트롤 바 */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
-            <StatusChip status={status} isNew={currentPost === null} />
+            <StatusChip
+              status={status}
+              hiddenByAdmin={Boolean(currentPost?.hiddenByAdmin)}
+              isNew={currentPost === null}
+            />
 
             <Select value={selectedCategory} onValueChange={setSelectedCategory}>
               <SelectTrigger
@@ -600,7 +620,7 @@ export function PostEditorClient({
               </Button>
             )}
 
-            {status === 'PRIVATE' && (
+            {status === 'PRIVATE' && !currentPost?.hiddenByAdmin && (
               <Button
                 type="button"
                 onClick={() => openPublishDialog('REPUBLISH')}
@@ -609,6 +629,13 @@ export function PostEditorClient({
               >
                 저장하고 다시 공개
               </Button>
+            )}
+
+            {status === 'PRIVATE' && currentPost?.hiddenByAdmin && (
+              <span className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 text-xs font-medium text-red-700">
+                <Lock className="h-3.5 w-3.5 shrink-0" />
+                운영 정책으로 공개 제한됨
+              </span>
             )}
           </div>
         </div>

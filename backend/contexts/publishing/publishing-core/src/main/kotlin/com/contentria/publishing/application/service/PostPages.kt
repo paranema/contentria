@@ -21,7 +21,21 @@ internal object PostPages {
 
     fun of(rows: List<PostRow>, page: Int, totalItems: Long): PostPage =
         PostPage(
-            items = rows.map { PostListItem(it.postId, it.blogSlug, it.categoryId, it.title, it.summary, it.status, it.publishedAt, it.slug, it.updatedAt, it.authorId) },
+            items = rows.map {
+                PostListItem(
+                    postId = it.postId,
+                    blogSlug = it.blogSlug,
+                    categoryId = it.categoryId,
+                    title = it.title,
+                    summary = it.summary,
+                    status = it.status,
+                    hiddenByAdmin = it.hiddenByAdmin,
+                    publishedAt = it.publishedAt,
+                    slug = it.slug,
+                    updatedAt = it.updatedAt,
+                    authorId = it.authorId,
+                )
+            },
             page = page,
             totalItems = totalItems,
             totalPages = ((totalItems + PostPage.SIZE - 1) / PostPage.SIZE).toInt(),

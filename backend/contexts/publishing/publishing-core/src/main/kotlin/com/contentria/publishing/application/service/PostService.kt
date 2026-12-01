@@ -172,7 +172,7 @@ class PostService(
 
     private fun Post.view() = PostView(
         postId = id, blogId = blogId, categoryId = categoryId, title = title, body = body, summary = summary,
-        summaryWrittenByAuthor = summaryWrittenByAuthor, status = status, publishedAt = publishedAt,
+        summaryWrittenByAuthor = summaryWrittenByAuthor, status = status, hiddenByAdmin = hiddenByAdmin, publishedAt = publishedAt,
         slug = slug, oldSlugs = oldSlugs, videoId = videoId,
     )
 }

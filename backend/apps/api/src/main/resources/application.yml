@@ -112,3 +112,6 @@ contentria:
       login-success-url: ${MEMBER_SOCIAL_LOGIN_SUCCESS_URL:http://localhost:3000/login/callback}
       login-failure-url: ${MEMBER_SOCIAL_LOGIN_FAILURE_URL:http://localhost:3000/login}
       link-result-url: ${MEMBER_SOCIAL_LINK_RESULT_URL:http://localhost:3000/dashboard/settings}
+    # 기동 및 로그인 시 ADMIN 권한을 자동 부여하고 콘솔 내 해제·정지로부터 보호할 시드 관리자 이메일 목록입니다(쉼표 구분).
+    admin:
+      emails: ${MEMBER_ADMIN_EMAILS:}

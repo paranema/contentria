@@ -46,6 +46,7 @@ export interface MyProfile {
   email: string;
   displayName: string;
   pictureUrl: string | null;
+  roles?: string[];
 }
 
 export interface RenameProfileRequest {

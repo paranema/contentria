@@ -6,6 +6,7 @@ import { SubmitHandler, useForm } from 'react-hook-form';
 import GoogleLoginButton from '../GoogleLoginButton';
 import Link from 'next/link';
 import { PATHS } from '@/shared/constants/paths';
+import { withRedirectQuery } from '@/shared/lib/authRedirect';
 import { useLoginFlow } from '../../hooks/useLoginFlow';
 import { Label } from '@/shared/ui/label';
 import { Input } from '@/shared/ui/input';
@@ -13,7 +14,13 @@ import { Button } from '@/shared/ui/button';
 import { Loader2 } from 'lucide-react';
 import { Separator } from '@/shared/ui/separator';
 
-export default function EmailStep({ notice }: { notice: string | null }) {
+export default function EmailStep({
+  notice,
+  redirectTo = null,
+}: {
+  notice: string | null;
+  redirectTo?: string | null;
+}) {
   const { email, isLoading, submitEmail, startGoogleLogin } = useLoginFlow();
   const {
     register,
@@ -84,7 +91,7 @@ export default function EmailStep({ notice }: { notice: string | null }) {
         <p className="text-sm text-muted-foreground">
           아직 계정이 없으신가요?{' '}
           <Link
-            href={PATHS.SIGNUP}
+            href={withRedirectQuery(PATHS.SIGNUP, redirectTo)}
             className="font-medium text-indigo-600 hover:text-indigo-500 hover:underline"
           >
             회원가입

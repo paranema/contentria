@@ -23,6 +23,7 @@ object ApiTestEnvironment {
     const val LOGIN_SUCCESS_URL = "http://frontend.test/login/callback"
     const val LOGIN_FAILURE_URL = "http://frontend.test/login"
     const val LINK_RESULT_URL = "http://frontend.test/settings/account"
+    const val SEED_ADMIN_EMAIL = "seed-admin@contentria.com"
 
     /** migrator와 동일하게 컨텍스트별로 Flyway를 실행합니다. */
     private val postgres = PostgreSQLContainer("postgres:17").apply {
@@ -125,6 +126,7 @@ object ApiTestEnvironment {
         registry.add("contentria.member.social.login-success-url") { LOGIN_SUCCESS_URL }
         registry.add("contentria.member.social.login-failure-url") { LOGIN_FAILURE_URL }
         registry.add("contentria.member.social.link-result-url") { LINK_RESULT_URL }
+        registry.add("contentria.member.admin.emails") { SEED_ADMIN_EMAIL }
 
         // issuer를 포함한 나머지 Google 기본 설정은 Spring Boot 기본값을 그대로 유지합니다.
         registry.add("spring.security.oauth2.client.registration.google.client-id") { FakeOidcProvider.CLIENT_ID }

@@ -12,6 +12,7 @@ interface PostRow {
     val title: String
     val summary: String
     val status: PostStatus
+    val hiddenByAdmin: Boolean
     val publishedAt: Instant?
     val slug: String
     val updatedAt: Instant
@@ -26,4 +27,26 @@ interface PublishedTitleRow {
     val blogSlug: String
     val title: String
     val slug: String
+}
+
+interface BlogPostCountRow {
+    val blogId: UUID
+    val publishedCount: Long
+    val privateCount: Long
+}
+
+interface AdminPostRow {
+    val postId: UUID
+    val blogId: UUID
+    val blogSlug: String
+    val blogTitle: String
+    val authorId: UUID
+    val title: String
+    val summary: String
+    val slug: String
+    val status: PostStatus
+    val hiddenByAdmin: Boolean
+    val videoId: UUID?
+    val publishedAt: Instant?
+    val updatedAt: Instant
 }

@@ -4,7 +4,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { BookOpen, FileText, LayoutDashboard, LogOut, Settings, Sparkles } from 'lucide-react';
+import {
+  BookOpen,
+  FileText,
+  LayoutDashboard,
+  LogOut,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
 
 import UserAvatar from './UserAvatar';
 import { logoutAction } from '@/features/member/api/auth';
@@ -32,6 +40,7 @@ export default function ProfileDropdown({ user, blogSlug }: ProfileDropdownProps
   const [fetchedSlug, setFetchedSlug] = useState<string | null | undefined>(undefined);
 
   const resolvedSlug = blogSlug !== undefined ? blogSlug : fetchedSlug;
+  const isAdmin = Boolean(user.roles?.includes('ADMIN'));
 
   useEffect(() => {
     if (blogSlug !== undefined) {
@@ -168,6 +177,26 @@ export default function ProfileDropdown({ user, blogSlug }: ProfileDropdownProps
               <Settings className="h-4 w-4 text-gray-400 transition-colors group-hover:text-indigo-600" />
               <span>계정 설정</span>
             </Link>
+
+            {isAdmin && (
+              <>
+                <div className="my-1 border-t border-gray-100" />
+                <Link
+                  href="/admin"
+                  role="menuitem"
+                  onClick={() => setIsOpen(false)}
+                  className="group flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-[13px] font-semibold text-slate-800 transition-colors hover:bg-slate-100/80 hover:text-indigo-600"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <ShieldCheck className="h-4 w-4 text-indigo-600" />
+                    <span>플랫폼 관리</span>
+                  </span>
+                  <span className="rounded-md bg-slate-900 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white">
+                    ADMIN
+                  </span>
+                </Link>
+              </>
+            )}
           </div>
 
           <div className="border-t border-gray-100 bg-gray-50/70 p-1.5">
