@@ -11,8 +11,9 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 import { completeEmailChangeAction, startEmailChangeAction } from '../../api/account';
-import { isAttemptOver, accountErrorMessage } from '../../errors';
+import { isAttemptOver, accountErrorMessage, MEMBER_ERRORS } from '../../errors';
 import { memberKeys } from '../../hooks/keys';
+import { DEFAULT_RESEND_COOLDOWN_SECONDS, useResendCooldown } from '../../hooks/useResendCooldown';
 import { EmailChangeFormValues, emailChangeSchema } from '../../schemas';
 
 const CODE_LENGTH = 6;
@@ -30,6 +31,7 @@ export default function EmailChangeCard({ email }: { email: string }) {
   const [currentCode, setCurrentCode] = useState('');
   const [newCode, setNewCode] = useState('');
   const [done, setDone] = useState(false);
+  const { remainingSeconds: cooldownSeconds, startCooldown, clearCooldown } = useResendCooldown();
 
   const {
     register,
@@ -41,20 +43,29 @@ export default function EmailChangeCard({ email }: { email: string }) {
     defaultValues: { newEmail: '' },
   });
 
-  const start = (data: EmailChangeFormValues) => {
+  const requestCodes = (targetEmail: string) => {
     startTransition(async () => {
       setFailure(null);
       setDone(false);
-      const result = await startEmailChangeAction(data.newEmail);
+      const result = await startEmailChangeAction(targetEmail);
       if (!result.success) {
+        if (
+          result.error.code === MEMBER_ERRORS.TOO_MANY_REQUESTS &&
+          result.error.retryAfterSeconds
+        ) {
+          startCooldown(result.error.retryAfterSeconds);
+        }
         setFailure(accountErrorMessage(result.error));
         return;
       }
-      setAttempt({ id: result.data.attemptId, newEmail: data.newEmail });
+      setAttempt({ id: result.data.attemptId, newEmail: targetEmail });
       setCurrentCode('');
       setNewCode('');
+      startCooldown(DEFAULT_RESEND_COOLDOWN_SECONDS);
     });
   };
+
+  const start = (data: EmailChangeFormValues) => requestCodes(data.newEmail);
 
   const complete = () => {
     if (!attempt) return;
@@ -63,6 +74,7 @@ export default function EmailChangeCard({ email }: { email: string }) {
       const result = await completeEmailChangeAction(attempt.id, currentCode, newCode);
       if (!result.success) {
         setFailure(accountErrorMessage(result.error));
+        if (result.error.code === MEMBER_ERRORS.VERIFICATION_LOCKED) clearCooldown();
         if (isAttemptOver(result.error)) setAttempt(null);
         return;
       }
@@ -117,18 +129,32 @@ export default function EmailChangeCard({ email }: { email: string }) {
               />
             </div>
             {failure && <p className="text-sm font-medium text-red-500">{failure}</p>}
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={cancel} disabled={isPending}>
-                취소
-              </Button>
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <Button
-                onClick={complete}
-                disabled={!codesReady || isPending}
-                className="bg-indigo-600 text-white hover:bg-indigo-700"
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={isPending || cooldownSeconds > 0}
+                onClick={() => requestCodes(attempt.newEmail)}
+                className="text-xs text-indigo-600 hover:bg-indigo-50 disabled:text-gray-400"
               >
-                {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                이메일 바꾸기
+                {cooldownSeconds > 0
+                  ? `${cooldownSeconds}초 후 코드 재발송 가능`
+                  : '코드 다시 받기'}
               </Button>
+              <div className="flex gap-2">
+                <Button variant="outline" onClick={cancel} disabled={isPending}>
+                  취소
+                </Button>
+                <Button
+                  onClick={complete}
+                  disabled={!codesReady || isPending}
+                  className="bg-indigo-600 text-white hover:bg-indigo-700"
+                >
+                  {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  이메일 바꾸기
+                </Button>
+              </div>
             </div>
           </>
         ) : (

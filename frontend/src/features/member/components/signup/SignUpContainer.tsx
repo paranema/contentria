@@ -39,6 +39,8 @@ function SignUpFlow({ redirectTo }: { redirectTo: string | null }) {
             verificationCode={signUpFlow.code}
             isLoading={signUpFlow.isLoading}
             error={error}
+            resentNotice={signUpFlow.resentNotice}
+            cooldownSeconds={signUpFlow.cooldownSeconds}
             onCodeChange={signUpFlow.changeCode}
             onResendCode={signUpFlow.resendCode}
             goToPreviousStep={signUpFlow.goToPreviousStep}

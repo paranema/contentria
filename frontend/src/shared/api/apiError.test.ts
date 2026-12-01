@@ -37,8 +37,18 @@ describe('toActionError', () => {
         status: 400,
         code: 'INVALID_REQUEST',
         providers: undefined,
+        retryAfterSeconds: undefined,
       },
     });
+  });
+
+  it('preserves retryAfterSeconds on 429 rate limit errors', () => {
+    const apiError = ApiError.from(429, {
+      code: 'TOO_MANY_REQUESTS',
+      message: 'Too many requests',
+      retryAfterSeconds: 58,
+    });
+    expect(toActionError(apiError).error.retryAfterSeconds).toBe(58);
   });
 
   it('turns anything else into a 500', () => {

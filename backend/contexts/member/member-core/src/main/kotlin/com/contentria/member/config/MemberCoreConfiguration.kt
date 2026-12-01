@@ -2,6 +2,7 @@ package com.contentria.member.config
 
 import com.contentria.member.application.service.AdminSeedPolicy
 import com.contentria.member.application.service.HumanCheckPolicy
+import com.contentria.member.application.service.MailRateLimitPolicy
 import com.contentria.member.application.service.SessionPolicy
 import com.contentria.member.domain.profile.DisplayNameGenerator
 import org.springframework.boot.context.properties.EnableConfigurationProperties
@@ -40,4 +41,15 @@ class MemberCoreConfiguration {
 
     @Bean
     fun memberAdminSeedPolicy(properties: MemberProperties) = AdminSeedPolicy(properties.admin.seedEmails)
+
+    @Bean
+    fun memberMailRateLimitPolicy(properties: MemberProperties): MailRateLimitPolicy = with(properties.mail.rateLimit) {
+        MailRateLimitPolicy(
+            enabled = enabled,
+            cooldown = cooldown,
+            maxPerRecipientPerHour = maxPerRecipientPerHour,
+            maxPerIpPerMinute = maxPerIpPerMinute,
+            maxPerIpPerHour = maxPerIpPerHour,
+        )
+    }
 }

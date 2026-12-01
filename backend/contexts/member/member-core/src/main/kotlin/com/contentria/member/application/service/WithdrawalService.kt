@@ -1,6 +1,8 @@
 package com.contentria.member.application.service
 
+import com.contentria.member.application.provided.CheckMailRateLimitUseCase
 import com.contentria.member.application.provided.CompleteWithdrawalUseCase
+import com.contentria.member.application.provided.MailSendAction
 import com.contentria.member.application.provided.MemberUseCaseException.VerificationFailed.Reason
 import com.contentria.member.application.provided.StartWithdrawalUseCase
 import com.contentria.member.application.required.AccountRepository
@@ -37,13 +39,15 @@ class WithdrawalService(
     private val codes: VerificationCodeGenerator,
     private val codeSender: VerificationCodeSender,
     private val sessions: SessionService,
+    private val mailRateLimits: CheckMailRateLimitUseCase,
     private val transactions: TransactionTemplate,
     private val clock: Clock,
 ) : StartWithdrawalUseCase, CompleteWithdrawalUseCase {
 
     @Transactional
-    override fun start(accountId: UUID): UUID {
+    override fun start(accountId: UUID, clientIp: String?): UUID {
         val account = accounts.loadActive(accountId)
+        mailRateLimits.checkAndRecord(MailSendAction.WITHDRAWAL_CODE, account.email, clientIp)
         attempts.deleteByAccountId(account.id)
 
         val code = codes.generate()
@@ -58,7 +62,12 @@ class WithdrawalService(
                 ?: return@runCodeChecked CodeChecked.Rejected(Reason.EXPIRED)
             attempt.verify(code, clock.instant())
                 .recordOn(attempt, attempts::save, attempts::delete)
-                ?.let { return@runCodeChecked CodeChecked.Rejected(it) }
+                ?.let { reason ->
+                    if (reason == Reason.LOCKED) {
+                        mailRateLimits.clearCooldown(MailSendAction.WITHDRAWAL_CODE, attempt.email)
+                    }
+                    return@runCodeChecked CodeChecked.Rejected(reason)
+                }
 
             val account = accounts.loadActive(accountId)
             val previousEmail = account.email
@@ -70,6 +79,7 @@ class WithdrawalService(
             emailChanges.deleteByAccountId(accountId)
             loginAttempts.deleteByEmail(previousEmail)
             passwordTokens.deleteByAccountId(accountId)
+            mailRateLimits.clearCooldown(MailSendAction.WITHDRAWAL_CODE, previousEmail)
             sessions.endAllFor(accountId)
             CodeChecked.Done(Unit)
         }

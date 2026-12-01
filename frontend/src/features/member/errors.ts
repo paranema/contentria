@@ -6,6 +6,7 @@ export const MEMBER_ERRORS = {
   VERIFICATION_MISMATCH: 'VERIFICATION_MISMATCH',
   VERIFICATION_LOCKED: 'VERIFICATION_LOCKED',
   VERIFICATION_EXPIRED: 'VERIFICATION_EXPIRED',
+  TOO_MANY_REQUESTS: 'TOO_MANY_REQUESTS',
 } as const;
 
 /** 인증 코드 입력 시도가 잠기거나 만료되어 처음부터 다시 시작해야 하는지 판별합니다. */
@@ -56,7 +57,7 @@ const DEFAULT_MESSAGE = '문제가 발생했습니다. 다시 시도해 주세�
 
 /** 실패한 회원 요청에 대해 사용자에게 표시할 한국어 안내 문구를 반환합니다. */
 export function memberErrorMessage(
-  error: Pick<SerializedError, 'code' | 'providers'> | null | undefined
+  error: Pick<SerializedError, 'code' | 'providers' | 'retryAfterSeconds'> | null | undefined
 ): string | null {
   if (!error) return null;
   if (error.code === 'EMAIL_ALREADY_REGISTERED') {
@@ -65,11 +66,23 @@ export function memberErrorMessage(
       ? `이미 가입된 이메일입니다. ${ways.join(' 또는 ')}로 로그인해 주세요.`
       : '이미 가입된 이메일입니다. 로그인해 주세요.';
   }
+  if (error.code === MEMBER_ERRORS.TOO_MANY_REQUESTS) {
+    const wait = error.retryAfterSeconds;
+    if (wait && wait >= 60) {
+      return `요청이 너무 많습니다. 약 ${Math.ceil(wait / 60)}분 후에 다시 시도해 주세요.`;
+    }
+    if (wait && wait > 0) {
+      return `잠시 후(${wait}초 뒤) 다시 요청해 주세요.`;
+    }
+    return '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.';
+  }
   return MESSAGES[error.code] ?? DEFAULT_MESSAGE;
 }
 
 /** 계정 설정 화면에서 발생한 요청 실패에 대한 한국어 안내 문구를 반환합니다. */
-export function accountErrorMessage(error: Pick<SerializedError, 'code'>): string {
+export function accountErrorMessage(
+  error: Pick<SerializedError, 'code' | 'providers' | 'retryAfterSeconds'>
+): string {
   if (error.code === 'SOCIAL_LOGIN_FAILED') {
     return 'Google 연동에 실패했습니다. 다시 시도해 주세요.';
   }

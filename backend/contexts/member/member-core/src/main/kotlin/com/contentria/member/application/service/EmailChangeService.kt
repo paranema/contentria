@@ -1,7 +1,9 @@
 package com.contentria.member.application.service
 
+import com.contentria.member.application.provided.CheckMailRateLimitUseCase
 import com.contentria.member.application.provided.CompleteEmailChangeUseCase
 import com.contentria.member.application.provided.IssuedSession
+import com.contentria.member.application.provided.MailSendAction
 import com.contentria.member.application.provided.MemberUseCaseException
 import com.contentria.member.application.provided.MemberUseCaseException.VerificationFailed.Reason
 import com.contentria.member.application.provided.StartEmailChangeUseCase
@@ -35,17 +37,19 @@ class EmailChangeService(
     private val codes: VerificationCodeGenerator,
     private val codeSender: VerificationCodeSender,
     private val sessions: SessionService,
+    private val mailRateLimits: CheckMailRateLimitUseCase,
     private val events: ApplicationEventPublisher,
     private val transactions: TransactionTemplate,
     private val clock: Clock,
 ) : StartEmailChangeUseCase, CompleteEmailChangeUseCase {
 
     @Transactional
-    override fun start(accountId: UUID, newEmail: String): UUID {
+    override fun start(accountId: UUID, newEmail: String, clientIp: String?): UUID {
         val account = accounts.loadActive(accountId)
         val normalized = EmailAddresses.normalize(newEmail)
         if (normalized == account.email) throw MemberUseCaseException.EmailUnchanged()
         if (accounts.findByEmail(normalized) != null) throw MemberUseCaseException.EmailInUse()
+        mailRateLimits.checkAndRecord(MailSendAction.EMAIL_CHANGE_CODE, account.email, clientIp)
 
         // 재요청 시 기존에 발급된 코드 쌍을 무효화합니다.
         attempts.deleteByAccountId(account.id)
@@ -65,7 +69,14 @@ class EmailChangeService(
                 ?: return@runCodeChecked CodeChecked.Rejected(Reason.EXPIRED)
             attempt.verify(currentAddressCode, newAddressCode, clock.instant())
                 .recordOn(attempt, attempts::save, attempts::delete)
-                ?.let { return@runCodeChecked CodeChecked.Rejected(it) }
+                ?.let { reason ->
+                    if (reason == Reason.LOCKED) {
+                        accounts.findById(accountId)?.let {
+                            mailRateLimits.clearCooldown(MailSendAction.EMAIL_CHANGE_CODE, it.email)
+                        }
+                    }
+                    return@runCodeChecked CodeChecked.Rejected(reason)
+                }
             attempts.delete(attempt)
 
             val account = accounts.loadActive(accountId)
@@ -76,6 +87,7 @@ class EmailChangeService(
             account.changeToVerifiedEmail(attempt.email)
             // 이전 이메일 주소로 이미 발송된 비밀번호 링크가 변경 이후에도 사용되지 않도록 폐기합니다.
             passwordTokens.deleteByAccountId(account.id)
+            mailRateLimits.clearCooldown(MailSendAction.EMAIL_CHANGE_CODE, previous)
             events.publishEvent(AccountNoticeRequested(previous, AccountNotice.EmailChanged))
             CodeChecked.Done(sessions.restartFor(account))
         }

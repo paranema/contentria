@@ -8,6 +8,7 @@ import { useGoogleOAuth } from '../oauth';
 import { RECAPTCHA_ACTIONS } from '../recaptcha';
 import { HumanProof } from '../types';
 import { useInvisibleRecaptcha } from './useInvisibleRecaptcha';
+import { DEFAULT_RESEND_COOLDOWN_SECONDS, useResendCooldown } from './useResendCooldown';
 import { useSignedIn } from './useSignedIn';
 
 /**
@@ -27,23 +28,33 @@ function useSignUpFlowLogic() {
   const [codeRequestOrigin, setCodeRequestOrigin] = useState<CodeRequestOrigin>('start');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<SerializedError | null>(null);
+  const [resentNotice, setResentNotice] = useState<string | null>(null);
   const invisibleToken = useInvisibleRecaptcha();
   const { startGoogleLogin } = useGoogleOAuth();
   const signedIn = useSignedIn();
+  const { remainingSeconds: cooldownSeconds, startCooldown, clearCooldown } = useResendCooldown();
 
   async function sendCode(to: string, proof: HumanProof, origin: CodeRequestOrigin) {
     setCodeRequestOrigin(origin);
     setIsLoading(true);
     setError(null);
+    setResentNotice(null);
     const result = await startSignUpAction({ email: to, ...proof });
     setIsLoading(false);
     if (result.success) {
       setAttemptId(result.data.attemptId);
       setCode('');
       setStep(origin === 'resend' ? 'verify_code' : 'password');
+      startCooldown(DEFAULT_RESEND_COOLDOWN_SECONDS);
+      if (origin === 'resend') {
+        setResentNotice('새 인증 코드를 보냈습니다.');
+      }
     } else if (result.error.code === MEMBER_ERRORS.RECAPTCHA_CHALLENGE_REQUIRED) {
       setStep('recaptcha_v2_challenge');
     } else {
+      if (result.error.code === MEMBER_ERRORS.TOO_MANY_REQUESTS && result.error.retryAfterSeconds) {
+        startCooldown(result.error.retryAfterSeconds);
+      }
       setError(result.error);
       setStep(origin === 'resend' ? 'verify_code' : 'email');
     }
@@ -75,12 +86,14 @@ function useSignUpFlowLogic() {
     setPassword(value);
     setCode('');
     setError(null);
+    setResentNotice(null);
     setStep('verify_code');
   }
 
   async function changeCode(value: string) {
     setCode(value);
     setError(null);
+    setResentNotice(null);
     if (value.length !== 6 || !attemptId) return;
     setIsLoading(true);
     const result = await completeSignUpAction({ attemptId, code: value, password });
@@ -91,6 +104,9 @@ function useSignUpFlowLogic() {
       setError(result.error);
       setCode('');
     } else if (isAttemptOver(result.error) || result.error.code === 'EMAIL_ALREADY_REGISTERED') {
+      if (result.error.code === MEMBER_ERRORS.VERIFICATION_LOCKED) {
+        clearCooldown();
+      }
       setError(result.error);
       setPassword('');
       setCode('');
@@ -108,6 +124,7 @@ function useSignUpFlowLogic() {
 
   function goToPreviousStep() {
     setError(null);
+    setResentNotice(null);
     if (step === 'verify_code') {
       setCode('');
       setStep('password');
@@ -125,6 +142,8 @@ function useSignUpFlowLogic() {
     code,
     isLoading,
     error,
+    resentNotice,
+    cooldownSeconds,
     submitEmail,
     submitRecaptchaV2,
     resendCode,

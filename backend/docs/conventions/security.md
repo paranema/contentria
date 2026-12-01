@@ -160,5 +160,4 @@ val url = "https://example.com/login?error=${exception.message}"
 
 ## 속도 제한 현황
 
-현재 API 레벨의 속도 제한(Rate Limiting)은 구현되어 있지 않습니다.
-무차별 대입 공격(Brute Force) 및 이메일 발송 남용에 대한 방어는 reCAPTCHA v3 사람 확인에 의존하고 있습니다. 상세 보류 현황은 [contexts/member/02-implementation.md](../contexts/member/02-implementation.md)를 참고합니다.
+인증 코드 및 비밀번호 링크 메일 발송 엔드포인트에는 수신자 이메일 기준 재발송 쿨다운(60초)·시간당 한도(5회)와 클라이언트 IP 기준 분당(5회)·시간당(20회) 속도 제한(`MailRateLimitService`, `429 TOO_MANY_REQUESTS` 및 `Retry-After` 헤더)이 reCAPTCHA 사람 확인과 함께 적용되어 있습니다. 그 외 일반 조회·쓰기 API 전반에 대한 공통 게이트웨이 속도 제한은 아직 구현되어 있지 않습니다.

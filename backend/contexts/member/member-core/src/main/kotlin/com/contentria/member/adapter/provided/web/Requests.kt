@@ -84,4 +84,9 @@ data class SessionResponse(val accountId: UUID, val accessTokenExpiresAt: Instan
 
 data class MyCredentialsResponse(val providers: List<String>)
 
-data class ErrorResponse(val code: String, val message: String, val providers: Set<String>? = null)
+data class ErrorResponse(
+    val code: String,
+    val message: String,
+    val providers: Set<String>? = null,
+    val retryAfterSeconds: Long? = null,
+)
