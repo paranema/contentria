@@ -1,7 +1,8 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { Film, Heart, MessageCircle, Play } from 'lucide-react';
+import { ArrowRight, Film, Heart, MessageCircle, Play } from 'lucide-react';
 import { formatPostDate } from '@/shared/lib/dateFormatUtil';
+import { formatPostSummary } from '../../markdown/summary';
 import { PostListItem } from '../../types';
 
 export interface PostCardMedia {
@@ -32,80 +33,110 @@ function formatDuration(durationMs: number | null): string {
 /** 블로그 글 목록에 표시되는 발행 글 아티클 카드입니다. */
 export default function PostCard({ blogSlug, post, categoryName, counts, media }: PostCardProps) {
   const hasMedia = Boolean(media?.thumbnailUrl || media?.hasVideo);
+  const summaryText = formatPostSummary(post.summary);
 
   return (
-    <article className="py-6 first:pt-2">
+    <article>
       <Link
         href={`/@${blogSlug}/${post.slug}`}
-        className="group flex flex-col-reverse gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6"
+        className="group block rounded-2xl border border-gray-200/80 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-indigo-200/90 hover:shadow-md sm:p-6"
       >
-        <div className="min-w-0 flex-1">
-          {categoryName && (
-            <span className="mb-2 inline-block rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-600">
-              {categoryName}
-            </span>
+        <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+          <div className="min-w-0 flex-1">
+            {(categoryName || post.publishedAt) && (
+              <div className="mb-2.5 flex flex-wrap items-center gap-2 text-xs">
+                {categoryName && (
+                  <span className="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 font-semibold text-indigo-600">
+                    {categoryName}
+                  </span>
+                )}
+                {categoryName && post.publishedAt && (
+                  <span className="text-gray-300" aria-hidden>
+                    ·
+                  </span>
+                )}
+                {post.publishedAt && (
+                  <time dateTime={post.publishedAt} className="font-medium text-gray-400">
+                    {formatPostDate(post.publishedAt)}
+                  </time>
+                )}
+              </div>
+            )}
+
+            <h2 className="break-keep text-lg font-bold leading-snug tracking-tight text-gray-900 transition-colors group-hover:text-indigo-600 sm:text-[19px]">
+              {post.title}
+            </h2>
+
+            {summaryText && (
+              <p className="mt-2 line-clamp-2 break-keep text-sm leading-relaxed text-gray-600">
+                {summaryText}
+              </p>
+            )}
+          </div>
+
+          {hasMedia && media && (
+            <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-xl border border-gray-200/80 bg-slate-900 sm:w-44 md:w-52">
+              {media.thumbnailUrl ? (
+                <Image
+                  src={media.thumbnailUrl}
+                  alt={post.title}
+                  fill
+                  sizes="(max-width: 640px) 100vw, 208px"
+                  className="object-cover transition duration-300 group-hover:scale-[1.03]"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-800 to-slate-900 text-slate-400">
+                  <Film className="h-6 w-6" />
+                </div>
+              )}
+
+              {media.hasVideo && (
+                <>
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+                  {media.isVideoReady && (
+                    <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition duration-200 group-hover:scale-105 group-hover:bg-indigo-600/90">
+                        <Play className="ml-0.5 h-4 w-4 fill-current" />
+                      </span>
+                    </div>
+                  )}
+                  <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-md bg-black/75 px-1.5 py-0.5 font-mono text-[10px] font-medium text-white backdrop-blur-sm">
+                    <Play className="h-2.5 w-2.5 fill-current" />
+                    {media.isVideoReady ? formatDuration(media.videoDurationMs) : '준비 중'}
+                  </span>
+                </>
+              )}
+            </div>
           )}
+        </div>
 
-          <h2 className="break-keep text-lg font-bold leading-snug tracking-tight text-gray-900 transition-colors group-hover:text-indigo-600 sm:text-xl">
-            {post.title}
-          </h2>
-
-          <p className="mt-2 line-clamp-2 break-keep text-sm leading-relaxed text-gray-600">
-            {post.summary}
-          </p>
-
-          <div className="mt-3.5 flex flex-wrap items-center gap-3 text-xs text-gray-400">
-            {post.publishedAt && <span>{formatPostDate(post.publishedAt)}</span>}
-
+        <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-3.5 text-xs">
+          <div className="flex items-center gap-3.5 text-gray-500">
             {counts && (
               <>
-                <span className="text-gray-300">·</span>
                 <span
-                  className="inline-flex items-center gap-1 text-gray-500"
+                  className="inline-flex items-center gap-1"
                   aria-label={`좋아요 ${counts.likes}개`}
                 >
-                  <Heart className="h-3.5 w-3.5" />
+                  <Heart className="h-3.5 w-3.5 text-gray-400" />
                   {counts.likes}
                 </span>
                 <span
-                  className="inline-flex items-center gap-1 text-gray-500"
+                  className="inline-flex items-center gap-1"
                   aria-label={`댓글 ${counts.comments}개`}
                 >
-                  <MessageCircle className="h-3.5 w-3.5" />
+                  <MessageCircle className="h-3.5 w-3.5 text-gray-400" />
                   {counts.comments}
                 </span>
               </>
             )}
           </div>
+
+          <span className="inline-flex items-center gap-1 font-semibold text-gray-400 transition-colors group-hover:text-indigo-600">
+            글 읽기
+            <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+          </span>
         </div>
-
-        {hasMedia && media && (
-          <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-xl border border-gray-200/80 bg-slate-900 sm:w-44 md:w-48">
-            {media.thumbnailUrl ? (
-              <Image
-                src={media.thumbnailUrl}
-                alt={post.title}
-                fill
-                sizes="(max-width: 640px) 100vw, 192px"
-                className="object-cover transition duration-300 group-hover:scale-[1.03]"
-              />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-800 to-slate-900 text-slate-400">
-                <Film className="h-6 w-6" />
-              </div>
-            )}
-
-            {media.hasVideo && (
-              <>
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
-                <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-md bg-black/75 px-1.5 py-0.5 font-mono text-[10px] font-medium text-white backdrop-blur-sm">
-                  <Play className="h-2.5 w-2.5 fill-current" />
-                  {media.isVideoReady ? formatDuration(media.videoDurationMs) : '준비 중'}
-                </span>
-              </>
-            )}
-          </div>
-        )}
       </Link>
     </article>
   );

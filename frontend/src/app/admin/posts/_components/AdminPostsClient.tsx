@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import CustomPagination from '@/shared/components/CustomPagination';
+import { formatPostSummary } from '@/features/publishing/markdown/summary';
 import { Button } from '@/shared/ui/button';
 import {
   Dialog,
@@ -362,9 +363,9 @@ export default function AdminPostsClient({
                               </span>
                             )}
                           </div>
-                          {post.summary && (
+                          {formatPostSummary(post.summary) && (
                             <p className="mt-0.5 line-clamp-1 text-xs text-gray-500">
-                              {post.summary}
+                              {formatPostSummary(post.summary)}
                             </p>
                           )}
                         </td>

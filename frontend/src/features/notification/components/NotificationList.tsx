@@ -2,10 +2,12 @@
 
 import { formatPostDate } from '@/shared/lib/dateFormatUtil';
 import { Button } from '@/shared/ui/button';
+import { useQueryClient } from '@tanstack/react-query';
 import { Bell, CheckCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { markAllReadAction, markReadAction } from '../api/notifications';
+import { notificationKeys } from '../hooks/keys';
 import { NotificationEntries, NotificationEntry } from '../types';
 
 interface NotificationListProps {
@@ -33,6 +35,7 @@ export function formatNotificationSentence(entry: NotificationEntry): string {
 /** 최신순으로 알림 목록을 표시하며, 알림을 열면 읽음 처리 후 대상 글로 이동합니다. (notification 01-rules 흐름 3) */
 export default function NotificationList({ initial, loadMore }: NotificationListProps) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [entries, setEntries] = useState(initial.entries);
   const [cursor, setCursor] = useState(initial.nextCursor);
   const [isPending, startTransition] = useTransition();
@@ -44,6 +47,7 @@ export default function NotificationList({ initial, loadMore }: NotificationList
         setEntries((list) =>
           list.map((e) => (e.notificationId === entry.notificationId ? { ...e, read: true } : e))
         );
+        void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
       }
       if (entry.post) router.push(entry.post.href);
     });
@@ -51,7 +55,13 @@ export default function NotificationList({ initial, loadMore }: NotificationList
   const readAll = () =>
     startTransition(async () => {
       const result = await markAllReadAction();
-      if (result.success) setEntries((list) => list.map((e) => ({ ...e, read: true })));
+      if (result.success) {
+        setEntries((list) => list.map((e) => ({ ...e, read: true })));
+        queryClient.setQueryData<number>(notificationKeys.unreadCount(), 0);
+        queryClient.setQueryData<NotificationEntry[]>(notificationKeys.preview(), (prev) =>
+          prev ? prev.map((item) => ({ ...item, read: true })) : prev
+        );
+      }
     });
 
   const more = () =>

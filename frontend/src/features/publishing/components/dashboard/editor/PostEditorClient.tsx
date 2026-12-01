@@ -42,7 +42,7 @@ import {
 import { ForwardRefEditor } from './ForwardRefEditor';
 import CustomInsertImage, { ImageUploader } from './CustomInsertImage';
 import CustomImageDialog from './CustomImageDialog';
-import PublishPostDialog from './PublishPostDialog';
+import PublishPostDialog, { PublishDialogMode } from './PublishPostDialog';
 import { editorSyntaxHighlighting } from './editorCodeHighlight';
 import { codeFenceOnEnterPlugin } from './codeFenceOnEnterPlugin';
 import { mdxEditorKoTranslation } from './mdxEditorKoTranslation';
@@ -63,6 +63,7 @@ import {
   writePostAction,
 } from '../../../api/posts';
 import { publishingErrorMessage } from '../../../errors';
+import { deriveSummaryFromMarkdown } from '../../../markdown/deriveSummary';
 import { CategoryView, PostRequest, PostStatus, PostView } from '../../../types';
 import {
   AlertCircle,
@@ -74,6 +75,7 @@ import {
   Loader2,
   Lock,
   FileEdit,
+  SlidersHorizontal,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -150,7 +152,7 @@ interface PostEditorClientProps {
  * 에디터 하단 저장 버튼의 동작 유형입니다. (01-rules, 흐름 3~5)
  * 일반 저장(SAVE)은 현재 상태를 유지하며, 발행(PUBLISH)과 재공개(REPUBLISH)는 저장 후 상태를 전환합니다.
  */
-type SaveAction = 'SAVE' | 'PUBLISH' | 'REPUBLISH';
+type SaveAction = 'SAVE' | 'PUBLISH' | 'REPUBLISH' | 'SETTINGS';
 
 /** 카테고리를 지정하지 않은("분류 없음") 상태를 나타내는 선택 값입니다. */
 const NO_CATEGORY = 'none';
@@ -177,9 +179,14 @@ export function PostEditorClient({
     null
   );
 
-  // 출간·재공개 확인 다이얼로그 및 나가기 확인 다이얼로그 상태입니다.
-  const [publishDialogMode, setPublishDialogMode] = useState<'PUBLISH' | 'REPUBLISH' | null>(null);
+  // 출간·재공개·출간 설정 다이얼로그 및 나가기 확인 다이얼로그 상태입니다.
+  const [customSummary, setCustomSummary] = useState<string>(() =>
+    initialData?.summaryWrittenByAuthor ? initialData.summary : ''
+  );
+  const [publishDialogMode, setPublishDialogMode] = useState<PublishDialogMode | null>(null);
   const [draftTitleForDialog, setDraftTitleForDialog] = useState('');
+  const [dialogCustomSummary, setDialogCustomSummary] = useState('');
+  const [derivedSummaryForDialog, setDerivedSummaryForDialog] = useState('');
   const [publishError, setPublishError] = useState<string | null>(null);
   const [isExitDialogOpen, setIsExitDialogOpen] = useState(false);
 
@@ -262,10 +269,11 @@ export function PostEditorClient({
     setFeedback(null);
     setPendingAction('SAVE');
 
+    const trimmedCustomSummary = customSummary.trim();
     const request: PostRequest = {
       title: fields.title,
       body: fields.body,
-      summary: currentPost?.summaryWrittenByAuthor ? currentPost.summary : null,
+      summary: trimmedCustomSummary.length > 0 ? trimmedCustomSummary : null,
       categoryId: selectedCategory === NO_CATEGORY ? null : selectedCategory,
       videoId,
     };
@@ -278,6 +286,7 @@ export function PostEditorClient({
       if (!saved.success) throw saved.error;
 
       setCurrentPost(saved.data);
+      setCustomSummary(saved.data.summaryWrittenByAuthor ? saved.data.summary : '');
       if (wasNew) {
         // 에디터 포커스와 스크롤을 유지한 채 새로고침 대비 주소만 수정 경로로 갱신합니다.
         window.history.replaceState(null, '', `/dashboard/posts/${saved.data.postId}`);
@@ -297,7 +306,7 @@ export function PostEditorClient({
     } finally {
       setPendingAction(null);
     }
-  }, [blogSlug, currentPost, selectedCategory, validateEditorFields, videoId]);
+  }, [blogSlug, currentPost, customSummary, selectedCategory, validateEditorFields, videoId]);
 
   // 작성 중 Cmd+S / Ctrl+S 단축키로 즉시 제자리 저장할 수 있도록 지원합니다.
   useEffect(() => {
@@ -313,21 +322,23 @@ export function PostEditorClient({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleSaveInPlace, isSaving, publishDialogMode]);
 
-  /** 출간 또는 재공개 확인 모달을 엽니다. */
+  /** 출간·재공개·출간 설정 모달을 엽니다. */
   const openPublishDialog = useCallback(
-    (mode: 'PUBLISH' | 'REPUBLISH') => {
+    (mode: PublishDialogMode) => {
       const fields = validateEditorFields();
       if (!fields) return;
 
       setFeedback(null);
       setPublishError(null);
       setDraftTitleForDialog(fields.title.trim());
+      setDialogCustomSummary(customSummary);
+      setDerivedSummaryForDialog(deriveSummaryFromMarkdown(fields.body));
       setPublishDialogMode(mode);
     },
-    [validateEditorFields]
+    [customSummary, validateEditorFields]
   );
 
-  /** 출간 확인 모달에서 확정 버튼을 눌렀을 때 저장·공개 전환 후 발행된 글 화면으로 이동합니다. */
+  /** 모달 확정 시 요약문을 함께 저장하며, 출간·재공개 모드이면 공개 전환 후 글 화면으로 이동합니다. */
   const handleConfirmPublish = useCallback(async () => {
     if (!publishDialogMode) return;
     const fields = validateEditorFields();
@@ -339,10 +350,11 @@ export function PostEditorClient({
     setPublishError(null);
     setPendingAction(publishDialogMode);
 
+    const trimmedDialogSummary = dialogCustomSummary.trim();
     const request: PostRequest = {
       title: fields.title,
       body: fields.body,
-      summary: currentPost?.summaryWrittenByAuthor ? currentPost.summary : null,
+      summary: trimmedDialogSummary.length > 0 ? trimmedDialogSummary : null,
       categoryId: selectedCategory === NO_CATEGORY ? null : selectedCategory,
       videoId,
     };
@@ -352,6 +364,16 @@ export function PostEditorClient({
         ? await revisePostAction(currentPost.postId, request)
         : await writePostAction(blogSlug, request);
       if (!saved.success) throw saved.error;
+
+      setCurrentPost(saved.data);
+      setCustomSummary(saved.data.summaryWrittenByAuthor ? saved.data.summary : '');
+
+      if (publishDialogMode === 'SETTINGS') {
+        setPublishDialogMode(null);
+        setPendingAction(null);
+        setFeedback({ kind: 'saved', message: '출간 설정과 변경사항이 저장되었습니다.' });
+        return;
+      }
 
       const transitioned =
         publishDialogMode === 'PUBLISH'
@@ -364,13 +386,16 @@ export function PostEditorClient({
     } catch (error) {
       setPublishError(
         publishingErrorMessage(error as { code: string }) ??
-          '출간 처리에 실패했습니다. 잠시 후 다시 시도해 주세요.'
+          (publishDialogMode === 'SETTINGS'
+            ? '설정 저장에 실패했습니다. 잠시 후 다시 시도해 주세요.'
+            : '출간 처리에 실패했습니다. 잠시 후 다시 시도해 주세요.')
       );
       setPendingAction(null);
     }
   }, [
     blogSlug,
     currentPost,
+    dialogCustomSummary,
     publishDialogMode,
     router,
     selectedCategory,
@@ -590,6 +615,19 @@ export function PostEditorClient({
           <div className="flex items-center gap-2.5">
             <span className="hidden text-xs text-gray-400 md:inline">⌘S / Ctrl+S 저장</span>
 
+            {status === 'PUBLISHED' && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => openPublishDialog('SETTINGS')}
+                disabled={isSaving}
+                className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50"
+              >
+                <SlidersHorizontal className="h-4 w-4 text-gray-500" />
+                출간 설정
+              </Button>
+            )}
+
             <Button
               type="button"
               variant={status === 'PUBLISHED' ? 'default' : 'outline'}
@@ -641,7 +679,7 @@ export function PostEditorClient({
         </div>
       </div>
 
-      {/* 출간 확인 다이얼로그 */}
+      {/* 출간·출간 설정 다이얼로그 */}
       <PublishPostDialog
         open={publishDialogMode !== null}
         onOpenChange={(open) => {
@@ -654,7 +692,14 @@ export function PostEditorClient({
         title={draftTitleForDialog}
         categoryName={selectedCategoryName}
         hasVideo={Boolean(videoId)}
-        isSubmitting={pendingAction === 'PUBLISH' || pendingAction === 'REPUBLISH'}
+        customSummary={dialogCustomSummary}
+        onCustomSummaryChange={setDialogCustomSummary}
+        derivedSummaryPreview={derivedSummaryForDialog}
+        isSubmitting={
+          pendingAction === 'PUBLISH' ||
+          pendingAction === 'REPUBLISH' ||
+          pendingAction === 'SETTINGS'
+        }
         error={publishError}
         onConfirm={handleConfirmPublish}
       />

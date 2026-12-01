@@ -41,10 +41,10 @@ export default async function BlogLayout({ children, sidebar, params }: BlogLayo
 
   return (
     <>
-      <div className="flex min-h-[100dvh] flex-col bg-white">
+      <div className="flex min-h-[100dvh] flex-col bg-white has-[[data-blog-sidebar]]:bg-gray-50/50">
         <BlogHeader blogSlug={blogSlug} />
 
-        <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col px-4 py-8 sm:px-6 lg:flex-row lg:gap-12 lg:py-12">
+        <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-6 lg:flex-row lg:gap-10 lg:py-10">
           {sidebar}
 
           <main className="min-w-0 flex-1">{children}</main>

@@ -41,6 +41,7 @@ import {
   republishPostAction,
 } from '../../api/posts';
 import { publishingErrorMessage } from '../../errors';
+import { formatPostSummary } from '../../markdown/summary';
 import { PostListItem, PostStatus } from '../../types';
 
 const formatDate = (dateString: string) => {
@@ -240,6 +241,7 @@ export const postColumns: ColumnDef<PostListItem>[] = [
     header: '글 제목',
     cell: ({ row }) => {
       const post = row.original;
+      const summaryText = formatPostSummary(post.summary);
       return (
         <div className="min-w-0 max-w-md lg:max-w-lg">
           <Link
@@ -248,7 +250,7 @@ export const postColumns: ColumnDef<PostListItem>[] = [
           >
             {post.title}
           </Link>
-          {post.summary && <p className="mt-0.5 truncate text-xs text-gray-400">{post.summary}</p>}
+          {summaryText && <p className="mt-0.5 truncate text-xs text-gray-400">{summaryText}</p>}
         </div>
       );
     },
