@@ -68,6 +68,26 @@ class TrafficSql(jdbc: JdbcTemplate) {
         mapOf("posts" to postIds, "today" to today, "since" to Timestamp.from(since)),
     ) { rs, _ -> rs.getObject("post_id", UUID::class.java) to rs.getLong("views") }.toMap()
 
+    /** [since] 이후 플랫폼 전체 실시간 순방문자 수와 조회수를 조회합니다. */
+    fun platformLive(since: Instant): Counts = named.queryForObject(
+        "SELECT count(DISTINCT visitor_key) AS visitors, count(*) AS views FROM analytics.visits WHERE visited_at >= :since",
+        mapOf("since" to Timestamp.from(since)),
+    ) { rs, _ -> Counts(rs.getLong("visitors"), rs.getLong("views")) }!!
+
+    /** `[from, to]` 기간의 플랫폼 전체 일별 합계를 블로그 전체 행(`post_id IS NULL`) 기준으로 조회합니다. */
+    fun platformDays(from: LocalDate, to: LocalDate): Map<LocalDate, Counts> = named.query(
+        "SELECT stat_date, coalesce(sum(visitors), 0) AS visitors, coalesce(sum(views), 0) AS views " +
+            "FROM analytics.daily_statistics WHERE post_id IS NULL AND stat_date BETWEEN :from AND :to GROUP BY stat_date",
+        mapOf("from" to from, "to" to to),
+    ) { rs, _ -> rs.getDate("stat_date").toLocalDate() to Counts(rs.getLong("visitors"), rs.getLong("views")) }.toMap()
+
+    /** [today] 이전 모든 날짜에 대한 플랫폼 전체 누적 합계를 조회합니다. */
+    fun platformTotalBefore(today: LocalDate): Counts = named.queryForObject(
+        "SELECT coalesce(sum(visitors), 0) AS visitors, coalesce(sum(views), 0) AS views " +
+            "FROM analytics.daily_statistics WHERE post_id IS NULL AND stat_date < :today",
+        mapOf("today" to today),
+    ) { rs, _ -> Counts(rs.getLong("visitors"), rs.getLong("views")) }!!
+
     data class Counts(val visitors: Long, val views: Long) {
         operator fun plus(other: Counts) = Counts(visitors + other.visitors, views + other.views)
 

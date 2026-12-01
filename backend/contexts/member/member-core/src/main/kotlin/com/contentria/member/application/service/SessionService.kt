@@ -8,6 +8,7 @@ import com.contentria.member.application.required.AccessTokenCodec
 import com.contentria.member.application.required.AccountRepository
 import com.contentria.member.application.required.RefreshTokenRepository
 import com.contentria.member.domain.account.Account
+import com.contentria.member.domain.account.Role
 import com.contentria.member.domain.session.RefreshToken
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -28,10 +29,14 @@ class SessionService(
     private val accessTokens: AccessTokenCodec,
     private val policy: SessionPolicy,
     private val clock: Clock,
+    private val seedPolicy: AdminSeedPolicy = AdminSeedPolicy(),
 ) : RefreshSessionUseCase, LogoutUseCase {
 
-    /** 계정 인증을 마친 뒤 호출자의 트랜잭션 안에서 새 세션을 발급합니다. */
+    /** 계정 인증을 마친 뒤 호출자의 트랜잭션 안에서 새 세션을 발급합니다. 시드 관리자 이메일이면 ADMIN 역할을 함께 보장합니다. */
     fun startFor(account: Account): IssuedSession {
+        if (account.status.canAuthenticate && seedPolicy.isSeedAdmin(account.email) && !account.hasRole(Role.ADMIN)) {
+            account.grant(Role.ADMIN)
+        }
         val now = clock.instant()
         val access = accessTokens.issue(account.id, account.roles, now)
         val refresh = RefreshToken.issue(account.id, now, policy.refreshTokenTtl)

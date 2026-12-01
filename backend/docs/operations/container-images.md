@@ -71,7 +71,7 @@ done
 ### 환경 변수 주입
 
 - 각 앱의 `.env.sample`을 기준으로 환경 설정을 구성합니다.
-- `.env` 파일이나 비밀키를 이미지 내부에 포함하지 않습니다. 로컬 환경에서는 `--env-file`, Kubernetes에서는 Secret 및 ConfigMap으로 환경 변수를 주입합니다.
+- `.env` 파일이나 비밀키를 이미지 내부에 포함하지 않습니다. 로컬 컨테이너 검증 시에는 셸에서 `.env`를 로드해 `-e <변수명>`으로 전달하고(`docker run --env-file`은 우측 `#` 인라인 주석을 제거하지 않으므로 사용하지 않음), Kubernetes에서는 Secret 및 ConfigMap으로 환경 변수를 주입합니다.
 - 컨테이너 내부의 `localhost`는 격리된 컨테이너 자신을 가리키므로, 외부 인프라(DB, Kafka 등) 연결 시 컨테이너에서 접근 가능한 DNS 또는 서비스 IP를 지정합니다.
 
 ### 보안 실행 권한
@@ -107,9 +107,15 @@ flowchart TD
 `batch` 이미지는 컨테이너 실행 인자로 잡 이름을 전달받아 실행된 후 프로세스가 종료됩니다.
 
 ```bash
-docker run --rm --read-only --tmpfs /tmp:rw,mode=1777 \
-  --env-file backend/apps/batch/.env contentria/batch:local \
-  --spring.batch.job.name=analyticsDailyStatistics
+(
+  set -a; . backend/apps/batch/.env; set +a
+  docker run --rm --read-only --tmpfs /tmp:rw,mode=1777 \
+    -e DATABASE_URL -e DATABASE_USERNAME -e DATABASE_PASSWORD \
+    -e MEDIA_PUBLIC_BASE_URL -e R2_ENDPOINT -e R2_BUCKET_NAME \
+    -e R2_ACCESS_KEY_ID -e R2_SECRET_ACCESS_KEY \
+    contentria/batch:local \
+    --spring.batch.job.name=analyticsDailyStatistics
+)
 ```
 
 | 잡 이름                    | 수행 작업           |

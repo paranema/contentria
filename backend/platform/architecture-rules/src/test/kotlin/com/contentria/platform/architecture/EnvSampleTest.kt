@@ -19,10 +19,9 @@ class EnvSampleTest {
             writeText(
                 """
                 # [필수][비밀] 설명. KEY=처럼 비워 두면 빈 문자열이 된다
-                DATABASE_PASSWORD=
+                DATABASE_PASSWORD=   # 우측 인라인 주석 설명
                 # DATABASE_URL=jdbc:postgresql://localhost:5432/contentria
-                #   Docker: docker run --env-file .env
-                MEMBER_COOKIE_SECURE=false
+                MEMBER_COOKIE_SECURE=false   # 로컬 HTTP 환경은 false
                 """.trimIndent(),
             )
         }

@@ -6,5 +6,6 @@ export const PATHS = {
   POLICY_PRIVACY: '/policy?tab=privacy',
   POLICY_TERMS: '/policy?tab=terms',
   DASHBOARD: '/dashboard',
+  ADMIN: '/admin',
   NEW_POST: '/posts/new',
 } as const;

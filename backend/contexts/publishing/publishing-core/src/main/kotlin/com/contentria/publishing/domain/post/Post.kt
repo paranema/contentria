@@ -60,7 +60,7 @@ import java.util.UUID
 @NamedQuery(
     name = "Post.findPublishedInBlog",
     query = "select p.id as postId, b.slug as blogSlug, p.categoryId as categoryId, p.title as title, " +
-        "p.summary as summary, p.status as status, p.publishedAt as publishedAt, p.slug as slug, " +
+        "p.summary as summary, p.status as status, p.hiddenByAdmin as hiddenByAdmin, p.publishedAt as publishedAt, p.slug as slug, " +
         "p.updatedAt as updatedAt, b.ownerId as authorId from Post p join Blog b on b.id = p.blogId where p.blogId = ?1 and " +
         "p.status = com.contentria.publishing.domain.post.PostStatus.PUBLISHED order by p.publishedAt desc, p.id desc " +
         "limit ?2 offset ?3",
@@ -72,7 +72,7 @@ import java.util.UUID
 @NamedQuery(
     name = "Post.findPublishedInCategories",
     query = "select p.id as postId, b.slug as blogSlug, p.categoryId as categoryId, p.title as title, " +
-        "p.summary as summary, p.status as status, p.publishedAt as publishedAt, p.slug as slug, " +
+        "p.summary as summary, p.status as status, p.hiddenByAdmin as hiddenByAdmin, p.publishedAt as publishedAt, p.slug as slug, " +
         "p.updatedAt as updatedAt, b.ownerId as authorId from Post p join Blog b on b.id = p.blogId where p.blogId = ?1 and " +
         "p.categoryId in ?4 and p.status = com.contentria.publishing.domain.post.PostStatus.PUBLISHED order by " +
         "p.publishedAt desc, p.id desc limit ?2 offset ?3",
@@ -85,7 +85,7 @@ import java.util.UUID
 @NamedQuery(
     name = "Post.findRecentPublished",
     query = "select p.id as postId, b.slug as blogSlug, p.categoryId as categoryId, p.title as title, " +
-        "p.summary as summary, p.status as status, p.publishedAt as publishedAt, p.slug as slug, " +
+        "p.summary as summary, p.status as status, p.hiddenByAdmin as hiddenByAdmin, p.publishedAt as publishedAt, p.slug as slug, " +
         "p.updatedAt as updatedAt, b.ownerId as authorId from Post p join Blog b on b.id = p.blogId where p.status = " +
         "com.contentria.publishing.domain.post.PostStatus.PUBLISHED order by p.publishedAt desc, p.id desc limit ?1 offset ?2",
 )
@@ -96,7 +96,7 @@ import java.util.UUID
 @NamedQuery(
     name = "Post.findRecentPublishedWithVideo",
     query = "select p.id as postId, b.slug as blogSlug, p.categoryId as categoryId, p.title as title, " +
-        "p.summary as summary, p.status as status, p.publishedAt as publishedAt, p.slug as slug, " +
+        "p.summary as summary, p.status as status, p.hiddenByAdmin as hiddenByAdmin, p.publishedAt as publishedAt, p.slug as slug, " +
         "p.updatedAt as updatedAt, b.ownerId as authorId from Post p join Blog b on b.id = p.blogId where p.status = " +
         "com.contentria.publishing.domain.post.PostStatus.PUBLISHED and p.videoId is not null " +
         "order by p.publishedAt desc, p.id desc limit ?1 offset ?2",
@@ -108,11 +108,32 @@ import java.util.UUID
 @NamedQuery(
     name = "Post.findInBlogByUpdate",
     query = "select p.id as postId, b.slug as blogSlug, p.categoryId as categoryId, p.title as title, " +
-        "p.summary as summary, p.status as status, p.publishedAt as publishedAt, p.slug as slug, " +
+        "p.summary as summary, p.status as status, p.hiddenByAdmin as hiddenByAdmin, p.publishedAt as publishedAt, p.slug as slug, " +
         "p.updatedAt as updatedAt, b.ownerId as authorId from Post p join Blog b on b.id = p.blogId where p.blogId = ?1 " +
         "order by p.updatedAt desc, p.id desc limit ?2 offset ?3",
 )
 @NamedQuery(name = "Post.countInBlog", query = "select count(p) from Post p where p.blogId = ?1")
+@NamedQuery(
+    name = "Post.countStatsByBlogs",
+    query = "select p.blogId as blogId, " +
+        "sum(case when p.status = com.contentria.publishing.domain.post.PostStatus.PUBLISHED then 1L else 0L end) as publishedCount, " +
+        "sum(case when p.status = com.contentria.publishing.domain.post.PostStatus.PRIVATE then 1L else 0L end) as privateCount " +
+        "from Post p where p.blogId in ?1 group by p.blogId",
+)
+@NamedQuery(
+    name = "Post.findForAdmin",
+    query = "select p.id as postId, b.id as blogId, b.slug as blogSlug, b.title as blogTitle, " +
+        "b.ownerId as authorId, p.title as title, p.summary as summary, p.slug as slug, " +
+        "p.status as status, p.hiddenByAdmin as hiddenByAdmin, p.videoId as videoId, p.publishedAt as publishedAt, p.updatedAt as updatedAt " +
+        "from Post p join Blog b on b.id = p.blogId where p.status in ?2 and " +
+        "(lower(p.title) like ?1 or lower(b.slug) like ?1 or lower(b.title) like ?1) " +
+        "order by coalesce(p.publishedAt, p.updatedAt) desc, p.id desc limit ?3 offset ?4",
+)
+@NamedQuery(
+    name = "Post.countForAdmin",
+    query = "select count(p) from Post p join Blog b on b.id = p.blogId where p.status in ?2 and " +
+        "(lower(p.title) like ?1 or lower(b.slug) like ?1 or lower(b.title) like ?1)",
+)
 class Post private constructor(
     id: UUID,
     blogId: UUID,
@@ -157,6 +178,11 @@ class Post private constructor(
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
     var status: PostStatus = PostStatus.DRAFT
+        protected set
+
+    /** 관리자가 운영 정책에 따라 비공개로 전환했는지 여부입니다. true이면 작성자가 직접 공개로 되돌릴 수 없습니다. */
+    @Column(name = "hidden_by_admin", nullable = false)
+    var hiddenByAdmin: Boolean = false
         protected set
 
     /** 최초 발행 시각이며, 이후 비공개 전환 후 재발행하더라도 변경되지 않습니다. */
@@ -206,12 +232,28 @@ class Post private constructor(
     fun hide() {
         if (status != PostStatus.PUBLISHED) throw PostException.StatusTransitionNotAllowed(status, "be hidden")
         status = PostStatus.PRIVATE
+        hiddenByAdmin = false
     }
 
-    /** 비공개 글을 다시 공개합니다 (`PRIVATE` -> `PUBLISHED`). 최초 발행 시각을 유지하며 신규 발행으로 취급하지 않습니다. */
+    /** 관리자가 발행된 글을 비공개로 전환합니다 (`PUBLISHED` -> `PRIVATE`, 작성자 재공개 잠금). */
+    fun hideByAdmin() {
+        if (status != PostStatus.PUBLISHED) throw PostException.StatusTransitionNotAllowed(status, "be hidden")
+        status = PostStatus.PRIVATE
+        hiddenByAdmin = true
+    }
+
+    /** 비공개 글을 다시 공개합니다 (`PRIVATE` -> `PUBLISHED`). 관리자가 비공개 처리한 글은 작성자가 직접 풀 수 없습니다. */
     fun republish() {
+        if (hiddenByAdmin) throw PostException.HiddenByAdmin()
         if (status != PostStatus.PRIVATE) throw PostException.StatusTransitionNotAllowed(status, "be republished")
         status = PostStatus.PUBLISHED
+    }
+
+    /** 관리자가 비공개 글을 다시 공개하고 관리자 비공개 잠금을 해제합니다. */
+    fun republishByAdmin() {
+        if (status != PostStatus.PRIVATE) throw PostException.StatusTransitionNotAllowed(status, "be republished")
+        status = PostStatus.PUBLISHED
+        hiddenByAdmin = false
     }
 
     /** 게시글 주소를 [newSlug]로 변경합니다. 임시 저장 글은 기존 슬러그를 교체하고, 공개 이력이 있는 글은 이전 슬러그를 리다이렉트용으로 남깁니다. */

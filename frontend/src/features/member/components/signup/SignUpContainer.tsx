@@ -8,7 +8,7 @@ import RecaptchaV2Step from '../RecaptchaV2Step';
 import PasswordStep from './PasswordStep';
 import EmailStep from './EmailStep';
 
-function SignUpFlow() {
+function SignUpFlow({ redirectTo }: { redirectTo: string | null }) {
   const signUpFlow = useSignUpFlow();
   const error = memberErrorMessage(signUpFlow.error);
 
@@ -19,7 +19,7 @@ function SignUpFlow() {
   function renderCurrentStep() {
     switch (signUpFlow.step) {
       case 'email':
-        return <EmailStep />;
+        return <EmailStep redirectTo={redirectTo} />;
       case 'password':
         return <PasswordStep />;
       case 'recaptcha_v2_challenge':
@@ -52,10 +52,10 @@ function SignUpFlow() {
   return <AuthFormCard title={getTitle()}>{renderCurrentStep()}</AuthFormCard>;
 }
 
-export default function SignUpContainer() {
+export default function SignUpContainer({ redirectTo = null }: { redirectTo?: string | null }) {
   return (
     <SignUpFlowProvider>
-      <SignUpFlow />
+      <SignUpFlow redirectTo={redirectTo} />
     </SignUpFlowProvider>
   );
 }

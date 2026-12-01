@@ -36,6 +36,33 @@ import java.util.UUID
     name = "Account.findBySocialIdentity",
     query = "select c.account from Credential c where c.provider = ?1 and c.providerId = ?2",
 )
+@NamedQuery(
+    name = "Account.countActiveByRole",
+    query = "select count(a) from Account a where ?1 member of a.roleSet and " +
+        "a.status <> com.contentria.member.domain.account.AccountStatus.DELETED",
+)
+@NamedQuery(
+    name = "Account.findForAdmin",
+    query = "select a from Account a left join Profile p on p.id = a.id where " +
+        "(lower(a.email) like ?1 or lower(coalesce(p.displayName, '')) like ?1) and a.status in ?2 " +
+        "order by a.createdAt desc, a.id desc limit ?3 offset ?4",
+)
+@NamedQuery(
+    name = "Account.countForAdmin",
+    query = "select count(a) from Account a left join Profile p on p.id = a.id where " +
+        "(lower(a.email) like ?1 or lower(coalesce(p.displayName, '')) like ?1) and a.status in ?2",
+)
+@NamedQuery(
+    name = "Account.findAdminsForAdmin",
+    query = "select a from Account a left join Profile p on p.id = a.id where " +
+        "(lower(a.email) like ?1 or lower(coalesce(p.displayName, '')) like ?1) and a.status in ?2 and ?3 member of a.roleSet " +
+        "order by a.createdAt desc, a.id desc limit ?4 offset ?5",
+)
+@NamedQuery(
+    name = "Account.countAdminsForAdmin",
+    query = "select count(a) from Account a left join Profile p on p.id = a.id where " +
+        "(lower(a.email) like ?1 or lower(coalesce(p.displayName, '')) like ?1) and a.status in ?2 and ?3 member of a.roleSet",
+)
 class Account private constructor(
     id: UUID,
     email: String,

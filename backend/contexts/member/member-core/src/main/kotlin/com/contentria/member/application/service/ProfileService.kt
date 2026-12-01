@@ -72,7 +72,13 @@ class ProfileService(
     private fun load(accountId: UUID): MyProfile {
         val account = accounts.findById(accountId) ?: error("Unknown account $accountId")
         val profile = profiles.findById(accountId) ?: error("Account $accountId has no profile")
-        return MyProfile(account.id, account.email, profile.displayName, profile.pictureUrl)
+        return MyProfile(
+            accountId = account.id,
+            email = account.email,
+            displayName = profile.displayName,
+            pictureUrl = profile.pictureUrl,
+            roles = account.roles.map { it.name }.toSet(),
+        )
     }
 
     /** 외부 공급자가 비정상적이거나 허용 길이를 넘는 URL을 반환하더라도 로그인 자체가 실패하지 않도록 유효한 HTTP(S) URL만 채택합니다. */

@@ -18,6 +18,10 @@ interface BlogRepository : Repository<Blog, UUID> {
     fun existsBySlug(slug: String): Boolean
     fun countByOwnerId(ownerId: UUID): Long
     fun findByOwnerIdOrderByCreatedAtAsc(ownerId: UUID): List<Blog>
+    fun findByOwnerIdInOrderByCreatedAtAsc(ownerIds: Collection<UUID>): List<Blog>
+    fun count(): Long
+    fun findForAdmin(pattern: String, limit: Int, offset: Int): List<Blog>
+    fun countForAdmin(pattern: String): Long
 }
 
 interface CategoryTreeRepository : Repository<CategoryTree, UUID> {
@@ -69,4 +73,10 @@ interface PostRepository : Repository<Post, UUID> {
     /** 소유자 전용 목록으로 모든 상태의 게시글을 최근 수정순으로 조회합니다. */
     fun findInBlogByUpdate(blogId: UUID, limit: Int, offset: Int): List<PostRow>
     fun countInBlog(blogId: UUID): Long
+
+    fun countByStatus(status: PostStatus): Long
+    fun countByStatusAndPublishedAtGreaterThanEqual(status: PostStatus, since: Instant): Long
+    fun countStatsByBlogs(blogIds: Collection<UUID>): List<BlogPostCountRow>
+    fun findForAdmin(pattern: String, statuses: Collection<PostStatus>, limit: Int, offset: Int): List<AdminPostRow>
+    fun countForAdmin(pattern: String, statuses: Collection<PostStatus>): Long
 }

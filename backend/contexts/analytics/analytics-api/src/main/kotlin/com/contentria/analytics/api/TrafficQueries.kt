@@ -36,3 +36,12 @@ data class PostViews(val postId: UUID, val views: Long)
 interface GetViewCountsQuery {
     fun viewCounts(postIds: Set<UUID>): Map<UUID, Long>
 }
+
+/**
+ * 관리자 대시보드용 플랫폼 전체 트래픽 지표를 조회합니다.
+ * 블로그 전체 합계 행(`post_id IS NULL`)과 당일 실시간 방문 기록을 합산하여 중복 없이 산출합니다.
+ */
+interface GetPlatformTrafficQuery {
+    fun platformSummary(): TrafficSummary
+    fun platformTrend(days: Int): List<DailyTraffic>
+}

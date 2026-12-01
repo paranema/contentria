@@ -23,6 +23,8 @@ export default function Footer() {
         <div className="flex items-center gap-5 text-sm">
           <Link
             href={PATHS.POLICY_PRIVACY}
+            target="_blank"
+            rel="noopener noreferrer"
             className="font-bold text-gray-700 transition-colors hover:text-indigo-600"
           >
             개인정보처리방침
@@ -30,6 +32,8 @@ export default function Footer() {
           <span className="text-gray-200">|</span>
           <Link
             href={PATHS.POLICY_TERMS}
+            target="_blank"
+            rel="noopener noreferrer"
             className="font-medium text-gray-500 transition-colors hover:text-indigo-600"
           >
             서비스 이용약관

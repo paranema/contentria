@@ -1,5 +1,6 @@
 package com.contentria.member.config
 
+import com.contentria.member.application.service.AdminSeedPolicy
 import com.contentria.member.application.service.HumanCheckPolicy
 import com.contentria.member.application.service.SessionPolicy
 import com.contentria.member.domain.profile.DisplayNameGenerator
@@ -36,4 +37,7 @@ class MemberCoreConfiguration {
         }
         HumanCheckPolicy(required, minimumScore)
     }
+
+    @Bean
+    fun memberAdminSeedPolicy(properties: MemberProperties) = AdminSeedPolicy(properties.admin.seedEmails)
 }

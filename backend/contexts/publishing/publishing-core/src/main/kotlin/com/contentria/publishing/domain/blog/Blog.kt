@@ -6,6 +6,7 @@ import com.contentria.shared.persistence.AuditableEntity
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.Id
+import jakarta.persistence.NamedQuery
 import jakarta.persistence.Table
 import java.util.Locale
 import java.util.UUID
@@ -18,6 +19,15 @@ import java.util.UUID
  */
 @Entity
 @Table(name = "blogs", schema = PublishingSchema.NAME)
+@NamedQuery(
+    name = "Blog.findForAdmin",
+    query = "select b from Blog b where lower(b.slug) like ?1 or lower(b.title) like ?1 " +
+        "order by b.createdAt desc, b.id desc limit ?2 offset ?3",
+)
+@NamedQuery(
+    name = "Blog.countForAdmin",
+    query = "select count(b) from Blog b where lower(b.slug) like ?1 or lower(b.title) like ?1",
+)
 class Blog private constructor(
     id: UUID,
     ownerId: UUID,

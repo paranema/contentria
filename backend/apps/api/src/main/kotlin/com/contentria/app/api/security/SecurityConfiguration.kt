@@ -1,16 +1,20 @@
 package com.contentria.app.api.security
 
 import com.contentria.member.api.AuthenticateAccessTokenQuery
+import com.contentria.member.api.GetAdminMembersQuery
 import com.contentria.member.config.MemberSocialLogin
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.HttpMethod
 import org.springframework.http.HttpStatus
+import org.springframework.security.authorization.AuthorizationDecision
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.http.SessionCreationPolicy
 import org.springframework.security.web.SecurityFilterChain
+import org.springframework.security.web.access.HttpStatusAccessDeniedHandler
 import org.springframework.security.web.authentication.HttpStatusEntryPoint
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter
+import java.util.UUID
 
 /**
  * 요청 인증 및 인가 필터 체인을 구성합니다(docs/conventions/security.md).
@@ -23,6 +27,7 @@ class SecurityConfiguration {
     fun securityFilterChain(
         http: HttpSecurity,
         accessTokens: AuthenticateAccessTokenQuery,
+        memberAdmin: GetAdminMembersQuery,
         socialLogin: MemberSocialLogin,
     ): SecurityFilterChain =
         http
@@ -53,9 +58,19 @@ class SecurityConfiguration {
                 it.requestMatchers(HttpMethod.GET, "/posts/*/video").permitAll()
                 // 게시글·댓글 작성자 표시를 위한 회원 공개 프로필입니다.
                 it.requestMatchers(HttpMethod.GET, "/members/profiles").permitAll()
+                // 플랫폼 운영자 콘솔 전용 API는 기발급 토큰의 정적 클레임 대신 현재 활성 계정과 ADMIN 보유 여부를 실시간으로 확인합니다.
+                it.requestMatchers("/admin/**").access { authentication, _ ->
+                    val accountId = authentication.get()
+                        .takeIf { auth -> auth.isAuthenticated }
+                        ?.principal as? UUID
+                    AuthorizationDecision(accountId != null && memberAdmin.isActiveAdmin(accountId))
+                }
                 it.anyRequest().authenticated()
             }
-            .exceptionHandling { it.authenticationEntryPoint(HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)) }
+            .exceptionHandling {
+                it.authenticationEntryPoint(HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
+                it.accessDeniedHandler(HttpStatusAccessDeniedHandler(HttpStatus.FORBIDDEN))
+            }
             .addFilterBefore(AccessTokenAuthenticationFilter(accessTokens), UsernamePasswordAuthenticationFilter::class.java)
             // /oauth2/authorization/{provider} 및 /login/oauth2/code/{provider}는 전용 필터에서 처리합니다.
             .also(socialLogin::applyTo)

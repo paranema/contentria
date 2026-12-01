@@ -8,7 +8,13 @@ import RecaptchaV2Step from '../RecaptchaV2Step';
 import PasswordStep from './PasswordStep';
 import EmailStep from './EmailStep';
 
-const LoginFlow = ({ notice }: { notice: string | null }) => {
+const LoginFlow = ({
+  notice,
+  redirectTo,
+}: {
+  notice: string | null;
+  redirectTo: string | null;
+}) => {
   const loginFlow = useLoginFlow();
   const error = memberErrorMessage(loginFlow.error);
 
@@ -17,7 +23,7 @@ const LoginFlow = ({ notice }: { notice: string | null }) => {
   const renderCurrentStep = () => {
     switch (loginFlow.step) {
       case 'email':
-        return <EmailStep notice={notice} />;
+        return <EmailStep notice={notice} redirectTo={redirectTo} />;
       case 'password':
         return <PasswordStep />;
       case 'recaptcha_v2_challenge':
@@ -51,10 +57,16 @@ const LoginFlow = ({ notice }: { notice: string | null }) => {
 };
 
 /** Google 로그인 실패나 세션 만료 등 로그인 시도 전에 먼저 표시할 안내 문구(`notice`)를 받아 로그인 흐름을 렌더링합니다. */
-export default function LoginContainer({ notice = null }: { notice?: string | null }) {
+export default function LoginContainer({
+  notice = null,
+  redirectTo = null,
+}: {
+  notice?: string | null;
+  redirectTo?: string | null;
+}) {
   return (
     <LoginFlowProvider>
-      <LoginFlow notice={notice} />
+      <LoginFlow notice={notice} redirectTo={redirectTo} />
     </LoginFlowProvider>
   );
 }

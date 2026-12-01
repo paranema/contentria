@@ -58,7 +58,7 @@ export default async function proxy(request: NextRequest) {
   const refreshToken = request.cookies.get('refreshToken')?.value;
 
   const isAuthPage = pathname.startsWith('/login') || pathname.startsWith('/signup');
-  const isProtectedPage = pathname.startsWith('/dashboard');
+  const isProtectedPage = pathname.startsWith('/dashboard') || pathname.startsWith('/admin');
 
   const isSessionExpired = request.nextUrl.searchParams.get('alert') === 'session_expired';
 

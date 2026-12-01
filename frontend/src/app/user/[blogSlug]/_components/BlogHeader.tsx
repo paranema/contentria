@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
+import { usePathname } from 'next/navigation';
 import { SquarePen } from 'lucide-react';
 
 import ProfileDropdown from '@/app/_components/ProfileDropdown';
@@ -9,14 +10,28 @@ import NotificationBell from '@/features/notification/components/NotificationBel
 import { loadNotifications } from '@/app/_composition/notifications';
 import { Button } from '@/shared/ui/button';
 import { PATHS } from '@/shared/constants/paths';
+import { withRedirectQuery } from '@/shared/lib/authRedirect';
 import { useMyProfile } from '@/features/member/hooks/useMyProfile';
 
 interface BlogHeaderProps {
   blogSlug: string;
 }
 
+/** 내부 rewrite 경로(`/user/slug/posts/post`)와 공개 경로(`/@slug/post`)를 공개 URL로 정규화합니다. */
+function canonicalPublicPath(pathname: string | null, blogSlug: string): string {
+  if (!pathname) return `/@${blogSlug}`;
+  if (pathname.startsWith('/@')) return pathname;
+  const postMatch = /^\/user\/([^/]+)\/posts\/([^/]+)$/.exec(pathname);
+  if (postMatch) return `/@${postMatch[1]}/${postMatch[2]}`;
+  const blogMatch = /^\/user\/([^/]+)$/.exec(pathname);
+  if (blogMatch) return `/@${blogMatch[1]}`;
+  return `/@${blogSlug}`;
+}
+
 export default function BlogHeader({ blogSlug }: BlogHeaderProps) {
   const { data: user } = useMyProfile();
+  const pathname = usePathname();
+  const currentPath = canonicalPublicPath(pathname, blogSlug);
 
   return (
     <header className="sticky top-0 z-30 w-full border-b border-gray-200/80 bg-white/95 backdrop-blur">
@@ -63,13 +78,13 @@ export default function BlogHeader({ blogSlug }: BlogHeaderProps) {
           ) : (
             <>
               <Link
-                href={PATHS.LOGIN}
+                href={withRedirectQuery(PATHS.LOGIN, currentPath)}
                 className="rounded-lg px-3 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900"
               >
                 로그인
               </Link>
               <Link
-                href={PATHS.SIGNUP}
+                href={withRedirectQuery(PATHS.SIGNUP, currentPath)}
                 className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700"
               >
                 시작하기
