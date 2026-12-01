@@ -45,7 +45,9 @@ class PostService(
 
     override fun write(command: WritePostCommand): PostView {
         imageLinks.requireWithinLimit(command.body)
-        return writeDraft(command).also { imageLinks.afterSave(it.postId, command.requesterId, command.body, command.videoId) }
+        return writeDraft(command).also {
+            imageLinks.afterSave(it.postId, command.requesterId, command.body, command.videoId, it.thumbnailUrl)
+        }
     }
 
     private fun writeDraft(command: WritePostCommand): PostView = asBlogger(command.requesterId) {
@@ -59,12 +61,15 @@ class PostService(
         val draft = Post.draft(blog.id, content, slug = placeholderSlug(), categoryId = command.categoryId)
         draft.changeSlug(freeSlugFromTitle(draft))
         draft.chooseVideo(command.videoId)
+        draft.chooseThumbnail(command.thumbnailUrl)
         posts.save(draft).view()
     }
 
     override fun revise(command: RevisePostCommand): PostView {
         imageLinks.requireWithinLimit(command.body)
-        return reviseContent(command).also { imageLinks.afterSave(it.postId, command.requesterId, command.body, command.videoId) }
+        return reviseContent(command).also {
+            imageLinks.afterSave(it.postId, command.requesterId, command.body, command.videoId, it.thumbnailUrl)
+        }
     }
 
     private fun reviseContent(command: RevisePostCommand): PostView = asBlogger(command.requesterId) {
@@ -75,6 +80,7 @@ class PostService(
         val titleChanged = content.title.trim() != post.title
         post.revise(content, command.categoryId)
         post.chooseVideo(command.videoId)
+        post.chooseThumbnail(command.thumbnailUrl)
         // 임시 저장 글은 해당 슬러그로 공개된 적이 없으므로 제목이 바뀌면 슬러그도 함께 변경합니다 (글 slug, 발행 전).
         if (post.status == PostStatus.DRAFT && titleChanged) post.changeSlug(freeSlugFromTitle(post))
         post.view()
@@ -173,6 +179,6 @@ class PostService(
     private fun Post.view() = PostView(
         postId = id, blogId = blogId, categoryId = categoryId, title = title, body = body, summary = summary,
         summaryWrittenByAuthor = summaryWrittenByAuthor, status = status, hiddenByAdmin = hiddenByAdmin, publishedAt = publishedAt,
-        slug = slug, oldSlugs = oldSlugs, videoId = videoId,
+        slug = slug, oldSlugs = oldSlugs, videoId = videoId, thumbnailUrl = thumbnailUrl,
     )
 }

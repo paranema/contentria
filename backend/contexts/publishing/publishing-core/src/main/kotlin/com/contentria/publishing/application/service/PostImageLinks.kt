@@ -25,9 +25,19 @@ class PostImageLinks(
         if (markdown.urlsIn(body).size > MAX_IMAGES) throw PublishingUseCaseException.TooManyImages()
     }
 
-    /** 한쪽이 실패하더라도 다른 쪽은 완료되도록 본문 이미지와 첨부 영상([videoId])을 각각 독립적으로 동기화합니다. */
-    fun afterSave(postId: UUID, ownerId: UUID, body: String, videoId: UUID? = null) {
-        quietly(postId) { images.sync(postId, ownerId, markdown.urlsIn(body)) }
+    /** 한쪽이 실패하더라도 다른 쪽은 완료되도록 본문·대표 썸네일 이미지와 첨부 영상([videoId])을 각각 독립적으로 동기화합니다. */
+    fun afterSave(
+        postId: UUID,
+        ownerId: UUID,
+        body: String,
+        videoId: UUID? = null,
+        thumbnailUrl: String? = null,
+    ) {
+        val imageUrls = buildList {
+            addAll(markdown.urlsIn(body))
+            thumbnailUrl?.trim()?.takeIf { it.isNotEmpty() }?.let(::add)
+        }.distinct()
+        quietly(postId) { images.sync(postId, ownerId, imageUrls) }
         quietly(postId) { images.syncVideo(postId, ownerId, videoId) }
     }
 

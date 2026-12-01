@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deriveSummaryFromMarkdown } from './deriveSummary';
+import { deriveSummaryFromMarkdown, extractOwnBodyImageUrls } from './deriveSummary';
 
 describe('deriveSummaryFromMarkdown', () => {
   it('마크다운 문법·이미지·코드 블록·콜아웃 기호를 제외하고 실제 읽히는 문장만 추출한다', () => {
@@ -32,5 +32,20 @@ describe('deriveSummaryFromMarkdown', () => {
     const derived = deriveSummaryFromMarkdown(longBody);
     expect(derived.length).toBeLessThanOrEqual(150);
     expect(derived.endsWith('출판 API가…')).toBe(true);
+  });
+});
+
+describe('extractOwnBodyImageUrls', () => {
+  it('본문 이미지 중 플랫폼 스토리지에 업로드된 이미지 URL만 중복 없이 순서대로 추출한다', () => {
+    const first = 'https://media.contentria.com/images/11111111-2222-3333-4444-555555555555.png';
+    const second = 'https://cdn.r2.dev/images/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.webp';
+    const markdown = [
+      `![외부](https://images.unsplash.com/photo-1.jpg)`,
+      `![첫째](${first})`,
+      `![중복](${first})`,
+      `![둘째](${second})`,
+    ].join('\n\n');
+
+    expect(extractOwnBodyImageUrls(markdown)).toEqual([first, second]);
   });
 });

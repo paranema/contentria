@@ -63,7 +63,10 @@ import {
   writePostAction,
 } from '../../../api/posts';
 import { publishingErrorMessage } from '../../../errors';
-import { deriveSummaryFromMarkdown } from '../../../markdown/deriveSummary';
+import {
+  deriveSummaryFromMarkdown,
+  extractOwnBodyImageUrls,
+} from '../../../markdown/deriveSummary';
 import { CategoryView, PostRequest, PostStatus, PostView } from '../../../types';
 import {
   AlertCircle,
@@ -183,9 +186,14 @@ export function PostEditorClient({
   const [customSummary, setCustomSummary] = useState<string>(() =>
     initialData?.summaryWrittenByAuthor ? initialData.summary : ''
   );
+  const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(
+    () => initialData?.thumbnailUrl ?? null
+  );
   const [publishDialogMode, setPublishDialogMode] = useState<PublishDialogMode | null>(null);
   const [draftTitleForDialog, setDraftTitleForDialog] = useState('');
   const [dialogCustomSummary, setDialogCustomSummary] = useState('');
+  const [dialogThumbnailUrl, setDialogThumbnailUrl] = useState<string | null>(null);
+  const [bodyImagesForDialog, setBodyImagesForDialog] = useState<string[]>([]);
   const [derivedSummaryForDialog, setDerivedSummaryForDialog] = useState('');
   const [publishError, setPublishError] = useState<string | null>(null);
   const [isExitDialogOpen, setIsExitDialogOpen] = useState(false);
@@ -276,6 +284,7 @@ export function PostEditorClient({
       summary: trimmedCustomSummary.length > 0 ? trimmedCustomSummary : null,
       categoryId: selectedCategory === NO_CATEGORY ? null : selectedCategory,
       videoId,
+      thumbnailUrl,
     };
 
     try {
@@ -287,6 +296,7 @@ export function PostEditorClient({
 
       setCurrentPost(saved.data);
       setCustomSummary(saved.data.summaryWrittenByAuthor ? saved.data.summary : '');
+      setThumbnailUrl(saved.data.thumbnailUrl ?? null);
       if (wasNew) {
         // 에디터 포커스와 스크롤을 유지한 채 새로고침 대비 주소만 수정 경로로 갱신합니다.
         window.history.replaceState(null, '', `/dashboard/posts/${saved.data.postId}`);
@@ -306,7 +316,15 @@ export function PostEditorClient({
     } finally {
       setPendingAction(null);
     }
-  }, [blogSlug, currentPost, customSummary, selectedCategory, validateEditorFields, videoId]);
+  }, [
+    blogSlug,
+    currentPost,
+    customSummary,
+    selectedCategory,
+    thumbnailUrl,
+    validateEditorFields,
+    videoId,
+  ]);
 
   // 작성 중 Cmd+S / Ctrl+S 단축키로 즉시 제자리 저장할 수 있도록 지원합니다.
   useEffect(() => {
@@ -332,13 +350,15 @@ export function PostEditorClient({
       setPublishError(null);
       setDraftTitleForDialog(fields.title.trim());
       setDialogCustomSummary(customSummary);
+      setDialogThumbnailUrl(thumbnailUrl);
+      setBodyImagesForDialog(extractOwnBodyImageUrls(fields.body));
       setDerivedSummaryForDialog(deriveSummaryFromMarkdown(fields.body));
       setPublishDialogMode(mode);
     },
-    [customSummary, validateEditorFields]
+    [customSummary, thumbnailUrl, validateEditorFields]
   );
 
-  /** 모달 확정 시 요약문을 함께 저장하며, 출간·재공개 모드이면 공개 전환 후 글 화면으로 이동합니다. */
+  /** 모달 확정 시 대표 썸네일·요약문을 함께 저장하며, 출간·재공개 모드이면 공개 전환 후 글 화면으로 이동합니다. */
   const handleConfirmPublish = useCallback(async () => {
     if (!publishDialogMode) return;
     const fields = validateEditorFields();
@@ -357,6 +377,7 @@ export function PostEditorClient({
       summary: trimmedDialogSummary.length > 0 ? trimmedDialogSummary : null,
       categoryId: selectedCategory === NO_CATEGORY ? null : selectedCategory,
       videoId,
+      thumbnailUrl: dialogThumbnailUrl,
     };
 
     try {
@@ -367,6 +388,7 @@ export function PostEditorClient({
 
       setCurrentPost(saved.data);
       setCustomSummary(saved.data.summaryWrittenByAuthor ? saved.data.summary : '');
+      setThumbnailUrl(saved.data.thumbnailUrl ?? null);
 
       if (publishDialogMode === 'SETTINGS') {
         setPublishDialogMode(null);
@@ -396,6 +418,7 @@ export function PostEditorClient({
     blogSlug,
     currentPost,
     dialogCustomSummary,
+    dialogThumbnailUrl,
     publishDialogMode,
     router,
     selectedCategory,
@@ -692,6 +715,10 @@ export function PostEditorClient({
         title={draftTitleForDialog}
         categoryName={selectedCategoryName}
         hasVideo={Boolean(videoId)}
+        thumbnailUrl={dialogThumbnailUrl}
+        onThumbnailUrlChange={setDialogThumbnailUrl}
+        bodyImageUrls={bodyImagesForDialog}
+        uploadImage={uploadImage}
         customSummary={dialogCustomSummary}
         onCustomSummaryChange={setDialogCustomSummary}
         derivedSummaryPreview={derivedSummaryForDialog}

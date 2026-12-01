@@ -16,4 +16,5 @@ interface PostReferenceRow {
     val blogId: UUID
     val ownerId: UUID
     val status: PostStatus
+    val thumbnailUrl: String?
 }

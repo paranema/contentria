@@ -3,6 +3,7 @@ import remarkDirective from 'remark-directive';
 import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
+import { visit } from 'unist-util-visit';
 import { formatPostSummary, POST_SUMMARY_DERIVED_LENGTH, truncateSummaryCleanly } from './summary';
 
 const BLOCK_TYPES = new Set([
@@ -16,6 +17,9 @@ const BLOCK_TYPES = new Set([
 ]);
 
 const IGNORED_TYPES = new Set(['code', 'html', 'image', 'imageReference', 'definition', 'yaml']);
+
+const OWN_MEDIA_IMAGE_PATTERN =
+  /^https?:\/\/\S+\/images\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(?:jpg|jpeg|png|webp|gif)$/i;
 
 function collectVisibleProse(node: Nodes, chunks: string[]): void {
   if (IGNORED_TYPES.has(node.type)) {
@@ -55,4 +59,25 @@ export function deriveSummaryFromMarkdown(markdown: string): string {
 
   const plain = formatPostSummary(chunks.join(''));
   return truncateSummaryCleanly(plain, POST_SUMMARY_DERIVED_LENGTH);
+}
+
+/**
+ * 마크다운 본문에 삽입된 이미지 중 대표 썸네일로 지정 가능한 플랫폼 업로드 이미지 URL만 등장 순서대로 추출합니다.
+ */
+export function extractOwnBodyImageUrls(markdown: string): string[] {
+  if (!markdown.trim()) return [];
+
+  const tree = unified().use(remarkParse).use(remarkGfm).parse(markdown);
+  const seen = new Set<string>();
+  const urls: string[] = [];
+
+  visit(tree, 'image', (node) => {
+    const url = node.url.trim();
+    if (OWN_MEDIA_IMAGE_PATTERN.test(url) && !seen.has(url)) {
+      seen.add(url);
+      urls.push(url);
+    }
+  });
+
+  return urls;
 }

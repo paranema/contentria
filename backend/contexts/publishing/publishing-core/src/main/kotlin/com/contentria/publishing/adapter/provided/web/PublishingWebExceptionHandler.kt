@@ -54,6 +54,7 @@ class PublishingWebExceptionHandler {
         is PostException.InvalidTitle, is PostException.InvalidBody, is PostException.InvalidSummary ->
             error(HttpStatus.BAD_REQUEST, "INVALID_POST", "The title, body or summary is too long or empty.")
         is PostException.InvalidSlug -> error(HttpStatus.BAD_REQUEST, "INVALID_POST_SLUG", "Use lowercase letters, digits, Hangul and single hyphens.")
+        is PostException.InvalidThumbnailUrl -> error(HttpStatus.BAD_REQUEST, "INVALID_THUMBNAIL_URL", "The thumbnail URL is not valid.")
         is PostException.StatusTransitionNotAllowed -> error(HttpStatus.CONFLICT, "POST_STATUS_NOT_ALLOWED", "The post cannot move to that status from its current one.")
         is PostException.SlugFollowsTitleOnlyInDraft -> error(HttpStatus.CONFLICT, "POST_SLUG_FIXED", "A published post keeps its address unless you change it.")
         is PostException.HiddenByAdmin -> error(HttpStatus.FORBIDDEN, "POST_HIDDEN_BY_ADMIN", "This post was hidden by an administrator and cannot be republished directly.")

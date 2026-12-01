@@ -27,7 +27,9 @@ class ReferenceQueryService(
     @Transactional(readOnly = true)
     override fun getPosts(postIds: Set<UUID>): Map<UUID, PostReference> {
         if (postIds.isEmpty()) return emptyMap()
-        return posts.findReferences(postIds).associate { it.postId to PostReference(it.postId, it.blogId, it.ownerId, it.status.isPublic) }
+        return posts.findReferences(postIds).associate {
+            it.postId to PostReference(it.postId, it.blogId, it.ownerId, it.status.isPublic, it.thumbnailUrl)
+        }
     }
 
     @Transactional(readOnly = true)
