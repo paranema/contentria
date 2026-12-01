@@ -11,7 +11,13 @@ interface GetPostReferencesQuery {
 }
 
 /** [isPublic]은 발행된 공개 게시글인 경우에만 true이며, 임시 저장 글과 비공개 글은 false입니다. */
-data class PostReference(val postId: UUID, val blogId: UUID, val ownerId: UUID, val isPublic: Boolean)
+data class PostReference(
+    val postId: UUID,
+    val blogId: UUID,
+    val ownerId: UUID,
+    val isPublic: Boolean,
+    val thumbnailUrl: String? = null,
+)
 
 interface GetBlogReferencesQuery {
     fun getBlogBySlug(slug: String): BlogReference?

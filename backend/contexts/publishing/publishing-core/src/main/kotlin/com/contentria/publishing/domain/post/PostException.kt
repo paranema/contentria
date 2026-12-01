@@ -16,6 +16,9 @@ sealed class PostException(message: String) : DomainException(message) {
     class InvalidSlug(value: String) :
         PostException("Not a usable post slug: $value")
 
+    class InvalidThumbnailUrl :
+        PostException("Not a usable post thumbnail URL")
+
     /** 현재 상태에서 허용되지 않는 상태 전이를 시도했을 때 발생합니다 (01-rules, 흐름 4). */
     class StatusTransitionNotAllowed(from: PostStatus, action: String) :
         PostException("A $from post cannot $action")

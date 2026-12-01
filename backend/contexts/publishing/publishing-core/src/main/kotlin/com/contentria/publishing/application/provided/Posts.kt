@@ -20,6 +20,7 @@ data class WritePostCommand(
     val summary: String?,
     val categoryId: UUID?,
     val videoId: UUID? = null,
+    val thumbnailUrl: String? = null,
 )
 
 interface RevisePostUseCase {
@@ -35,6 +36,7 @@ data class RevisePostCommand(
     val summary: String?,
     val categoryId: UUID?,
     val videoId: UUID? = null,
+    val thumbnailUrl: String? = null,
 )
 
 interface ChangePostSlugUseCase {
@@ -74,6 +76,7 @@ data class PostView(
     val slug: String,
     val oldSlugs: List<String>,
     val videoId: UUID?,
+    val thumbnailUrl: String? = null,
 )
 
 data class PostListItem(

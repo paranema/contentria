@@ -104,6 +104,33 @@ class PublishingMediaIntegrationTest : ApiIntegrationTest() {
             .isEqualTo(201)
     }
 
+    @Test
+    @DisplayName("대표 썸네일로 직접 지정한 내 이미지는 본문에 없어도 글에 연결되고 목록 미리보기에서 본문 이미지보다 우선하며 해제 시 풀린다")
+    fun `custom thumbnail attaches, takes precedence, and detaches when cleared`() {
+        val blog = blogger()
+        val bodyImage = blog.owner.uploadPng()
+        val coverImage = blog.owner.uploadPng()
+        val someoneElses = member().uploadPng()
+
+        val post = write(blog, body(bodyImage.url), thumbnailUrl = coverImage.url)
+        assertThat(postsOf(bodyImage)).containsExactly(post)
+        assertThat(postsOf(coverImage)).containsExactly(post)
+        assertThat(unattachedSince(coverImage)).isNull()
+        assertThat(blog.owner.get("/me/posts/$post").field("thumbnailUrl")).isEqualTo(coverImage.url)
+
+        check(blog.owner.post("/posts/$post/publish", "").statusCode() == 200)
+        val withCustom = TestBrowser(port).get("/posts/media-previews?ids=$post").body()
+        assertThat(withCustom).contains("\"thumbnailUrl\":\"${coverImage.url}\"")
+
+        // 타인의 이미지를 대표 썸네일로 보내더라도 연결되지 않으며 본문 이미지로 안전하게 대체됩니다.
+        revise(blog, post, body(bodyImage.url), thumbnailUrl = someoneElses.url)
+        assertThat(postsOf(someoneElses)).isEmpty()
+        assertThat(postsOf(coverImage)).isEmpty()
+        assertThat(unattachedSince(coverImage)).isNotNull()
+        val withFallback = TestBrowser(port).get("/posts/media-previews?ids=$post").body()
+        assertThat(withFallback).contains("\"thumbnailUrl\":\"${bodyImage.url}\"")
+    }
+
     private class Blog(val owner: TestBrowser, val slug: String)
 
     private fun member(): TestBrowser = TestBrowser(port).also { it.signUpAsNewMember(codes) }
@@ -115,19 +142,20 @@ class PublishingMediaIntegrationTest : ApiIntegrationTest() {
         return Blog(owner, slug)
     }
 
-    private fun write(blog: Blog, body: String): UUID {
-        val written = blog.owner.post("/blogs/${blog.slug}/posts", draft(body))
+    private fun write(blog: Blog, body: String, thumbnailUrl: String? = null): UUID {
+        val written = blog.owner.post("/blogs/${blog.slug}/posts", draft(body, thumbnailUrl))
         check(written.statusCode() == 201) { written.body() }
         return UUID.fromString(written.field("postId"))
     }
 
-    private fun revise(blog: Blog, post: UUID, body: String) {
-        check(blog.owner.send("PUT", "/posts/$post", draft(body)).statusCode() == 200)
+    private fun revise(blog: Blog, post: UUID, body: String, thumbnailUrl: String? = null) {
+        check(blog.owner.send("PUT", "/posts/$post", draft(body, thumbnailUrl)).statusCode() == 200)
     }
 
     private fun body(vararg imageUrls: String) = imageUrls.joinToString("\\n\\n") { "![그림]($it)" }
 
-    private fun draft(body: String) = """{"title":"글 ${UUID.randomUUID().toString().take(8)}","body":"$body","categoryId":null}"""
+    private fun draft(body: String, thumbnailUrl: String? = null) =
+        """{"title":"글 ${UUID.randomUUID().toString().take(8)}","body":"$body","categoryId":null,"thumbnailUrl":${thumbnailUrl?.let { "\"$it\"" } ?: "null"}}"""
 
     private fun postsOf(image: UploadedImage): List<UUID> {
         val row = ApiTestEnvironment.row(

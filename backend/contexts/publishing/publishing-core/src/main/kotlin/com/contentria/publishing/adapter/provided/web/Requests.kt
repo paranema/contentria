@@ -38,6 +38,8 @@ data class PostRequest(
     val categoryId: java.util.UUID? = null,
     /** 첨부할 영상 ID이며, 첨부 영상이 없으면 null입니다 (01-rules, 첨부 영상). */
     val videoId: java.util.UUID? = null,
+    /** 직접 지정한 대표 썸네일 이미지 주소이며, 지정하지 않으면 null입니다. */
+    @field:Size(max = 2000) val thumbnailUrl: String? = null,
 )
 
 /** null이거나 공백이면 제목을 기준으로 슬러그를 다시 생성합니다. */

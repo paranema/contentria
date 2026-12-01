@@ -2,6 +2,7 @@ package com.contentria.media.application.service
 
 import com.contentria.media.api.GetPostThumbnailsQuery
 import com.contentria.media.api.PostImageAttachments
+import com.contentria.media.api.PostThumbnail
 import com.contentria.media.application.required.MediaRepository
 import com.contentria.media.application.required.VideoRepository
 import com.contentria.media.domain.image.Media
@@ -35,13 +36,31 @@ class PostImageAttachmentService(
     }
 
     @Transactional(readOnly = true)
-    override fun thumbnailsOf(postIds: Set<UUID>): Map<UUID, String> {
+    override fun thumbnailsOf(
+        postIds: Set<UUID>,
+        preferredUrls: Map<UUID, String>,
+    ): Map<UUID, PostThumbnail> {
         if (postIds.isEmpty()) return emptyMap()
         val ready = media.findAttachedToAny(postIds)
             .filter(Media::isReady)
             .sortedWith(compareBy(Media::createdAt, Media::id))
+        val readyById = ready.associateBy(Media::id)
+
         return postIds.mapNotNull { postId ->
-            ready.firstOrNull { postId in it.attachedPostIds }?.let { postId to addresses.urlOf(it) }
+            val customMedia = preferredUrls[postId]
+                ?.let(addresses::mediaIdOf)
+                ?.let(readyById::get)
+                ?.takeIf { postId in it.attachedPostIds }
+            val fallbackMedia = ready.firstOrNull { postId in it.attachedPostIds }
+
+            if (customMedia == null && fallbackMedia == null) {
+                null
+            } else {
+                postId to PostThumbnail(
+                    customUrl = customMedia?.let(addresses::urlOf),
+                    fallbackUrl = fallbackMedia?.let(addresses::urlOf),
+                )
+            }
         }.toMap()
     }
 }

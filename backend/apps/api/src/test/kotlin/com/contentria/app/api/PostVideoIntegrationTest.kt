@@ -103,6 +103,29 @@ class PostVideoIntegrationTest : ApiIntegrationTest() {
     }
 
     @Test
+    @DisplayName("첨부 영상이 완료 상태여도 작성자가 대표 썸네일을 직접 지정하면 지정한 썸네일이 포스터보다 우선한다")
+    fun `custom thumbnail overrides video poster while keeping video metadata`() {
+        val blog = blogger()
+        val video = prepare(blog.owner)
+        val cover = blog.owner.uploadPng()
+        val post = write(blog, video, thumbnailUrl = cover.url)
+
+        check(blog.owner.post("/posts/$post/publish", "").statusCode() == 200)
+        ApiTestEnvironment.execute(
+            "update media.videos set status = 'COMPLETED', master_key = ?, poster_key = ?, duration_ms = 45000, width = 1280, height = 720 where id = ?",
+            "hls/$video/master.m3u8", "hls/$video/poster.jpg", video,
+        )
+
+        val previews = TestBrowser(port).get("/posts/media-previews?ids=$post")
+        assertThat(previews.statusCode()).isEqualTo(200)
+        assertThat(previews.body()).contains(
+            "\"thumbnailUrl\":\"${cover.url}\"",
+            "\"videoState\":\"COMPLETED\"",
+            "\"videoDurationMs\":45000",
+        )
+    }
+
+    @Test
     @DisplayName("다른 영상으로 바꾸면 앞의 영상은 연결이 풀리고, 영상을 빼면 글에 영상이 없다")
     fun `replacing and removing`() {
         val blog = blogger()
@@ -155,11 +178,11 @@ class PostVideoIntegrationTest : ApiIntegrationTest() {
     private fun prepare(browser: TestBrowser): UUID =
         UUID.fromString(browser.post("/media/videos/uploads", request("video/mp4", 1024, "clip.mp4")).field("videoId"))
 
-    private fun draft(videoId: UUID?) =
-        """{"title":"글 ${UUID.randomUUID().toString().take(8)}","body":"본문","categoryId":null,"videoId":${videoId?.let { "\"$it\"" } ?: "null"}}"""
+    private fun draft(videoId: UUID?, thumbnailUrl: String? = null) =
+        """{"title":"글 ${UUID.randomUUID().toString().take(8)}","body":"본문","categoryId":null,"videoId":${videoId?.let { "\"$it\"" } ?: "null"},"thumbnailUrl":${thumbnailUrl?.let { "\"$it\"" } ?: "null"}}"""
 
-    private fun write(blog: Blog, videoId: UUID?): UUID {
-        val written = blog.owner.post("/blogs/${blog.slug}/posts", draft(videoId))
+    private fun write(blog: Blog, videoId: UUID?, thumbnailUrl: String? = null): UUID {
+        val written = blog.owner.post("/blogs/${blog.slug}/posts", draft(videoId, thumbnailUrl))
         check(written.statusCode() == 201) { written.body() }
         return UUID.fromString(written.field("postId"))
     }

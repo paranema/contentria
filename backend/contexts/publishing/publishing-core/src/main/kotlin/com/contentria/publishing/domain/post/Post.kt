@@ -44,11 +44,11 @@ import java.util.UUID
         "join Blog b on b.id = p.blogId where p.id in ?1 and " +
         "p.status = com.contentria.publishing.domain.post.PostStatus.PUBLISHED",
 )
-// 다른 컨텍스트(publishing-api)에 각 게시글의 소속 블로그, 소유자, 공개 여부를 제공합니다.
+// 다른 컨텍스트(publishing-api)에 각 게시글의 소속 블로그, 소유자, 공개 여부, 직접 지정 대표 썸네일 주소를 제공합니다.
 @NamedQuery(
     name = "Post.findReferences",
-    query = "select p.id as postId, p.blogId as blogId, b.ownerId as ownerId, p.status as status " +
-        "from Post p join Blog b on b.id = p.blogId where p.id in ?1",
+    query = "select p.id as postId, p.blogId as blogId, b.ownerId as ownerId, p.status as status, " +
+        "p.thumbnailUrl as thumbnailUrl from Post p join Blog b on b.id = p.blogId where p.id in ?1",
 )
 // 블로그 내에서 현재 슬러그 또는 이전 슬러그가 가리키는 게시글을 조회합니다.
 @NamedQuery(
@@ -159,6 +159,11 @@ class Post private constructor(
     var videoId: UUID? = null
         protected set
 
+    /** 작성자가 직접 지정한 대표 썸네일 이미지 주소이며, 지정하지 않으면 null입니다. 실제 노출 가능 여부는 미디어 컨텍스트에서 검증합니다. */
+    @Column(name = "thumbnail_url", length = THUMBNAIL_URL_MAX_LENGTH)
+    var thumbnailUrl: String? = null
+        protected set
+
     @Column(name = "title", nullable = false, length = TITLE_MAX_LENGTH)
     var title: String = validTitle(content.title)
         protected set
@@ -221,6 +226,19 @@ class Post private constructor(
         this.videoId = videoId
     }
 
+    /** 대표 썸네일 이미지 주소를 지정하며, null이나 공백을 전달하면 직접 지정을 해제합니다. */
+    fun chooseThumbnail(rawUrl: String?) {
+        val normalized = rawUrl?.trim()?.takeIf { it.isNotEmpty() }
+        if (normalized != null) {
+            if (normalized.length > THUMBNAIL_URL_MAX_LENGTH ||
+                (!normalized.startsWith("https://") && !normalized.startsWith("http://"))
+            ) {
+                throw PostException.InvalidThumbnailUrl()
+            }
+        }
+        this.thumbnailUrl = normalized
+    }
+
     /** 임시 저장 글을 최초로 발행합니다 (`DRAFT` -> `PUBLISHED`). 유스케이스에서 PostPublished 이벤트를 함께 기록합니다. */
     fun publish(now: Instant) {
         if (status != PostStatus.DRAFT) throw PostException.StatusTransitionNotAllowed(status, "be published")
@@ -280,6 +298,7 @@ class Post private constructor(
         const val TITLE_MAX_LENGTH = 150
         const val BODY_MAX_LENGTH = 100_000
         const val SLUG_MAX_LENGTH = 100
+        const val THUMBNAIL_URL_MAX_LENGTH = 500
 
         /** 사용 가능한 [slug]를 받아 새 게시글을 임시 저장 상태로 생성합니다 (01-rules, 흐름 3의 5번). */
         fun draft(blogId: UUID, content: PostContent, slug: String, categoryId: UUID? = null): Post =

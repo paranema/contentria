@@ -24,6 +24,7 @@ const MESSAGES: Record<string, string> = {
   POST_SLUG_TAKEN: '이미 쓰이는 글 주소입니다.',
   POST_SLUG_FIXED: '발행된 글의 주소는 여기서 바꿀 수 없습니다.',
   INVALID_POST_SLUG: '쓸 수 없는 글 주소입니다.',
+  INVALID_THUMBNAIL_URL: '사용할 수 없는 대표 썸네일 주소입니다.',
   ACCOUNT_NOT_ACTIVE: '지금은 글을 쓸 수 없는 계정입니다.',
   INVALID_REQUEST: '입력한 값을 확인해 주세요.',
 };

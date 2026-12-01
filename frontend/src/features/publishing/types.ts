@@ -58,6 +58,7 @@ export interface PostView {
   slug: string;
   oldSlugs: string[];
   videoId: string | null;
+  thumbnailUrl?: string | null;
 }
 
 export interface PostRequest {
@@ -66,6 +67,7 @@ export interface PostRequest {
   summary?: string | null;
   categoryId: string | null;
   videoId: string | null;
+  thumbnailUrl?: string | null;
 }
 
 export interface PostListItem {

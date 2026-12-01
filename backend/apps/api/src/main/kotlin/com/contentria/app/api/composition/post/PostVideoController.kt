@@ -32,8 +32,9 @@ class PostVideoController(
     }
 
     /**
-     * 목록 화면 카드 구성을 위해 최대 [MAX_IDS]개 공개 게시글의 대표 썸네일(영상 포스터 우선, 없으면 본문 이미지)과
-     * 영상 첨부·재생 시간 정보를 일괄 반환합니다. 비공개·미존재 게시글은 결과에서 제외됩니다.
+     * 목록 화면 및 공유 미리보기 구성을 위해 최대 [MAX_IDS]개 공개 게시글의 대표 썸네일
+     * (작성자 직접 지정 썸네일 우선 -> 영상 포스터 -> 본문 첫 이미지)과 영상 첨부·재생 시간 정보를 일괄 반환합니다.
+     * 비공개·미존재 게시글은 결과에서 제외됩니다.
      */
     @GetMapping("/posts/media-previews")
     fun mediaPreviews(@RequestParam(required = false, defaultValue = "") ids: Set<UUID>): ResponseEntity<Any> {
@@ -43,31 +44,38 @@ class PostVideoController(
         }
         if (ids.isEmpty()) return ResponseEntity.ok(emptyMap<UUID, PostMediaPreview>())
 
-        val publicIds = posts.getPosts(ids).filterValues { it.isPublic }.keys
-        if (publicIds.isEmpty()) return ResponseEntity.ok(emptyMap<UUID, PostMediaPreview>())
+        val publicPosts = posts.getPosts(ids).filterValues { it.isPublic }
+        if (publicPosts.isEmpty()) return ResponseEntity.ok(emptyMap<UUID, PostMediaPreview>())
+
+        val publicIds = publicPosts.keys
+        val preferredByPost = publicPosts.mapNotNull { (postId, ref) ->
+            ref.thumbnailUrl?.let { postId to it }
+        }.toMap()
 
         val videoByPost = videos.videosOf(publicIds)
-        val imageByPost = thumbnails.thumbnailsOf(publicIds)
+        val thumbnailByPost = thumbnails.thumbnailsOf(publicIds, preferredByPost)
 
         val previews = publicIds.mapNotNull { postId ->
             val video = videoByPost[postId]
-            val imageUrl = imageByPost[postId]
+            val thumb = thumbnailByPost[postId]
+            val customUrl = thumb?.customUrl
+            val fallbackUrl = thumb?.fallbackUrl
             when {
                 video != null && video.state == VideoState.COMPLETED ->
                     postId to PostMediaPreview(
-                        thumbnailUrl = video.posterUrl ?: imageUrl,
+                        thumbnailUrl = customUrl ?: video.posterUrl ?: fallbackUrl,
                         videoState = video.state,
                         videoDurationMs = video.durationMs,
                     )
                 video != null && video.state == VideoState.TRANSCODING ->
                     postId to PostMediaPreview(
-                        thumbnailUrl = imageUrl,
+                        thumbnailUrl = customUrl ?: fallbackUrl,
                         videoState = video.state,
                         videoDurationMs = null,
                     )
-                imageUrl != null ->
+                customUrl != null || fallbackUrl != null ->
                     postId to PostMediaPreview(
-                        thumbnailUrl = imageUrl,
+                        thumbnailUrl = customUrl ?: fallbackUrl,
                         videoState = null,
                         videoDurationMs = null,
                     )

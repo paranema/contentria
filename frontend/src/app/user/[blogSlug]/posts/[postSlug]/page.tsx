@@ -32,7 +32,8 @@ import { getCounts, getMyLikes, isSubscribed } from '@/features/interaction/api/
 import CommentSection from '@/features/interaction/components/CommentSection';
 import LikeButton from '@/features/interaction/components/LikeButton';
 import SubscribeButton from '@/features/interaction/components/SubscribeButton';
-import { getPostVideo } from '@/features/media/api/videos';
+import { getPostMediaPreviews, getPostVideo } from '@/features/media/api/videos';
+import { PostMediaPreview } from '@/features/media/types';
 import VideoPlayer from '@/features/media/components/VideoPlayer';
 import { getBlogLayoutData } from '../../../../_composition/blog';
 import { loadComments } from '../../../../_composition/comments';
@@ -93,9 +94,26 @@ export async function generateMetadata({ params }: PostDetailPageProps): Promise
     return { title: '게시물을 찾을 수 없습니다.' };
   }
 
+  const description = formatPostSummary(lookup.post.summary);
+  const previews = await getPostMediaPreviews([lookup.post.postId]).catch(
+    (): Record<string, PostMediaPreview> => ({})
+  );
+  const ogImage = previews[lookup.post.postId]?.thumbnailUrl ?? undefined;
+
   return {
     title: lookup.post.title,
-    description: formatPostSummary(lookup.post.summary),
+    description,
+    openGraph: {
+      title: lookup.post.title,
+      description,
+      ...(ogImage ? { images: [{ url: ogImage }] } : {}),
+    },
+    twitter: {
+      card: ogImage ? 'summary_large_image' : 'summary',
+      title: lookup.post.title,
+      description,
+      ...(ogImage ? { images: [ogImage] } : {}),
+    },
   };
 }
 

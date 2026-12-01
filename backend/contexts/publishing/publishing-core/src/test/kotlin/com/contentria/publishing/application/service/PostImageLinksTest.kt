@@ -59,10 +59,20 @@ class PostImageLinksTest {
         val owner = UUID.randomUUID()
 
         val video = UUID.randomUUID()
-        links.afterSave(post, owner, body(2), video)
+        links.afterSave(post, owner, body(2), video, "https://img.test/images/cover.png")
         links.afterDelete(post)
 
-        assertThat(media.synced).containsExactly(Triple(post, owner, listOf("https://img.test/images/1.png", "https://img.test/images/2.png")))
+        assertThat(media.synced).containsExactly(
+            Triple(
+                post,
+                owner,
+                listOf(
+                    "https://img.test/images/1.png",
+                    "https://img.test/images/2.png",
+                    "https://img.test/images/cover.png",
+                ),
+            ),
+        )
         assertThat(media.videos).containsExactly(Triple(post, owner, video))
         assertThat(media.released).containsExactly(post)
     }

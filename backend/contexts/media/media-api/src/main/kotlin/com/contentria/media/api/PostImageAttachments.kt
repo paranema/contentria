@@ -18,8 +18,19 @@ interface PostImageAttachments {
     fun releasePostImages(postId: UUID)
 }
 
-/** 목록 화면 썸네일 구성을 위해 게시글에 연결된 완료 이미지 중 대표(최초 업로드) 이미지 주소를 일괄 조회합니다. 게시글 공개 여부는 호출자가 검증합니다. */
+/** 게시글 목록·공유 미리보기용으로 검증된 대표 썸네일 후보 정보입니다. */
+data class PostThumbnail(
+    /** 작성자가 직접 지정한 URL이 해당 게시글에 연결된 완료 이미지일 때의 주소입니다. */
+    val customUrl: String?,
+    /** 게시글에 연결된 완료 이미지 중 기본 대표(최초 업로드) 이미지 주소입니다. */
+    val fallbackUrl: String?,
+)
+
+/** 목록 화면 썸네일 구성을 위해 게시글에 연결된 완료 이미지 중 지정 썸네일과 기본 대표 이미지 주소를 일괄 조회합니다. 게시글 공개 여부는 호출자가 검증합니다. */
 interface GetPostThumbnailsQuery {
-    /** 연결된 이미지가 없는 게시글은 결과 맵에서 제외됩니다. */
-    fun thumbnailsOf(postIds: Set<UUID>): Map<UUID, String>
+    /** 연결된 완료 이미지가 없는 게시글은 결과 맵에서 제외됩니다. */
+    fun thumbnailsOf(
+        postIds: Set<UUID>,
+        preferredUrls: Map<UUID, String> = emptyMap(),
+    ): Map<UUID, PostThumbnail>
 }
