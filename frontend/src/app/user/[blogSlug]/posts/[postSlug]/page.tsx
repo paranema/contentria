@@ -16,6 +16,7 @@ import { Clock, SquarePen } from 'lucide-react';
 import TableOfContents from '@/features/publishing/components/blog/TableOfContents';
 import CopyCodeButton from '@/features/publishing/components/blog/CopyCodeButton';
 import PostAuthorCard from '@/features/publishing/components/blog/PostAuthorCard';
+import PublishedToastBanner from '@/features/publishing/components/blog/PublishedToastBanner';
 import SharePostButton from '@/features/publishing/components/blog/SharePostButton';
 import { getPublishedPost } from '@/features/publishing/api/posts';
 import { notFound, permanentRedirect } from 'next/navigation';
@@ -78,6 +79,9 @@ interface PostDetailPageProps {
     blogSlug: string;
     postSlug: string;
   }>;
+  searchParams: Promise<{
+    published?: string;
+  }>;
 }
 
 export async function generateMetadata({ params }: PostDetailPageProps): Promise<Metadata> {
@@ -105,8 +109,11 @@ function slugsOf(params: { blogSlug: string; postSlug: string }) {
   };
 }
 
-export default async function PostDetailPage({ params }: PostDetailPageProps) {
-  const { blogSlug, postSlug } = slugsOf(await params);
+export default async function PostDetailPage({ params, searchParams }: PostDetailPageProps) {
+  const [{ blogSlug, postSlug }, { published }] = await Promise.all([
+    params.then(slugsOf),
+    searchParams,
+  ]);
   const lookup = await getPublishedPost(blogSlug, postSlug);
   if (!lookup) {
     notFound();
@@ -151,6 +158,7 @@ export default async function PostDetailPage({ params }: PostDetailPageProps) {
   return (
     <>
       <VisitTracker blogId={post.blogId} postId={post.postId} />
+      <PublishedToastBanner show={published === '1'} />
 
       <div
         className={`mx-auto flex w-full flex-col items-start ${

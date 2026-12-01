@@ -134,9 +134,23 @@ body {
   }
 }
 
-/* 흰색 배경과의 구분감을 높이기 위해 에디터 툴바 배경을 indigo-100 수준으로 진하게 지정합니다. */
-.mdxeditor-toolbar._toolbarRoot_1e2ox_162 {
-  background-color: oklch(93% 0.034 272.314);
+/* 에디터 서식 툴바를 차분한 중립 톤으로 정돈하고, 가로 스크롤바 대신 자연스러운 줄바꿈과 상단 고정을 적용합니다. */
+.mdxeditor [class*='_toolbarRoot_'] {
+  background-color: rgba(248, 250, 252, 0.96);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid #e2e8f0;
+  border-radius: 0;
+  padding: 0.45rem 1rem;
+  flex-wrap: wrap;
+  overflow-x: visible;
+  row-gap: 0.25rem;
+  position: sticky;
+  top: 4rem;
+  z-index: 20;
+}
+
+.mdxeditor [class*='_toolbarRoot_'] div[role='separator'] {
+  margin: 0.25rem 0.15rem;
 }
 
 /* 기본 색상이 연해 가독성이 떨어지는 CodeMirror 줄 번호를 진하게(gray-600) 보정합니다. */
@@ -211,10 +225,17 @@ body {
   padding: 1px;
 }
 
-/* 테이블 내부의 좌우 도구 컬럼(2rem) 때문에 표가 들여써 보이지 않도록 루트 본문에 여백을 확보합니다. */
+/* 테이블 내부의 좌우 도구 컬럼(2rem) 때문에 표가 들여써 보이지 않도록 루트 본문과 플레이스홀더에 동일한 여백을 확보합니다. */
 .mdxeditor.prose [class*='_contentEditable_'] {
   padding-left: 2rem;
   padding-right: 2rem;
+}
+
+.mdxeditor.prose [class*='_placeholder_'] {
+  padding-left: 2rem;
+  padding-right: 2rem;
+  max-width: 100%;
+  color: #9ca3af;
 }
 
 /* 라이브러리 기본 전체 폭 균등 분할을 해제해 내용 기준으로 열 너비를 잡고, 좌측 도구 컬럼 폭(-2rem)만큼 당겨 본문 시작선과 맞춥니다. */

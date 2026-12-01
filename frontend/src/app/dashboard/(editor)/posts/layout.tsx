@@ -1,7 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getMyBlogs } from '@/features/publishing/api/blogs';
 import DashboardHeader from '@/app/dashboard/_components/DashboardHeader';
-import Footer from '@/app/_components/Footer';
 
 export default async function EditorLayout({ children }: { children: React.ReactNode }) {
   const blogs = await getMyBlogs();
@@ -12,12 +11,9 @@ export default async function EditorLayout({ children }: { children: React.React
   }
 
   return (
-    <>
-      <div className="flex min-h-[100dvh] flex-col bg-gray-50/60 antialiased">
-        <DashboardHeader blog={blogs[0]} />
-        <main className="flex flex-1 flex-col">{children}</main>
-      </div>
-      <Footer />
-    </>
+    <div className="flex min-h-[100dvh] flex-col bg-gray-50/70 antialiased">
+      <DashboardHeader blog={blogs[0]} />
+      <main className="flex flex-1 flex-col">{children}</main>
+    </div>
   );
 }

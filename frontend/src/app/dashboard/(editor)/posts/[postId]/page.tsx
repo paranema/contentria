@@ -3,6 +3,7 @@ import { getCategoryTree } from '@/features/publishing/api/categories';
 import { getMyPost } from '@/features/publishing/api/posts';
 import PostEditor from '../_components/PostEditor';
 import { Metadata } from 'next';
+import { notFound, redirect } from 'next/navigation';
 
 interface EditPostPageProps {
   params: Promise<{
@@ -23,10 +24,10 @@ export default async function EditPostPage({ params }: EditPostPageProps) {
 
   const blog = blogs[0];
   if (!blog) {
-    return <div>블로그를 먼저 생성해주세요.</div>;
+    redirect('/dashboard/welcome');
   }
   if (!post) {
-    return <div>게시글을 찾을 수 없습니다.</div>;
+    notFound();
   }
 
   const tree = await getCategoryTree(blog.slug);

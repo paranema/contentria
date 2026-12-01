@@ -1,21 +1,16 @@
 'use client';
 
-import { useState, useRef, useEffect, useCallback } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { SquarePen } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { useRouter } from 'next/navigation';
-import UserAvatar from '@/app/_components/UserAvatar';
 import ProfileDropdown from '@/app/_components/ProfileDropdown';
 import DashboardMobileNav from './DashboardMobileNav';
 import { useMyProfile } from '@/features/member/hooks/useMyProfile';
-import { useQueryClient } from '@tanstack/react-query';
-import { memberKeys } from '@/features/member/hooks/keys';
-import { logoutAction } from '@/features/member/api/auth';
 import { BlogView } from '@/features/publishing/types';
 import { PATHS } from '@/shared/constants/paths';
 import NotificationBell from '@/features/notification/components/NotificationBell';
+import { loadNotifications } from '@/app/_composition/notifications';
 
 interface DashboardHeaderProps {
   blog: BlogView | null;
@@ -31,31 +26,6 @@ export default function DashboardHeader({
   showWriteButton = false,
 }: DashboardHeaderProps) {
   const { data: user } = useMyProfile();
-  const queryClient = useQueryClient();
-  const router = useRouter();
-
-  const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const profileRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
-        setIsProfileOpen(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const handleLogout = useCallback(async () => {
-    queryClient.setQueryData(memberKeys.profile(), null);
-    setIsProfileOpen(false);
-
-    await logoutAction();
-
-    router.refresh();
-  }, [queryClient, router]);
 
   return (
     <header className="sticky top-0 z-30 w-full border-b border-gray-200/80 bg-white/95 backdrop-blur">
@@ -87,26 +57,9 @@ export default function DashboardHeader({
             </Button>
           )}
 
-          <NotificationBell />
+          <NotificationBell loadNotifications={loadNotifications} />
 
-          <div className="relative" ref={profileRef}>
-            <button
-              type="button"
-              aria-label="프로필 메뉴 열기"
-              onClick={() => setIsProfileOpen((prev) => !prev)}
-              className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-gray-200 transition-opacity hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-            >
-              <UserAvatar user={user} size={36} />
-            </button>
-
-            {isProfileOpen && (
-              <ProfileDropdown
-                user={user}
-                onClose={() => setIsProfileOpen(false)}
-                onLogout={handleLogout}
-              />
-            )}
-          </div>
+          {user && <ProfileDropdown user={user} blogSlug={blog?.slug ?? null} />}
         </div>
       </div>
     </header>

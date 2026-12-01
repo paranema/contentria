@@ -29,13 +29,23 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <div className="space-y-1.5 px-4 py-6 text-center text-sm text-gray-500">
           <p>
             계속 진행하면 Contentria의{' '}
-            <a href="/policy?tab=privacy" className="text-indigo-600 hover:text-indigo-500">
+            <Link
+              href={PATHS.POLICY_PRIVACY}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-indigo-600 underline-offset-2 hover:text-indigo-500 hover:underline"
+            >
               개인정보처리방침
-            </a>{' '}
+            </Link>{' '}
             및{' '}
-            <a href="/policy?tab=terms" className="text-indigo-600 hover:text-indigo-500">
+            <Link
+              href={PATHS.POLICY_TERMS}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-indigo-600 underline-offset-2 hover:text-indigo-500 hover:underline"
+            >
               서비스 이용약관
-            </a>
+            </Link>
             에 동의하게 됩니다.
           </p>
           {/* reCAPTCHA 배지를 숨기는 대신 Google 정책이 요구하는 보호 문구를 표기합니다. (https://developers.google.com/recaptcha/docs/faq) */}
