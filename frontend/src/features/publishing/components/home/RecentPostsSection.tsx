@@ -3,6 +3,7 @@ import { formatPostDate } from '@/shared/lib/dateFormatUtil';
 import { BookOpenText, Film, Heart, MessageCircle, PenLine, Play, User } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { formatPostSummary } from '../../markdown/summary';
 
 export type HomeFeedFilter = 'all' | 'video';
 
@@ -131,6 +132,7 @@ export default function RecentPostsSection({
           {posts.map((post) => {
             const displayAuthor = post.authorName ?? `@${post.blogSlug}`;
             const hasMediaBanner = Boolean(post.thumbnailUrl || post.hasVideo);
+            const summaryText = formatPostSummary(post.summary);
 
             return (
               <Link
@@ -199,13 +201,15 @@ export default function RecentPostsSection({
                     {post.title}
                   </h2>
 
-                  <p
-                    className={`mb-5 break-keep text-sm leading-relaxed text-gray-600 ${
-                      hasMediaBanner ? 'line-clamp-2' : 'line-clamp-3'
-                    }`}
-                  >
-                    {post.summary}
-                  </p>
+                  {summaryText && (
+                    <p
+                      className={`mb-5 break-keep text-sm leading-relaxed text-gray-600 ${
+                        hasMediaBanner ? 'line-clamp-2' : 'line-clamp-3'
+                      }`}
+                    >
+                      {summaryText}
+                    </p>
+                  )}
 
                   <div className="mt-auto flex items-center justify-between border-t border-gray-100 pt-3.5 text-xs text-gray-400">
                     <span>{post.publishedAt ? formatPostDate(post.publishedAt) : ''}</span>

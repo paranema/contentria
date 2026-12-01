@@ -48,6 +48,25 @@ class CommonmarkPlainTextTest {
     }
 
     @Test
+    @DisplayName("콜아웃(:::note, :::tip, :::danger 등) 구문 기호는 걷어 내고 내부 문장만 남긴다")
+    fun `strips admonition directive fences while keeping inner prose`() {
+        val multiLine = """
+            :::danger
+            ㅇㅇㅇ
+            :::
+
+            :::tip[핵심 정리]
+            **중요한** [안내](https://example.com)입니다.
+            :::
+        """.trimIndent()
+
+        assertThat(plainText.of(multiLine)).isEqualTo("ㅇㅇㅇ 핵심 정리 중요한 안내입니다.")
+        assertThat(plainText.of(":::danger ㅇㅇㅇ :::")).isEqualTo("ㅇㅇㅇ")
+        assertThat(plainText.of("앞 문장 :::note 참고 문구 ::: 뒷 문장")).isEqualTo("앞 문장 참고 문구 뒷 문장")
+        assertThat(plainText.of("인라인 코드 `:::danger` 예시는 유지한다.")).isEqualTo("인라인 코드 :::danger 예시는 유지한다.")
+    }
+
+    @Test
     @DisplayName("빈 본문은 빈 글이다")
     fun `empty body`() {
         assertThat(plainText.of("")).isEmpty()

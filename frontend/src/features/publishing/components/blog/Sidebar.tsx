@@ -31,7 +31,10 @@ export default function Sidebar({ blog, owner, categories, actions }: SidebarPro
   const categoryTree = buildCategoryTree(categories);
 
   return (
-    <aside className="mb-8 w-full shrink-0 lg:sticky lg:top-24 lg:mb-0 lg:max-h-[calc(100vh-8rem)] lg:w-72 lg:overflow-y-auto">
+    <aside
+      data-blog-sidebar
+      className="mb-8 w-full shrink-0 lg:sticky lg:top-24 lg:mb-0 lg:max-h-[calc(100vh-8rem)] lg:w-72 lg:overflow-y-auto"
+    >
       <Card className="mb-4">
         <CardContent className="flex flex-col items-center p-6 text-center">
           <Link

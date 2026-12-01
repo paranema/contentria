@@ -25,6 +25,7 @@ import { Button } from '@/shared/ui/button';
 import { getHighResGoogleProfileImage } from '@/shared/lib/imageUtil';
 import { remarkAdmonitions } from '@/features/publishing/markdown/remarkAdmonitions';
 import { estimateReadingMinutes, headingsOf } from '@/features/publishing/markdown/headings';
+import { formatPostSummary } from '@/features/publishing/markdown/summary';
 import Admonition, { isAdmonitionType } from '@/features/publishing/components/blog/Admonition';
 import { getPublicProfiles } from '@/features/member/api/profile';
 import { getCounts, getMyLikes, isSubscribed } from '@/features/interaction/api/interactions';
@@ -94,7 +95,7 @@ export async function generateMetadata({ params }: PostDetailPageProps): Promise
 
   return {
     title: lookup.post.title,
-    description: lookup.post.summary,
+    description: formatPostSummary(lookup.post.summary),
   };
 }
 

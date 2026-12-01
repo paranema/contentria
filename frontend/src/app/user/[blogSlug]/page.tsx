@@ -81,40 +81,127 @@ export default async function BlogPage({ params, searchParams }: UserBlogPagePro
   ]);
 
   const totalPages = postsPage.totalPages;
-  const categoryById = new Map(layout.categories.map((c) => [c.id, c.name]));
-  const activeCategoryName = layout.categories.find((c) => c.slug === category)?.name;
+  const categoryById = new Map(layout.categories.map((c) => [c.id, c]));
+  const topCategories = layout.categories.filter((c) => !c.parentId);
+  const activeCategory = category ? layout.categories.find((c) => c.slug === category) : undefined;
+  const activeTopCategory = activeCategory
+    ? activeCategory.parentId
+      ? categoryById.get(activeCategory.parentId)
+      : activeCategory
+    : undefined;
+  const activeSubCategories = activeTopCategory
+    ? layout.categories.filter((c) => c.parentId === activeTopCategory.id)
+    : [];
 
   return (
     <>
       <VisitTracker blogId={layout.blog.blogId} />
 
-      <div className="w-full max-w-4xl">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-gray-200/80 pb-4">
-          <div>
-            {category && (
-              <div className="mb-1 flex items-center gap-1.5 text-xs text-gray-500">
-                <Link
-                  href={`/@${blogSlug}`}
-                  className="font-medium transition-colors hover:text-indigo-600"
-                >
-                  전체 글
-                </Link>
-                <span className="text-gray-300">/</span>
-                <span className="font-semibold text-indigo-600">{activeCategoryName}</span>
-              </div>
-            )}
-            <h1 className="text-xl font-bold tracking-tight text-gray-900 sm:text-2xl">
-              {category ? activeCategoryName : '전체 글'}
-            </h1>
+      <div className="w-full">
+        <div className="mb-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              {activeCategory && (
+                <div className="mb-1 flex flex-wrap items-center gap-1.5 text-xs text-gray-500">
+                  <Link
+                    href={`/@${blogSlug}`}
+                    className="font-medium transition-colors hover:text-indigo-600"
+                  >
+                    전체 글
+                  </Link>
+                  {activeCategory.parentId && activeTopCategory && (
+                    <>
+                      <span className="text-gray-300">/</span>
+                      <Link
+                        href={`/@${blogSlug}?category=${encodeURIComponent(activeTopCategory.slug)}`}
+                        className="font-medium transition-colors hover:text-indigo-600"
+                      >
+                        {activeTopCategory.name}
+                      </Link>
+                    </>
+                  )}
+                  <span className="text-gray-300">/</span>
+                  <span className="font-semibold text-indigo-600">{activeCategory.name}</span>
+                </div>
+              )}
+              <h1 className="text-xl font-bold tracking-tight text-gray-900 sm:text-2xl">
+                {activeCategory ? activeCategory.name : '전체 글'}
+              </h1>
+            </div>
+
+            <span className="inline-flex items-center rounded-full border border-gray-200/80 bg-white px-3 py-1 text-xs font-medium text-gray-500 shadow-sm">
+              총 <span className="mx-0.5 font-semibold text-gray-900">{postsPage.totalItems}</span>
+              개의 글
+            </span>
           </div>
 
-          <span className="text-xs font-medium text-gray-500">
-            총 <span className="font-semibold text-gray-800">{postsPage.totalItems}</span>개의 글
-          </span>
+          {topCategories.length > 0 && (
+            <nav aria-label="카테고리 빠른 필터" className="mt-4 flex flex-col gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href={`/@${blogSlug}`}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                    !activeCategory
+                      ? 'bg-indigo-600 text-white shadow-sm'
+                      : 'border border-gray-200/80 bg-white text-gray-600 hover:border-indigo-200 hover:text-indigo-600'
+                  }`}
+                >
+                  전체
+                </Link>
+                {topCategories.map((top) => {
+                  const isSelected = activeTopCategory?.id === top.id;
+                  return (
+                    <Link
+                      key={top.id}
+                      href={`/@${blogSlug}?category=${encodeURIComponent(top.slug)}`}
+                      className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                        isSelected
+                          ? 'bg-indigo-600 text-white shadow-sm'
+                          : 'border border-gray-200/80 bg-white text-gray-600 hover:border-indigo-200 hover:text-indigo-600'
+                      }`}
+                    >
+                      {top.name}
+                    </Link>
+                  );
+                })}
+              </div>
+
+              {activeTopCategory && activeSubCategories.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 pl-0.5">
+                  <Link
+                    href={`/@${blogSlug}?category=${encodeURIComponent(activeTopCategory.slug)}`}
+                    className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                      activeCategory?.id === activeTopCategory.id
+                        ? 'bg-indigo-50 font-semibold text-indigo-700'
+                        : 'text-gray-500 hover:bg-white hover:text-gray-900'
+                    }`}
+                  >
+                    전체 {activeTopCategory.name}
+                  </Link>
+                  {activeSubCategories.map((sub) => {
+                    const isSubActive = activeCategory?.id === sub.id;
+                    return (
+                      <Link
+                        key={sub.id}
+                        href={`/@${blogSlug}?category=${encodeURIComponent(sub.slug)}`}
+                        className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                          isSubActive
+                            ? 'bg-indigo-50 font-semibold text-indigo-700'
+                            : 'text-gray-500 hover:bg-white hover:text-gray-900'
+                        }`}
+                      >
+                        {sub.name}
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </nav>
+          )}
         </div>
 
         {posts.length > 0 ? (
-          <div className="flex flex-col divide-y divide-gray-100">
+          <div className="flex flex-col gap-4">
             {posts.map((post) => {
               const preview = mediaPreviews[post.postId];
               return (
@@ -123,7 +210,7 @@ export default async function BlogPage({ params, searchParams }: UserBlogPagePro
                   blogSlug={blogSlug}
                   post={post}
                   categoryName={
-                    !category && post.categoryId ? categoryById.get(post.categoryId) : undefined
+                    post.categoryId ? categoryById.get(post.categoryId)?.name : undefined
                   }
                   counts={{
                     likes: counts.likes[post.postId] ?? 0,
@@ -144,13 +231,13 @@ export default async function BlogPage({ params, searchParams }: UserBlogPagePro
             })}
           </div>
         ) : (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-gray-50/50 px-6 py-16 text-center">
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-white px-6 py-16 text-center shadow-sm">
             <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-indigo-50 text-indigo-600">
               <BookOpenText className="h-5 w-5" />
             </div>
             <p className="text-sm font-semibold text-gray-900">
-              {category
-                ? `'${activeCategoryName}' 카테고리에 발행된 글이 없습니다`
+              {activeCategory
+                ? `'${activeCategory.name}' 카테고리에 발행된 글이 없습니다`
                 : '아직 발행된 글이 없습니다'}
             </p>
             <p className="mt-1 text-xs text-gray-500">
