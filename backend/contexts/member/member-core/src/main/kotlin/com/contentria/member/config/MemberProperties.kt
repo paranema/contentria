@@ -25,7 +25,16 @@ data class MemberProperties(
         val mode: String = "smtp",
         val from: String = "no-reply@contentria.com",
         val codeValidityNotice: String = "코드는 10분 동안 유효합니다.",
-    )
+        val rateLimit: RateLimit = RateLimit(),
+    ) {
+        data class RateLimit(
+            val enabled: Boolean = true,
+            val cooldown: Duration = Duration.ofSeconds(60),
+            val maxPerRecipientPerHour: Int = 5,
+            val maxPerIpPerMinute: Int = 5,
+            val maxPerIpPerHour: Int = 20,
+        )
+    }
 
     /**
      * 사람 확인 설정입니다 (`docs/contexts/member/01-rules.md`, 사람 확인).

@@ -1,5 +1,7 @@
 package com.contentria.app.api
 
+import com.contentria.member.application.provided.CheckMailRateLimitUseCase
+import com.contentria.member.application.provided.MailSendAction
 import com.contentria.member.application.required.CodePurpose
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
@@ -18,6 +20,9 @@ class MemberFlowIntegrationTest : ApiIntegrationTest() {
 
     @Autowired
     private lateinit var codes: RecordingCodeSender
+
+    @Autowired
+    private lateinit var mailRateLimits: CheckMailRateLimitUseCase
 
     @Test
     @DisplayName("이메일 가입, 프로필, 로그인, 토큰 교체가 끝까지 동작한다")
@@ -109,10 +114,11 @@ class MemberFlowIntegrationTest : ApiIntegrationTest() {
         val email = signUp()
         val browser = TestBrowser(port)
 
-        // 코드를 재발송하면 이전 인증 시도는 만료 처리됩니다.
+        // 코드를 재발송(쿨다운 경과 후)하면 이전 인증 시도는 만료 처리됩니다.
         val first = browser.post("/auth/login/code/start", """{"email":"$email","recaptchaV3Token":"${FakeHumanVerifier.HUMAN}"}""")
         assertThat(first.statusCode()).isEqualTo(202)
         val firstCode = codes.lastCodeFor(email, CodePurpose.LOGIN)
+        mailRateLimits.clearCooldown(MailSendAction.LOGIN_CODE, email)
         val attemptId = browser.post("/auth/login/code/start", """{"email":"${email.uppercase()}","recaptchaV3Token":"${FakeHumanVerifier.HUMAN}"}""").field("attemptId")
         val code = codes.lastCodeFor(email, CodePurpose.LOGIN)
         val stale = browser.post("/auth/login/code/complete", codeLogin(first.field("attemptId"), firstCode))

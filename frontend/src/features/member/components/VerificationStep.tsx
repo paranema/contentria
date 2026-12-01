@@ -8,6 +8,8 @@ interface VerificationStepProps {
   verificationCode: string;
   isLoading: boolean;
   error: string | null;
+  resentNotice?: string | null;
+  cooldownSeconds?: number;
   onCodeChange: (code: string) => void;
   onResendCode: () => void;
   goToPreviousStep?: () => void;
@@ -18,10 +20,14 @@ export default function VerificationStep({
   verificationCode,
   isLoading,
   error,
+  resentNotice = null,
+  cooldownSeconds = 0,
   onCodeChange,
   onResendCode,
   goToPreviousStep,
 }: VerificationStepProps) {
+  const isResendDisabled = isLoading || cooldownSeconds > 0;
+
   return (
     <>
       {goToPreviousStep && <BackButton onClick={goToPreviousStep} disabled={isLoading} />}
@@ -67,6 +73,12 @@ export default function VerificationStep({
           >
             <p className="text-sm font-medium text-destructive">{error}</p>
           </div>
+
+          <div
+            className={`absolute inset-0 flex justify-center transition-all duration-300 ${resentNotice && !error && !isLoading ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-1 opacity-0'}`}
+          >
+            <p className="text-sm font-medium text-emerald-600">{resentNotice}</p>
+          </div>
         </div>
 
         <div className="text-center">
@@ -74,10 +86,12 @@ export default function VerificationStep({
             type="button"
             variant="ghost"
             onClick={onResendCode}
-            disabled={isLoading}
-            className="text-sm text-indigo-600 hover:bg-indigo-50 hover:text-indigo-500 disabled:opacity-50"
+            disabled={isResendDisabled}
+            className="text-sm text-indigo-600 hover:bg-indigo-50 hover:text-indigo-500 disabled:text-gray-400 disabled:opacity-100"
           >
-            코드를 받지 못하셨나요? 새 코드 받기
+            {cooldownSeconds > 0
+              ? `코드를 받지 못하셨나요? ${cooldownSeconds}초 후 재발송 가능`
+              : '코드를 받지 못하셨나요? 새 코드 받기'}
           </Button>
         </div>
       </div>

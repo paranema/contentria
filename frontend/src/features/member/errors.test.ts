@@ -21,6 +21,18 @@ describe('memberErrorMessage', () => {
     );
     expect(memberErrorMessage(null)).toBeNull();
   });
+
+  it('속도 제한(TOO_MANY_REQUESTS) 시 남은 대기 초에 맞춰 한국어로 안내한다', () => {
+    expect(memberErrorMessage({ code: 'TOO_MANY_REQUESTS', retryAfterSeconds: 45 })).toBe(
+      '잠시 후(45초 뒤) 다시 요청해 주세요.'
+    );
+    expect(memberErrorMessage({ code: 'TOO_MANY_REQUESTS', retryAfterSeconds: 125 })).toBe(
+      '요청이 너무 많습니다. 약 3분 후에 다시 시도해 주세요.'
+    );
+    expect(memberErrorMessage({ code: 'TOO_MANY_REQUESTS' })).toBe(
+      '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.'
+    );
+  });
 });
 
 describe('isAttemptOver', () => {
@@ -41,6 +53,9 @@ describe('accountErrorMessage', () => {
     );
     expect(accountErrorMessage({ code: 'SOCIAL_IDENTITY_TAKEN' })).toBe(
       '해당 Google 계정은 이미 다른 회원과 연동되어 있습니다.'
+    );
+    expect(accountErrorMessage({ code: 'TOO_MANY_REQUESTS', retryAfterSeconds: 30 })).toBe(
+      '잠시 후(30초 뒤) 다시 요청해 주세요.'
     );
     expect(accountErrorMessage({ code: 'SOMETHING_NEW' })).toBe(
       '문제가 발생했습니다. 다시 시도해 주세요.'

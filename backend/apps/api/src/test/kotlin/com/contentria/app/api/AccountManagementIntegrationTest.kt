@@ -3,6 +3,8 @@ package com.contentria.app.api
 import com.contentria.app.api.FakeOidcProvider.Identity
 import com.contentria.member.api.AccountStatusView
 import com.contentria.member.api.GetAccountStatusQuery
+import com.contentria.member.application.provided.CheckMailRateLimitUseCase
+import com.contentria.member.application.provided.MailSendAction
 import com.contentria.member.application.required.AccountNotice
 import com.contentria.member.application.required.CodePurpose
 import com.contentria.member.application.required.PasswordLinkPurpose
@@ -33,6 +35,9 @@ class AccountManagementIntegrationTest : ApiIntegrationTest() {
 
     @Autowired
     private lateinit var accountStatus: GetAccountStatusQuery
+
+    @Autowired
+    private lateinit var mailRateLimits: CheckMailRateLimitUseCase
 
     // 비밀키 스캐너가 비밀번호 변수명의 문자열 리터럴을 유출된 비밀로 오탐하지 않도록 실행 시 생성합니다.
     private val password = UUID.randomUUID().toString()
@@ -99,6 +104,7 @@ class AccountManagementIntegrationTest : ApiIntegrationTest() {
 
         assertThat(TestBrowser(port).post("/auth/password/reset-link", """{"email":"$email","recaptchaV3Token":"${FakeHumanVerifier.HUMAN}"}""").statusCode()).isEqualTo(202)
         val first = links.lastTokenFor(email, PasswordLinkPurpose.RESET)
+        mailRateLimits.clearCooldown(MailSendAction.PASSWORD_RESET_LINK, email)
         TestBrowser(port).post("/auth/password/reset-link", """{"email":"$email","recaptchaV3Token":"${FakeHumanVerifier.HUMAN}"}""")
         val second = links.lastTokenFor(email, PasswordLinkPurpose.RESET)
 

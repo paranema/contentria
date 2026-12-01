@@ -63,4 +63,8 @@ sealed class MemberUseCaseException(message: String) : DomainException(message) 
     /** 존재하지 않거나 만료되었거나 이미 회전된 리프레시 토큰이거나, 대상 계정이 더 이상 로그인할 수 없는 경우입니다. */
     class InvalidSession :
         MemberUseCaseException("The session is no longer valid")
+
+    /** 인증 코드·비밀번호 링크 발송 빈도 한도를 초과했을 때 발생하며, 재시도 가능 시점까지 남은 초를 담습니다. */
+    class MailRateLimited(val retryAfterSeconds: Long) :
+        MemberUseCaseException("Too many verification requests; retry after ${retryAfterSeconds}s")
 }

@@ -8,7 +8,7 @@ interface StartEmailCodeLoginUseCase {
      * [email]을 사용하는 계정이 있으면 로그인 코드를 발송합니다.
      * 가입 여부가 드러나지 않도록 계정 존재 여부와 관계없이 항상 시도 ID를 반환합니다.
      */
-    fun start(email: String): UUID
+    fun start(email: String, clientIp: String? = null): UUID
 }
 
 interface CompleteEmailCodeLoginUseCase {

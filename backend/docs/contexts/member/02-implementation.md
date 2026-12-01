@@ -136,6 +136,7 @@
 | 세션 토큰 갱신·로그아웃   | `RefreshSessionUseCase`, `LogoutUseCase`                              | `SessionService`                   | `POST /auth/refresh`, `POST /auth/logout` (`204 No Content`)                                        |
 | 흐름 5 프로필 관리·조회   | `GetMyProfileQuery`, `RenameProfileUseCase`, `GetPublicProfilesQuery` | `ProfileService`                   | `GET /me/profile`, `PATCH /me/profile`, `GET /members/profiles?ids=a,b` (최대 100건, 비로그인 허용) |
 | 사전 봇 방지 검증         | `CheckHumanUseCase`                                                   | `HumanCheckService`                | 가입 시작·비밀번호 로그인·코드 로그인 시작·재설정 링크 요청 시 웹 컨트롤러에서 선행 호출            |
+| 메일 발송 속도 제한       | `CheckMailRateLimitUseCase`                                           | `MailRateLimitService`             | 가입·코드 로그인·비밀번호 링크·이메일 변경·탈퇴 발송 시 이메일·IP 기준 한도 검증 (`429 TOO_MANY_REQUESTS`) |
 | 액세스 토큰 인증 (`-api`) | `AuthenticateAccessTokenQuery`                                        | `AccessTokenAuthenticationService` | `apps/api` 보안 필터가 호출하여 요청자 신원 확인                                                    |
 | 계정 상태 조회 (`-api`)   | `GetAccountStatusQuery`                                               | `AccountStatusQueryService`        | 출판·상호작용 컨텍스트의 번역 계층이 호출 (`ACTIVE`, `SUSPENDED`, `CLOSED` 반환)                    |
 | 플랫폼 회원 관리 (`-api`) | `GetAdminMembersQuery`, `ManageMemberAccountUseCase`                  | `MemberAdminService`               | `apps/api` 관리자 콘솔(`AdminConsole`)이 호출 (`MEMBER_ADMIN_EMAILS` 시드 관리자 부트스트랩·보호 포함) |

@@ -6,6 +6,7 @@ import com.contentria.member.application.provided.CompleteWithdrawalUseCase
 import com.contentria.member.application.provided.RequestPasswordSetupLinkUseCase
 import com.contentria.member.application.provided.StartEmailChangeUseCase
 import com.contentria.member.application.provided.StartWithdrawalUseCase
+import jakarta.servlet.http.HttpServletRequest
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -41,8 +42,11 @@ class MyAccountController(
 
     /** 소셜 전용 계정을 위한 요청이며, 실제 비밀번호 설정은 발송된 메일 링크를 통해 진행됩니다. */
     @PostMapping("/password/setup-link")
-    fun requestSetupLink(@AuthenticationPrincipal accountId: UUID): ResponseEntity<Void> {
-        requestSetupLink.requestSetupLink(accountId)
+    fun requestSetupLink(
+        @AuthenticationPrincipal accountId: UUID,
+        servletRequest: HttpServletRequest,
+    ): ResponseEntity<Void> {
+        requestSetupLink.requestSetupLink(accountId, servletRequest.remoteAddr)
         return ResponseEntity.accepted().build()
     }
 
@@ -50,8 +54,10 @@ class MyAccountController(
     fun startEmailChange(
         @AuthenticationPrincipal accountId: UUID,
         @Valid @RequestBody request: StartEmailChangeRequest,
+        servletRequest: HttpServletRequest,
     ): ResponseEntity<CodeSentResponse> =
-        ResponseEntity.status(HttpStatus.ACCEPTED).body(CodeSentResponse(startEmailChange.start(accountId, request.newEmail)))
+        ResponseEntity.status(HttpStatus.ACCEPTED)
+            .body(CodeSentResponse(startEmailChange.start(accountId, request.newEmail, servletRequest.remoteAddr)))
 
     @PostMapping("/email-change/complete")
     fun completeEmailChange(
@@ -63,8 +69,12 @@ class MyAccountController(
     }
 
     @PostMapping("/withdrawal/start")
-    fun startWithdrawal(@AuthenticationPrincipal accountId: UUID): ResponseEntity<CodeSentResponse> =
-        ResponseEntity.status(HttpStatus.ACCEPTED).body(CodeSentResponse(startWithdrawal.start(accountId)))
+    fun startWithdrawal(
+        @AuthenticationPrincipal accountId: UUID,
+        servletRequest: HttpServletRequest,
+    ): ResponseEntity<CodeSentResponse> =
+        ResponseEntity.status(HttpStatus.ACCEPTED)
+            .body(CodeSentResponse(startWithdrawal.start(accountId, servletRequest.remoteAddr)))
 
     /** 현재 세션을 포함한 모든 세션을 종료하고 응답에서 쿠키를 함께 만료시킵니다. */
     @PostMapping("/withdrawal/complete")

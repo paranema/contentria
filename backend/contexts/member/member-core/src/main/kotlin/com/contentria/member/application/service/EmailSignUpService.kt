@@ -1,8 +1,10 @@
 package com.contentria.member.application.service
 
+import com.contentria.member.application.provided.CheckMailRateLimitUseCase
 import com.contentria.member.application.provided.CompleteEmailSignUpCommand
 import com.contentria.member.application.provided.CompleteEmailSignUpUseCase
 import com.contentria.member.application.provided.IssuedSession
+import com.contentria.member.application.provided.MailSendAction
 import com.contentria.member.application.provided.MemberUseCaseException
 import com.contentria.member.application.provided.MemberUseCaseException.VerificationFailed.Reason
 import com.contentria.member.application.provided.StartEmailSignUpUseCase
@@ -31,15 +33,17 @@ class EmailSignUpService(
     private val passwordHasher: PasswordHasher,
     private val profiles: ProfileService,
     private val sessions: SessionService,
+    private val mailRateLimits: CheckMailRateLimitUseCase,
     private val transactions: TransactionTemplate,
     private val clock: Clock,
 ) : StartEmailSignUpUseCase, CompleteEmailSignUpUseCase {
 
     /** 이미 등록된 이메일이면 409 예외를 던지고, 미가입 이메일이면 가입 시도를 생성해 코드를 발송하며 계정은 아직 만들지 않습니다 (흐름 1의 1~2번). */
     @Transactional
-    override fun start(email: String): UUID {
+    override fun start(email: String, clientIp: String?): UUID {
         val normalized = EmailAddresses.normalize(email)
         rejectIfRegistered(normalized)
+        mailRateLimits.checkAndRecord(MailSendAction.SIGN_UP_CODE, normalized, clientIp)
 
         // 재발송 시 해당 주소로 먼저 발급된 코드를 모두 무효화합니다.
         attempts.deleteByEmail(normalized)
@@ -59,12 +63,18 @@ class EmailSignUpService(
         val attempt = attempts.findById(command.attemptId) ?: return@runCodeChecked CodeChecked.Rejected(Reason.EXPIRED)
         attempt.verify(command.code, clock.instant())
             .recordOn(attempt, attempts::save, attempts::delete)
-            ?.let { return@runCodeChecked CodeChecked.Rejected(it) }
+            ?.let { reason ->
+                if (reason == Reason.LOCKED) {
+                    mailRateLimits.clearCooldown(MailSendAction.SIGN_UP_CODE, attempt.email)
+                }
+                return@runCodeChecked CodeChecked.Rejected(reason)
+            }
 
         rejectIfRegistered(attempt.email)
         val account = accounts.save(Account.registerWithPassword(attempt.email, passwordHasher.hash(command.rawPassword)))
         profiles.createFor(account.id)
         attempts.delete(attempt)
+        mailRateLimits.clearCooldown(MailSendAction.SIGN_UP_CODE, attempt.email)
         CodeChecked.Done(sessions.startFor(account))
     }
 

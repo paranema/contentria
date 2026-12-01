@@ -10,8 +10,9 @@ import { Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { completeWithdrawalAction, startWithdrawalAction } from '../../api/account';
-import { isAttemptOver, accountErrorMessage } from '../../errors';
+import { isAttemptOver, accountErrorMessage, MEMBER_ERRORS } from '../../errors';
 import { memberKeys } from '../../hooks/keys';
+import { DEFAULT_RESEND_COOLDOWN_SECONDS, useResendCooldown } from '../../hooks/useResendCooldown';
 
 const CODE_LENGTH = 6;
 
@@ -23,19 +24,31 @@ export default function WithdrawalCard({ email }: { email: string }) {
   const [failure, setFailure] = useState<string | null>(null);
   const [attemptId, setAttemptId] = useState<string | null>(null);
   const [code, setCode] = useState('');
+  const { remainingSeconds: cooldownSeconds, startCooldown, clearCooldown } = useResendCooldown();
 
-  const start = () => {
-    if (!window.confirm('탈퇴하면 되돌릴 수 없습니다. 확인 코드를 받을까요?')) return;
+  const requestWithdrawalCode = () => {
     startTransition(async () => {
       setFailure(null);
       const result = await startWithdrawalAction();
       if (!result.success) {
+        if (
+          result.error.code === MEMBER_ERRORS.TOO_MANY_REQUESTS &&
+          result.error.retryAfterSeconds
+        ) {
+          startCooldown(result.error.retryAfterSeconds);
+        }
         setFailure(accountErrorMessage(result.error));
         return;
       }
       setAttemptId(result.data.attemptId);
       setCode('');
+      startCooldown(DEFAULT_RESEND_COOLDOWN_SECONDS);
     });
+  };
+
+  const start = () => {
+    if (!window.confirm('탈퇴하면 되돌릴 수 없습니다. 확인 코드를 받을까요?')) return;
+    requestWithdrawalCode();
   };
 
   const complete = () => {
@@ -45,6 +58,7 @@ export default function WithdrawalCard({ email }: { email: string }) {
       const result = await completeWithdrawalAction(attemptId, code);
       if (!result.success) {
         setFailure(accountErrorMessage(result.error));
+        if (result.error.code === MEMBER_ERRORS.VERIFICATION_LOCKED) clearCooldown();
         if (isAttemptOver(result.error)) setAttemptId(null);
         return;
       }
@@ -75,18 +89,32 @@ export default function WithdrawalCard({ email }: { email: string }) {
               />
             </div>
             {failure && <p className="text-sm font-medium text-red-500">{failure}</p>}
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setAttemptId(null)} disabled={isPending}>
-                취소
-              </Button>
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <Button
-                variant="destructive"
-                onClick={complete}
-                disabled={code.length !== CODE_LENGTH || isPending}
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={isPending || cooldownSeconds > 0}
+                onClick={requestWithdrawalCode}
+                className="text-xs text-red-600 hover:bg-red-50 disabled:text-gray-400"
               >
-                {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                탈퇴하기
+                {cooldownSeconds > 0
+                  ? `${cooldownSeconds}초 후 코드 재발송 가능`
+                  : '코드 다시 받기'}
               </Button>
+              <div className="flex gap-2">
+                <Button variant="outline" onClick={() => setAttemptId(null)} disabled={isPending}>
+                  취소
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={complete}
+                  disabled={code.length !== CODE_LENGTH || isPending}
+                >
+                  {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  탈퇴하기
+                </Button>
+              </div>
             </div>
           </>
         ) : (

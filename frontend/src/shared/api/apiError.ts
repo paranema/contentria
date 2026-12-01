@@ -7,25 +7,41 @@ export interface ApiErrorResponse {
   message: string;
   /** 회원(member) 컨텍스트 전용 필드로, 다른 로그인 수단을 사용해야 할 때 해당 계정에 연결된 제공자 목록을 담습니다. */
   providers?: string[];
+  /** 속도 제한(429) 응답 시 다시 요청할 수 있을 때까지 남은 대기 시간(초)입니다. */
+  retryAfterSeconds?: number;
 }
 
 export class ApiError extends Error {
   public readonly status: number;
   public readonly code: string;
   public readonly providers?: string[];
+  public readonly retryAfterSeconds?: number;
 
-  constructor(status: number, code: string, message: string, providers?: string[]) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    providers?: string[],
+    retryAfterSeconds?: number
+  ) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
     this.providers = providers;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 
   /** 실패 응답의 상태 코드와 본문으로부터 `ApiError`를 생성하며, 표준 에러 형식이 아니면 공통 에러 코드를 부여합니다. */
   static from(status: number, body: unknown): ApiError {
     if (isApiErrorResponse(body)) {
-      return new ApiError(status, body.code, body.message, body.providers);
+      return new ApiError(
+        status,
+        body.code,
+        body.message,
+        body.providers,
+        typeof body.retryAfterSeconds === 'number' ? body.retryAfterSeconds : undefined
+      );
     }
     return new ApiError(status, UNKNOWN_ERROR, 'Server Error');
   }

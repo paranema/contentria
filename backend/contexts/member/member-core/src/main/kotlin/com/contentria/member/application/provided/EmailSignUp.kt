@@ -5,7 +5,7 @@ import java.util.UUID
 /** 로컬 이메일 회원가입을 시작하는 유스케이스입니다 (`docs/contexts/member/01-rules.md`, 흐름 1. 로컬 회원가입). */
 interface StartEmailSignUpUseCase {
     /** [email]로 인증 코드를 발송하고, 코드 확인 시 함께 제출할 시도 ID를 반환합니다. */
-    fun start(email: String): UUID
+    fun start(email: String, clientIp: String? = null): UUID
 }
 
 interface CompleteEmailSignUpUseCase {

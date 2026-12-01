@@ -6,9 +6,13 @@ import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import java.util.concurrent.atomic.AtomicInteger
 
-/** 단일 브라우저 탭처럼 요청 간 쿠키를 유지하고 리다이렉트를 자동으로 따라가지 않는 HTTP 클라이언트입니다. */
-class TestBrowser(private val port: Int) {
+/** 단일 브라우저 탭처럼 요청 간 쿠키와 클라이언트 IP를 유지하고 리다이렉트를 자동으로 따라가지 않는 HTTP 클라이언트입니다. */
+class TestBrowser(
+    private val port: Int,
+    private val clientIp: String = nextClientIp(),
+) {
 
     private val cookies = CookieManager()
     private val client = HttpClient.newBuilder().cookieHandler(cookies).followRedirects(HttpClient.Redirect.NEVER).build()
@@ -20,7 +24,11 @@ class TestBrowser(private val port: Int) {
     fun delete(path: String) = send(request(path).DELETE())
     fun send(method: String, path: String, json: String) = send(request(path).method(method, HttpRequest.BodyPublishers.ofString(json)))
     fun post(path: String, json: String, headers: Map<String, String>) =
-        send(request(path).apply { headers.forEach { (name, value) -> header(name, value) } }.POST(HttpRequest.BodyPublishers.ofString(json)))
+        send(
+            request(path, includeDefaultClientIp = headers.keys.none { it.equals("X-Forwarded-For", ignoreCase = true) })
+                .apply { headers.forEach { (name, value) -> header(name, value) } }
+                .POST(HttpRequest.BodyPublishers.ofString(json)),
+        )
     fun postWithCookie(path: String, cookie: String) =
         send(request(path).header("Cookie", cookie).POST(HttpRequest.BodyPublishers.noBody()))
 
@@ -35,11 +43,25 @@ class TestBrowser(private val port: Int) {
         cookies.cookieStore.add(uri, HttpCookie(name, transform(existing.value)).apply { path = "/"; version = 0 })
     }
 
-    private fun request(path: String) =
-        HttpRequest.newBuilder(URI.create("http://localhost:$port/api$path")).header("Content-Type", "application/json")
+    private fun request(path: String, includeDefaultClientIp: Boolean = true): HttpRequest.Builder =
+        HttpRequest.newBuilder(URI.create("http://localhost:$port/api$path"))
+            .header("Content-Type", "application/json")
+            .apply { if (includeDefaultClientIp) header("X-Forwarded-For", clientIp) }
 
     private fun send(builder: HttpRequest.Builder): HttpResponse<String> =
         client.send(builder.build(), HttpResponse.BodyHandlers.ofString())
+
+    companion object {
+        private val sequence = AtomicInteger(1)
+
+        /** RFC 2544 벤치마크 대역(`198.18.0.0/15`)에서 브라우저 인스턴스마다 고유한 외부 클라이언트 IP를 할당합니다. */
+        private fun nextClientIp(): String {
+            val n = sequence.getAndIncrement()
+            val third = (n / 250) % 256
+            val fourth = (n % 250) + 1
+            return "198.18.$third.$fourth"
+        }
+    }
 }
 
 fun HttpResponse<String>.location(): String = headers().firstValue("Location").orElseThrow()

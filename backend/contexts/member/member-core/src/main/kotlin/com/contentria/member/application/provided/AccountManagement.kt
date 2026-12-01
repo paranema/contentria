@@ -12,12 +12,12 @@ interface ChangePasswordUseCase {
 
 interface RequestPasswordSetupLinkUseCase {
     /** 소셜 전용 계정의 최초 비밀번호 설정을 위해 계정 이메일로 설정 링크를 발송합니다. */
-    fun requestSetupLink(accountId: UUID)
+    fun requestSetupLink(accountId: UUID, clientIp: String? = null)
 }
 
 interface RequestPasswordResetLinkUseCase {
     /** 비밀번호 분실 시 재설정 링크를 발송하며, [email]을 사용하는 계정의 존재 여부와 무관하게 동일하게 동작합니다. */
-    fun requestResetLink(email: String)
+    fun requestResetLink(email: String, clientIp: String? = null)
 }
 
 interface ResetPasswordWithLinkUseCase {
@@ -27,7 +27,7 @@ interface ResetPasswordWithLinkUseCase {
 
 interface StartEmailChangeUseCase {
     /** 현재 주소와 [newEmail]에 각각 인증 코드를 발송하고 시도 ID를 반환합니다. */
-    fun start(accountId: UUID, newEmail: String): UUID
+    fun start(accountId: UUID, newEmail: String, clientIp: String? = null): UUID
 }
 
 interface CompleteEmailChangeUseCase {
@@ -36,7 +36,7 @@ interface CompleteEmailChangeUseCase {
 
 interface StartWithdrawalUseCase {
     /** 계정의 이메일 주소로 탈퇴 확인 코드를 발송하고 시도 ID를 반환합니다. */
-    fun start(accountId: UUID): UUID
+    fun start(accountId: UUID, clientIp: String? = null): UUID
 }
 
 interface CompleteWithdrawalUseCase {

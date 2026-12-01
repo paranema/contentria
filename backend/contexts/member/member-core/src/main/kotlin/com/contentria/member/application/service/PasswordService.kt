@@ -1,7 +1,9 @@
 package com.contentria.member.application.service
 
 import com.contentria.member.application.provided.ChangePasswordUseCase
+import com.contentria.member.application.provided.CheckMailRateLimitUseCase
 import com.contentria.member.application.provided.IssuedSession
+import com.contentria.member.application.provided.MailSendAction
 import com.contentria.member.application.provided.MemberUseCaseException
 import com.contentria.member.application.provided.RequestPasswordResetLinkUseCase
 import com.contentria.member.application.provided.RequestPasswordSetupLinkUseCase
@@ -31,6 +33,7 @@ class PasswordService(
     private val hasher: PasswordHasher,
     private val linkSender: PasswordLinkSender,
     private val sessions: SessionService,
+    private val mailRateLimits: CheckMailRateLimitUseCase,
     private val events: ApplicationEventPublisher,
     private val clock: Clock,
 ) : ChangePasswordUseCase, RequestPasswordSetupLinkUseCase, RequestPasswordResetLinkUseCase, ResetPasswordWithLinkUseCase {
@@ -50,16 +53,19 @@ class PasswordService(
 
     /** 로그인 세션만으로는 최초 비밀번호를 바로 등록할 수 없으며, 발송된 링크를 통해서만 설정합니다. */
     @Transactional
-    override fun requestSetupLink(accountId: UUID) {
+    override fun requestSetupLink(accountId: UUID, clientIp: String?) {
         val account = accounts.loadActive(accountId)
         if (account.hasCredentialFor(AuthProvider.EMAIL)) throw MemberUseCaseException.PasswordAlreadySet()
+        mailRateLimits.checkAndRecord(MailSendAction.PASSWORD_SETUP_LINK, account.email, clientIp)
         sendLink(account, PasswordLinkPurpose.SETUP)
     }
 
-    /** 미가입 이메일이거나 로그인할 수 없는 계정에는 링크를 발송하지 않으며, 외부 응답으로는 구분할 수 없습니다. */
+    /** 미가입 이메일이거나 로그인할 수 없는 계정에는 링크를 발송하지 않으며, 외부 응답으로는 구분할 수 없도록 동일한 속도 제한을 적용합니다. */
     @Transactional
-    override fun requestResetLink(email: String) {
-        val account = accounts.findByEmail(EmailAddresses.normalize(email))
+    override fun requestResetLink(email: String, clientIp: String?) {
+        val normalized = EmailAddresses.normalize(email)
+        mailRateLimits.checkAndRecord(MailSendAction.PASSWORD_RESET_LINK, normalized, clientIp)
+        val account = accounts.findByEmail(normalized)
             ?.takeIf { it.status.canAuthenticate }
             ?: return
         sendLink(account, PasswordLinkPurpose.RESET)
@@ -80,6 +86,8 @@ class PasswordService(
     private fun setPassword(account: Account, newPassword: String): IssuedSession {
         account.setPassword(hasher.hash(newPassword))
         tokens.deleteByAccountId(account.id)
+        mailRateLimits.clearCooldown(MailSendAction.PASSWORD_RESET_LINK, account.email)
+        mailRateLimits.clearCooldown(MailSendAction.PASSWORD_SETUP_LINK, account.email)
         events.publishEvent(AccountNoticeRequested(account.email, AccountNotice.PasswordChanged))
         return sessions.restartFor(account)
     }

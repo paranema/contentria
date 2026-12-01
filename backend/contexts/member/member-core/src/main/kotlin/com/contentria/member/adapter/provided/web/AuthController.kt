@@ -15,6 +15,7 @@ import com.contentria.member.application.provided.RequestPasswordResetLinkUseCas
 import com.contentria.member.application.provided.ResetPasswordWithLinkUseCase
 import com.contentria.member.application.provided.StartEmailCodeLoginUseCase
 import com.contentria.member.application.provided.StartEmailSignUpUseCase
+import jakarta.servlet.http.HttpServletRequest
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -41,9 +42,13 @@ class AuthController(
 ) {
 
     @PostMapping("/sign-up/start")
-    fun startSignUp(@Valid @RequestBody request: StartSignUpRequest): ResponseEntity<CodeSentResponse> {
+    fun startSignUp(
+        @Valid @RequestBody request: StartSignUpRequest,
+        servletRequest: HttpServletRequest,
+    ): ResponseEntity<CodeSentResponse> {
         humans.check(HumanProof(request.recaptchaV3Token, request.recaptchaV2Token), HumanAction.SIGN_UP)
-        return ResponseEntity.status(HttpStatus.ACCEPTED).body(CodeSentResponse(startSignUp.start(request.email)))
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+            .body(CodeSentResponse(startSignUp.start(request.email, servletRequest.remoteAddr)))
     }
 
     @PostMapping("/sign-up/complete")
@@ -60,9 +65,13 @@ class AuthController(
 
     /** 계정 존재 여부를 노출하지 않기 위해 가입 여부와 무관하게 202를 반환합니다 (`docs/contexts/member/01-rules.md`, 흐름 6). */
     @PostMapping("/login/code/start")
-    fun startCodeLogin(@Valid @RequestBody request: StartCodeLoginRequest): ResponseEntity<CodeSentResponse> {
+    fun startCodeLogin(
+        @Valid @RequestBody request: StartCodeLoginRequest,
+        servletRequest: HttpServletRequest,
+    ): ResponseEntity<CodeSentResponse> {
         humans.check(HumanProof(request.recaptchaV3Token, request.recaptchaV2Token), HumanAction.LOGIN_CODE)
-        return ResponseEntity.status(HttpStatus.ACCEPTED).body(CodeSentResponse(startCodeLogin.start(request.email)))
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+            .body(CodeSentResponse(startCodeLogin.start(request.email, servletRequest.remoteAddr)))
     }
 
     @PostMapping("/login/code/complete")
@@ -80,9 +89,12 @@ class AuthController(
 
     /** 코드 로그인과 마찬가지로 계정 존재 여부와 무관하게 항상 202를 반환합니다. */
     @PostMapping("/password/reset-link")
-    fun requestResetLink(@Valid @RequestBody request: PasswordResetLinkRequest): ResponseEntity<Void> {
+    fun requestResetLink(
+        @Valid @RequestBody request: PasswordResetLinkRequest,
+        servletRequest: HttpServletRequest,
+    ): ResponseEntity<Void> {
         humans.check(HumanProof(request.recaptchaV3Token, request.recaptchaV2Token), HumanAction.PASSWORD_RESET)
-        requestResetLink.requestResetLink(request.email)
+        requestResetLink.requestResetLink(request.email, servletRequest.remoteAddr)
         return ResponseEntity.accepted().build()
     }
 

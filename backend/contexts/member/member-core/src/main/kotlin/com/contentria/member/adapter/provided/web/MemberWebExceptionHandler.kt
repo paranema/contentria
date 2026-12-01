@@ -3,6 +3,7 @@ package com.contentria.member.adapter.provided.web
 import com.contentria.member.application.provided.MemberUseCaseException
 import com.contentria.member.domain.account.AccountException
 import com.contentria.member.domain.profile.ProfileException
+import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.MethodArgumentNotValidException
@@ -64,6 +65,15 @@ class MemberWebExceptionHandler {
             error(HttpStatus.SERVICE_UNAVAILABLE, "RECAPTCHA_UNAVAILABLE", "Try again in a moment.")
         is MemberUseCaseException.InvalidSession ->
             error(HttpStatus.UNAUTHORIZED, "INVALID_SESSION", "Sign in again.")
+        is MemberUseCaseException.MailRateLimited -> ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+            .header(HttpHeaders.RETRY_AFTER, e.retryAfterSeconds.toString())
+            .body(
+                ErrorResponse(
+                    code = "TOO_MANY_REQUESTS",
+                    message = "Too many verification requests. Try again later.",
+                    retryAfterSeconds = e.retryAfterSeconds,
+                ),
+            )
     }
 
     @ExceptionHandler
