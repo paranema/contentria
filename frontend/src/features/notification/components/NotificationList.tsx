@@ -14,7 +14,8 @@ interface NotificationListProps {
   loadMore: (cursor: string) => Promise<NotificationEntries>;
 }
 
-function sentence(entry: NotificationEntry): string {
+/** 알림 항목을 사용자에게 보여줄 한국어 문장으로 변환합니다. */
+export function formatNotificationSentence(entry: NotificationEntry): string {
   // 비공개 전환되었거나 삭제된 게시글은 제목을 노출하지 않습니다.
   if (!entry.post) return '지금은 볼 수 없는 글에 대한 알림입니다.';
   const who = entry.actorName ?? '알 수 없는 회원';
@@ -106,7 +107,9 @@ export default function NotificationList({ initial, loadMore }: NotificationList
                 }`}
               />
               <span className="min-w-0 flex-1">
-                <span className="block break-keep text-sm">{sentence(entry)}</span>
+                <span className="block break-keep text-sm">
+                  {formatNotificationSentence(entry)}
+                </span>
                 <span className="mt-0.5 block text-xs font-normal text-gray-400">
                   {formatPostDate(entry.createdAt)}
                 </span>

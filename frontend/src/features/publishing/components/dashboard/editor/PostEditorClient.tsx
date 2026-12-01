@@ -1,6 +1,6 @@
 'use client';
 
-import { ReactNode, useCallback, useMemo, useRef, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AdmonitionDirectiveDescriptor,
   BlockTypeSelect,
@@ -55,7 +55,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/ui/dialog';
-import { Input } from '@/shared/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
 import {
   publishPostAction,
@@ -64,8 +63,18 @@ import {
   writePostAction,
 } from '../../../api/posts';
 import { publishingErrorMessage } from '../../../errors';
-import { CategoryView, PostRequest, PostView } from '../../../types';
-import { AlertCircle, ArrowLeft, Check, ExternalLink, Loader2 } from 'lucide-react';
+import { CategoryView, PostRequest, PostStatus, PostView } from '../../../types';
+import {
+  AlertCircle,
+  ArrowLeft,
+  Check,
+  ExternalLink,
+  FolderOpen,
+  Globe,
+  Loader2,
+  Lock,
+  FileEdit,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
@@ -82,17 +91,29 @@ function whenInAdmonition(editorInFocus: EditorInFocus | null) {
   );
 }
 
-/** 출간 모달의 요약문 자리표시자에 보여줄 본문 앞부분 평문 미리보기를 생성합니다. */
-function extractPlainPreview(markdownText: string): string {
-  return markdownText
-    .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/:::[\w-]*/g, ' ')
-    .replace(/!\[[^\]]*]\([^)]*\)/g, ' ')
-    .replace(/\[([^\]]+)]\([^)]*\)/g, '$1')
-    .replace(/[#>*`|~_-]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 120);
+function StatusChip({ status, isNew }: { status: PostStatus; isNew: boolean }) {
+  if (status === 'PUBLISHED') {
+    return (
+      <span className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-3 text-xs font-semibold text-emerald-700">
+        <Globe className="h-3.5 w-3.5" />
+        발행됨
+      </span>
+    );
+  }
+  if (status === 'PRIVATE') {
+    return (
+      <span className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-amber-200/80 bg-amber-50/70 px-3 text-xs font-semibold text-amber-700">
+        <Lock className="h-3.5 w-3.5" />
+        비공개
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 text-xs font-semibold text-gray-600 shadow-sm">
+      <FileEdit className="h-3.5 w-3.5 text-gray-400" />
+      {isNew ? '새 글 작성' : '임시 글'}
+    </span>
+  );
 }
 
 interface PostEditorClientProps {
@@ -140,15 +161,10 @@ export function PostEditorClient({
     null
   );
 
-  // 출간·재공개 다이얼로그 및 나가기 확인 다이얼로그 상태입니다.
+  // 출간·재공개 확인 다이얼로그 및 나가기 확인 다이얼로그 상태입니다.
   const [publishDialogMode, setPublishDialogMode] = useState<'PUBLISH' | 'REPUBLISH' | null>(null);
   const [draftTitleForDialog, setDraftTitleForDialog] = useState('');
-  const [autoSummaryPreview, setAutoSummaryPreview] = useState('');
-  const [customSummary, setCustomSummary] = useState<string>(
-    initialData?.summaryWrittenByAuthor ? initialData.summary : ''
-  );
   const [publishError, setPublishError] = useState<string | null>(null);
-  const [publishedPost, setPublishedPost] = useState<PostView | null>(null);
   const [isExitDialogOpen, setIsExitDialogOpen] = useState(false);
 
   const status = currentPost?.status ?? 'DRAFT';
@@ -159,37 +175,8 @@ export function PostEditorClient({
     return categories.find((c) => c.id === selectedCategory)?.name ?? '분류 없음';
   }, [categories, selectedCategory]);
 
-  const markdown =
-    initialData?.body ||
-    `
-여기에 **마크다운** 문법을 사용하여 글을 작성할 수 있습니다.
-
-- 리스트 아이템 1
-- 리스트 아이템 2
-- 리스트 아이템 3
-
-> 인용문 예시입니다.
-
-[MDXEditor 공식 문서](https://mdxeditor.com)
-
-\`\`\`js
-// 코드 블록 예시
-function helloWorld() {
-  console.log("Hello, world!");
-}
-\`\`\`
-
-### 다음은 테이블 예시입니다.
-
-| 이름  | 나이 | 성별 |
-| --- | -- | -- |
-| OOO | 20 | 남  |
-| OOO | 50 | 여  |
-
-
-\n\n
-해당 내용은 샘플 마크다운 내용입니다. 당신의 이야기로 수정해보세요!
-`;
+  // 새 글 작성 시 불필요한 샘플 본문 없이 빈 문서로 시작합니다.
+  const markdown = initialData?.body ?? '';
 
   const handleEditorAreaClick = (e: React.MouseEvent) => {
     const target = e.target as HTMLElement;
@@ -262,11 +249,7 @@ function helloWorld() {
     const request: PostRequest = {
       title: fields.title,
       body: fields.body,
-      summary: customSummary.trim()
-        ? customSummary.trim()
-        : currentPost?.summaryWrittenByAuthor
-          ? currentPost.summary
-          : null,
+      summary: currentPost?.summaryWrittenByAuthor ? currentPost.summary : null,
       categoryId: selectedCategory === NO_CATEGORY ? null : selectedCategory,
       videoId,
     };
@@ -298,7 +281,21 @@ function helloWorld() {
     } finally {
       setPendingAction(null);
     }
-  }, [blogSlug, currentPost, customSummary, selectedCategory, validateEditorFields, videoId]);
+  }, [blogSlug, currentPost, selectedCategory, validateEditorFields, videoId]);
+
+  // 작성 중 Cmd+S / Ctrl+S 단축키로 즉시 제자리 저장할 수 있도록 지원합니다.
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        if (!isSaving && publishDialogMode === null) {
+          void handleSaveInPlace();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handleSaveInPlace, isSaving, publishDialogMode]);
 
   /** 출간 또는 재공개 확인 모달을 엽니다. */
   const openPublishDialog = useCallback(
@@ -308,15 +305,13 @@ function helloWorld() {
 
       setFeedback(null);
       setPublishError(null);
-      setPublishedPost(null);
       setDraftTitleForDialog(fields.title.trim());
-      setAutoSummaryPreview(extractPlainPreview(fields.body));
       setPublishDialogMode(mode);
     },
     [validateEditorFields]
   );
 
-  /** 출간 확인 모달에서 확정 버튼을 눌렀을 때 저장 및 공개 전환을 수행합니다. */
+  /** 출간 확인 모달에서 확정 버튼을 눌렀을 때 저장·공개 전환 후 발행된 글 화면으로 이동합니다. */
   const handleConfirmPublish = useCallback(async () => {
     if (!publishDialogMode) return;
     const fields = validateEditorFields();
@@ -328,11 +323,10 @@ function helloWorld() {
     setPublishError(null);
     setPendingAction(publishDialogMode);
 
-    const trimmedSummary = customSummary.trim();
     const request: PostRequest = {
       title: fields.title,
       body: fields.body,
-      summary: trimmedSummary.length > 0 ? trimmedSummary : null,
+      summary: currentPost?.summaryWrittenByAuthor ? currentPost.summary : null,
       categoryId: selectedCategory === NO_CATEGORY ? null : selectedCategory,
       videoId,
     };
@@ -349,277 +343,292 @@ function helloWorld() {
           : await republishPostAction(saved.data.postId);
       if (!transitioned.success) throw transitioned.error;
 
-      setCurrentPost(transitioned.data);
-      window.history.replaceState(null, '', `/dashboard/posts/${transitioned.data.postId}`);
-      setPublishedPost(transitioned.data);
+      setPublishDialogMode(null);
+      router.push(`/@${blogSlug}/${encodeURIComponent(transitioned.data.slug)}?published=1`);
     } catch (error) {
       setPublishError(
         publishingErrorMessage(error as { code: string }) ??
           '출간 처리에 실패했습니다. 잠시 후 다시 시도해 주세요.'
       );
-    } finally {
       setPendingAction(null);
     }
   }, [
     blogSlug,
     currentPost,
-    customSummary,
     publishDialogMode,
+    router,
     selectedCategory,
     validateEditorFields,
     videoId,
   ]);
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col p-4 md:p-8">
-      <div className="mb-4 flex items-center space-x-4">
-        <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-          <SelectTrigger className="w-full md:w-60" aria-label="카테고리 선택">
-            <SelectValue placeholder="카테고리 선택" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={NO_CATEGORY}>분류 없음</SelectItem>
-            {categories.map((category) => (
-              <SelectItem key={category.id} value={category.id}>
-                {category.parentId ? '└ ' : ''}
-                {category.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+    <div className="flex flex-1 flex-col">
+      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 pb-10 pt-5 sm:px-6 md:pt-7">
+        {/* 상단 메타 및 첨부 컨트롤 바 */}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <StatusChip status={status} isNew={currentPost === null} />
 
-      {renderVideoField({ value: videoId, onChange: setVideoId })}
+            <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+              <SelectTrigger
+                className="h-9 w-48 rounded-xl border-gray-200 bg-white px-3 text-xs font-medium text-gray-700 shadow-sm focus:ring-indigo-500"
+                aria-label="카테고리 선택"
+              >
+                <div className="flex items-center gap-1.5 truncate">
+                  <FolderOpen className="h-3.5 w-3.5 shrink-0 text-gray-400" />
+                  <SelectValue placeholder="카테고리 선택" />
+                </div>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_CATEGORY}>분류 없음</SelectItem>
+                {categories.map((category) => (
+                  <SelectItem key={category.id} value={category.id}>
+                    {category.parentId ? '└ ' : ''}
+                    {category.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
-      {/* 키 입력마다 MDXEditor 전체가 리렌더링되어 입력이 지연되는 것을 막기 위해 비제어(ref) 입력을 사용합니다. */}
-      <div className="mb-4">
-        <Input
-          ref={titleRef}
-          type="text"
-          defaultValue={initialData?.title || ''}
-          onChange={() => {
-            if (feedback?.kind === 'error') setFeedback(null);
-          }}
-          placeholder="제목을 입력하세요"
-          className="h-auto bg-white px-4 py-3 text-2xl font-semibold md:text-2xl"
-        />
-      </div>
-
-      <div
-        className="flex flex-1 cursor-text flex-col rounded-md border bg-white [&_.mdxeditor-toolbar]:cursor-default"
-        onClick={handleEditorAreaClick}
-      >
-        <ForwardRefEditor
-          ref={editorRef}
-          markdown={markdown}
-          spellCheck={false}
-          translation={mdxEditorKoTranslation}
-          className="prose max-w-none flex-1"
-          plugins={[
-            headingsPlugin({ allowedHeadingLevels: [1, 2, 3] }),
-            quotePlugin(),
-            listsPlugin(),
-            thematicBreakPlugin(),
-            linkPlugin(),
-            linkDialogPlugin(),
-            tablePlugin(),
-            imagePlugin({
-              imageUploadHandler: async (image: File) => {
-                return await uploadImage(image);
-              },
-              ImageDialog: CustomImageDialog,
-            }),
-            codeBlockPlugin({
-              defaultCodeBlockLanguage: 'js',
-              codeBlockEditorDescriptors: [
-                { priority: -10, match: (_) => true, Editor: CodeMirrorEditor },
-              ],
-            }),
-            codeMirrorPlugin({
-              codeBlockLanguages: {
-                js: 'JavaScript',
-                ts: 'TypeScript',
-                html: 'HTML',
-                css: 'CSS',
-                java: 'Java',
-                kotlin: 'Kotlin',
-                bash: 'Bash',
-              },
-              codeMirrorExtensions: [editorSyntaxHighlighting],
-            }),
-            diffSourcePlugin({ diffMarkdown: 'An older version', viewMode: 'rich-text' }),
-            toolbarPlugin({
-              toolbarContents: () => (
-                <DiffSourceToggleWrapper>
-                  <ConditionalContents
-                    options={[
-                      {
-                        when: (editor) => editor?.editorType === 'codeblock',
-                        contents: () => <ChangeCodeMirrorLanguage />,
-                      },
-                      {
-                        fallback: () => (
-                          <>
-                            <UndoRedo />
-                            <Separator />
-                            <BoldItalicUnderlineToggles />
-                            <CodeToggle />
-                            <HighlightToggle />
-                            <Separator />
-                            <StrikeThroughSupSubToggles />
-                            <Separator />
-                            <ListsToggle />
-                            <Separator />
-
-                            <ConditionalContents
-                              options={[
-                                {
-                                  when: whenInAdmonition,
-                                  contents: () => <ChangeAdmonitionType />,
-                                },
-                                { fallback: () => <BlockTypeSelect /> },
-                              ]}
-                            />
-
-                            <Separator />
-
-                            <CreateLink />
-                            <CustomInsertImage upload={uploadImage} />
-
-                            <Separator />
-
-                            <InsertTable />
-                            <InsertThematicBreak />
-
-                            <Separator />
-                            <InsertCodeBlock />
-
-                            <ConditionalContents
-                              options={[
-                                {
-                                  when: (editorInFocus) => !whenInAdmonition(editorInFocus),
-                                  contents: () => (
-                                    <>
-                                      <Separator />
-                                      <InsertAdmonition />
-                                    </>
-                                  ),
-                                },
-                              ]}
-                            />
-                          </>
-                        ),
-                      },
-                    ]}
-                  />
-                </DiffSourceToggleWrapper>
-              ),
-            }),
-            directivesPlugin({ directiveDescriptors: [AdmonitionDirectiveDescriptor] }),
-            markdownShortcutPlugin(),
-            codeFenceOnEnterPlugin(),
-          ]}
-        />
-      </div>
-
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => setIsExitDialogOpen(true)}
-            disabled={isSaving}
-            className="group text-gray-500"
-          >
-            <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
-            <span className="font-semibold">나가기</span>
-          </Button>
-
-          {feedback && (
-            <div
-              role="status"
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${
-                feedback.kind === 'saved' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-600'
-              }`}
-            >
-              {feedback.kind === 'saved' ? (
-                <Check className="h-3.5 w-3.5 shrink-0" />
-              ) : (
-                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-              )}
-              <span>{feedback.message}</span>
-              {feedback.kind === 'saved' && currentPost?.status === 'PUBLISHED' && (
-                <Link
-                  href={`/@${blogSlug}/${currentPost.slug}`}
-                  className="ml-1 inline-flex items-center gap-0.5 font-semibold underline hover:text-green-800"
-                >
-                  글 보기
-                  <ExternalLink className="h-3 w-3" />
-                </Link>
-              )}
-            </div>
-          )}
+          {renderVideoField({ value: videoId, onChange: setVideoId })}
         </div>
 
-        <div className="flex items-center justify-end space-x-3">
-          <Button
-            type="button"
-            variant={status === 'PUBLISHED' ? 'default' : 'secondary'}
-            onClick={handleSaveInPlace}
-            disabled={isSaving}
-            className={
-              status === 'PUBLISHED' ? 'bg-indigo-600 text-white hover:bg-indigo-700' : undefined
-            }
+        {/* 통합 문서 캔버스: 제목과 서식 툴바, 마크다운 본문을 하나의 종이 시트로 연결합니다. */}
+        <div className="flex flex-1 flex-col rounded-2xl border border-gray-200/90 bg-white shadow-sm">
+          {/* 키 입력마다 MDXEditor 전체가 리렌더링되어 입력이 지연되는 것을 막기 위해 비제어(ref) 입력을 사용합니다. */}
+          <div className="rounded-t-2xl border-b border-gray-100 px-6 pb-5 pt-6 sm:px-8 sm:pt-8">
+            <input
+              ref={titleRef}
+              type="text"
+              defaultValue={initialData?.title || ''}
+              onChange={() => {
+                if (feedback?.kind === 'error') setFeedback(null);
+              }}
+              placeholder="제목을 입력하세요"
+              aria-label="글 제목"
+              className="w-full border-0 bg-transparent text-2xl font-extrabold tracking-tight text-gray-900 placeholder:font-bold placeholder:text-gray-300 focus:outline-none sm:text-3xl"
+            />
+          </div>
+
+          <div
+            className="flex min-h-[520px] flex-1 cursor-text flex-col [&_.mdxeditor-toolbar]:cursor-default"
+            onClick={handleEditorAreaClick}
           >
-            {pendingAction === 'SAVE' && <Loader2 className="h-4 w-4 animate-spin" />}
-            {pendingAction === 'SAVE' ? '저장 중...' : status === 'DRAFT' ? '임시 저장' : '저장'}
-          </Button>
+            <ForwardRefEditor
+              ref={editorRef}
+              markdown={markdown}
+              placeholder="이야기를 자유롭게 적어 보세요. 마크다운 문법(#, -, >, ```)도 그대로 사용할 수 있습니다."
+              spellCheck={false}
+              translation={mdxEditorKoTranslation}
+              className="prose max-w-none flex-1 pb-8"
+              plugins={[
+                headingsPlugin({ allowedHeadingLevels: [1, 2, 3] }),
+                quotePlugin(),
+                listsPlugin(),
+                thematicBreakPlugin(),
+                linkPlugin(),
+                linkDialogPlugin(),
+                tablePlugin(),
+                imagePlugin({
+                  imageUploadHandler: async (image: File) => {
+                    return await uploadImage(image);
+                  },
+                  ImageDialog: CustomImageDialog,
+                }),
+                codeBlockPlugin({
+                  defaultCodeBlockLanguage: 'js',
+                  codeBlockEditorDescriptors: [
+                    { priority: -10, match: (_) => true, Editor: CodeMirrorEditor },
+                  ],
+                }),
+                codeMirrorPlugin({
+                  codeBlockLanguages: {
+                    js: 'JavaScript',
+                    ts: 'TypeScript',
+                    html: 'HTML',
+                    css: 'CSS',
+                    java: 'Java',
+                    kotlin: 'Kotlin',
+                    bash: 'Bash',
+                  },
+                  codeMirrorExtensions: [editorSyntaxHighlighting],
+                }),
+                diffSourcePlugin({ diffMarkdown: '', viewMode: 'rich-text' }),
+                toolbarPlugin({
+                  toolbarContents: () => (
+                    <DiffSourceToggleWrapper options={['rich-text', 'source']}>
+                      <ConditionalContents
+                        options={[
+                          {
+                            when: (editor) => editor?.editorType === 'codeblock',
+                            contents: () => <ChangeCodeMirrorLanguage />,
+                          },
+                          {
+                            fallback: () => (
+                              <>
+                                <UndoRedo />
+                                <Separator />
+                                <BoldItalicUnderlineToggles />
+                                <StrikeThroughSupSubToggles options={['Strikethrough']} />
+                                <CodeToggle />
+                                <HighlightToggle />
+                                <Separator />
+                                <ListsToggle />
+                                <Separator />
 
-          {status === 'DRAFT' && (
-            <Button
-              type="button"
-              onClick={() => openPublishDialog('PUBLISH')}
-              disabled={isSaving}
-              className="bg-indigo-600 text-white hover:bg-indigo-700"
-            >
-              출간하기
-            </Button>
-          )}
+                                <ConditionalContents
+                                  options={[
+                                    {
+                                      when: whenInAdmonition,
+                                      contents: () => <ChangeAdmonitionType />,
+                                    },
+                                    { fallback: () => <BlockTypeSelect /> },
+                                  ]}
+                                />
 
-          {status === 'PRIVATE' && (
-            <Button
-              type="button"
-              onClick={() => openPublishDialog('REPUBLISH')}
-              disabled={isSaving}
-              className="bg-indigo-600 text-white hover:bg-indigo-700"
-            >
-              저장하고 다시 공개
-            </Button>
-          )}
+                                <Separator />
+
+                                <CreateLink />
+                                <CustomInsertImage upload={uploadImage} />
+                                <InsertTable />
+                                <InsertThematicBreak />
+
+                                <Separator />
+                                <InsertCodeBlock />
+
+                                <ConditionalContents
+                                  options={[
+                                    {
+                                      when: (editorInFocus) => !whenInAdmonition(editorInFocus),
+                                      contents: () => <InsertAdmonition />,
+                                    },
+                                  ]}
+                                />
+                              </>
+                            ),
+                          },
+                        ]}
+                      />
+                    </DiffSourceToggleWrapper>
+                  ),
+                }),
+                directivesPlugin({ directiveDescriptors: [AdmonitionDirectiveDescriptor] }),
+                markdownShortcutPlugin(),
+                codeFenceOnEnterPlugin(),
+              ]}
+            />
+          </div>
         </div>
       </div>
 
-      {/* 출간 확인 및 완료 다이얼로그 */}
+      {/* 하단 고정 액션 바: 긴 글 작성 중에도 스크롤 없이 언제든 저장·출간할 수 있습니다. */}
+      <div className="sticky bottom-0 z-20 mt-auto border-t border-gray-200/80 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex min-h-16 w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsExitDialogOpen(true)}
+              disabled={isSaving}
+              className="group shrink-0 text-gray-600 hover:text-gray-900"
+            >
+              <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+              <span className="font-semibold">나가기</span>
+            </Button>
+
+            {feedback && (
+              <div
+                role="status"
+                className={`inline-flex min-w-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${
+                  feedback.kind === 'saved'
+                    ? 'bg-emerald-50 text-emerald-700'
+                    : 'bg-red-50 text-red-600'
+                }`}
+              >
+                {feedback.kind === 'saved' ? (
+                  <Check className="h-3.5 w-3.5 shrink-0" />
+                ) : (
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                )}
+                <span className="truncate">{feedback.message}</span>
+                {feedback.kind === 'saved' && currentPost?.status === 'PUBLISHED' && (
+                  <Link
+                    href={`/@${blogSlug}/${currentPost.slug}`}
+                    className="ml-1 inline-flex shrink-0 items-center gap-0.5 font-semibold underline hover:text-emerald-800"
+                  >
+                    글 보기
+                    <ExternalLink className="h-3 w-3" />
+                  </Link>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <span className="hidden text-xs text-gray-400 md:inline">⌘S / Ctrl+S 저장</span>
+
+            <Button
+              type="button"
+              variant={status === 'PUBLISHED' ? 'default' : 'outline'}
+              onClick={handleSaveInPlace}
+              disabled={isSaving}
+              className={
+                status === 'PUBLISHED'
+                  ? 'rounded-xl bg-indigo-600 text-white hover:bg-indigo-700'
+                  : 'rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50'
+              }
+            >
+              {pendingAction === 'SAVE' && <Loader2 className="h-4 w-4 animate-spin" />}
+              {pendingAction === 'SAVE'
+                ? '저장 중...'
+                : status === 'DRAFT'
+                  ? '임시 저장'
+                  : '변경사항 저장'}
+            </Button>
+
+            {status === 'DRAFT' && (
+              <Button
+                type="button"
+                onClick={() => openPublishDialog('PUBLISH')}
+                disabled={isSaving}
+                className="rounded-xl bg-indigo-600 px-5 text-white shadow-sm hover:bg-indigo-700"
+              >
+                출간하기
+              </Button>
+            )}
+
+            {status === 'PRIVATE' && (
+              <Button
+                type="button"
+                onClick={() => openPublishDialog('REPUBLISH')}
+                disabled={isSaving}
+                className="rounded-xl bg-indigo-600 px-5 text-white shadow-sm hover:bg-indigo-700"
+              >
+                저장하고 다시 공개
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* 출간 확인 다이얼로그 */}
       <PublishPostDialog
         open={publishDialogMode !== null}
         onOpenChange={(open) => {
           if (!open) {
             setPublishDialogMode(null);
-            setPublishedPost(null);
             setPublishError(null);
           }
         }}
         mode={publishDialogMode ?? 'PUBLISH'}
-        blogSlug={blogSlug}
         title={draftTitleForDialog}
         categoryName={selectedCategoryName}
         hasVideo={Boolean(videoId)}
-        autoSummaryPreview={autoSummaryPreview}
-        summary={customSummary}
-        onSummaryChange={setCustomSummary}
         isSubmitting={pendingAction === 'PUBLISH' || pendingAction === 'REPUBLISH'}
         error={publishError}
-        publishedPost={publishedPost}
         onConfirm={handleConfirmPublish}
       />
 
