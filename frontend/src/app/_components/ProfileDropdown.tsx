@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   BookOpen,
+  Coffee,
   FileText,
   LayoutDashboard,
   LogOut,
@@ -19,6 +20,7 @@ import { logoutAction } from '@/features/member/api/auth';
 import { memberKeys } from '@/features/member/hooks/keys';
 import { MyProfile } from '@/features/member/types';
 import { getMyBlogs } from '@/features/publishing/api/blogs';
+import { PATHS } from '@/shared/constants/paths';
 
 interface ProfileDropdownProps {
   user: MyProfile;
@@ -28,7 +30,7 @@ interface ProfileDropdownProps {
 
 /**
  * 대시보드·홈·공개 블로그 헤더에서 공통으로 사용하는 프로필 아바타 트리거 및 드롭다운 팝오버입니다.
- * 알림 팝오버와 동일한 외형·애니메이션·키보드(ESC) 닫기 규칙을 따릅니다.
+ * 블로그 보유 여부에 맞춰 '내 공간' 진입 경로를 자연스럽게 분기합니다.
  */
 export default function ProfileDropdown({ user, blogSlug }: ProfileDropdownProps) {
   const router = useRouter();
@@ -41,6 +43,7 @@ export default function ProfileDropdown({ user, blogSlug }: ProfileDropdownProps
 
   const resolvedSlug = blogSlug !== undefined ? blogSlug : fetchedSlug;
   const isAdmin = Boolean(user.roles?.includes('ADMIN'));
+  const workspaceHref = resolvedSlug ? PATHS.DASHBOARD : PATHS.COFFEE_CHATS;
 
   useEffect(() => {
     if (blogSlug !== undefined) {
@@ -149,23 +152,35 @@ export default function ProfileDropdown({ user, blogSlug }: ProfileDropdownProps
             ) : null}
 
             <Link
-              href="/dashboard"
+              href={workspaceHref}
               role="menuitem"
               onClick={() => setIsOpen(false)}
               className="group flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-gray-700 transition-colors hover:bg-gray-50 hover:text-indigo-600"
             >
               <LayoutDashboard className="h-4 w-4 text-gray-400 transition-colors group-hover:text-indigo-600" />
-              <span>대시보드</span>
+              <span>{resolvedSlug ? '내 공간 · 대시보드' : '내 공간'}</span>
             </Link>
 
+            {resolvedSlug && (
+              <Link
+                href="/dashboard/posts"
+                role="menuitem"
+                onClick={() => setIsOpen(false)}
+                className="group flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-gray-700 transition-colors hover:bg-gray-50 hover:text-indigo-600"
+              >
+                <FileText className="h-4 w-4 text-gray-400 transition-colors group-hover:text-indigo-600" />
+                <span>글 관리</span>
+              </Link>
+            )}
+
             <Link
-              href="/dashboard/posts"
+              href={PATHS.COFFEE_CHATS}
               role="menuitem"
               onClick={() => setIsOpen(false)}
               className="group flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-gray-700 transition-colors hover:bg-gray-50 hover:text-indigo-600"
             >
-              <FileText className="h-4 w-4 text-gray-400 transition-colors group-hover:text-indigo-600" />
-              <span>글 관리</span>
+              <Coffee className="h-4 w-4 text-gray-400 transition-colors group-hover:text-indigo-600" />
+              <span>커피챗 대화함</span>
             </Link>
 
             <Link
@@ -175,7 +190,7 @@ export default function ProfileDropdown({ user, blogSlug }: ProfileDropdownProps
               className="group flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-gray-700 transition-colors hover:bg-gray-50 hover:text-indigo-600"
             >
               <Settings className="h-4 w-4 text-gray-400 transition-colors group-hover:text-indigo-600" />
-              <span>계정 설정</span>
+              <span>설정</span>
             </Link>
 
             {isAdmin && (

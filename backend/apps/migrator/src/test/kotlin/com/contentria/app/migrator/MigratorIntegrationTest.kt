@@ -151,6 +151,25 @@ class MigratorIntegrationTest {
     }
 
     @Test
+    @DisplayName("api_app은 coffeechat 테이블도 읽고 쓸 수 있다")
+    fun `the runtime role has DML on coffeechat tables`() {
+        connect("api_app", APP_PASSWORD).use { connection ->
+            val blogId = UUID.randomUUID()
+            connection.prepareStatement(
+                "INSERT INTO coffeechat.blog_settings (blog_id, owner_id, enabled, audience, created_at, updated_at) " +
+                    "VALUES (?, ?, true, 'ANYONE', now(), now())",
+            ).use { statement ->
+                statement.setObject(1, blogId)
+                statement.setObject(2, UUID.randomUUID())
+                statement.executeUpdate()
+            }
+
+            connection.prepareStatement("DELETE FROM coffeechat.blog_settings WHERE blog_id = ?")
+                .use { it.setObject(1, blogId); assertThat(it.executeUpdate()).isEqualTo(1) }
+        }
+    }
+
+    @Test
     @DisplayName("마이그레이션 롤은 다른 컨텍스트의 스키마에 손댈 수 없다")
     fun `a migration role cannot touch another context's schema`() {
         connect("publishing_migrator", MIGRATOR_PASSWORD).use { connection ->
@@ -280,6 +299,7 @@ class MigratorIntegrationTest {
             "-v", "notification_migrator_password=$MIGRATOR_PASSWORD",
             "-v", "media_migrator_password=$MIGRATOR_PASSWORD",
             "-v", "analytics_migrator_password=$MIGRATOR_PASSWORD",
+            "-v", "coffeechat_migrator_password=$MIGRATOR_PASSWORD",
             "-v", "api_app_password=$APP_PASSWORD",
             "-v", "batch_app_password=$APP_PASSWORD",
             "-v", "worker_app_password=$APP_PASSWORD",

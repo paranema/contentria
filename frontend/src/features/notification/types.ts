@@ -1,15 +1,22 @@
 // notification 컨텍스트의 API 응답 및 화면 표시용 모델을 정의합니다. (docs/contexts/notification/02-implementation.md)
 // 백엔드는 게시글·블로그·회원을 ID로만 다루며, 표시 이름은 화면 조립 단계에서 채웁니다. (01-rules 전제 3)
 
-export type NotificationKind = 'NEW_POST' | 'COMMENT_ON_POST' | 'REPLY_TO_COMMENT';
+export type NotificationKind =
+  | 'NEW_POST'
+  | 'COMMENT_ON_POST'
+  | 'REPLY_TO_COMMENT'
+  | 'COFFEE_CHAT_REQUESTED'
+  | 'COFFEE_CHAT_ACCEPTED'
+  | 'COFFEE_CHAT_DECLINED';
 
 export interface NotificationView {
   notificationId: string;
   kind: NotificationKind;
-  postId: string;
+  postId: string | null;
   blogId: string;
   commentId: string | null;
   actorId: string | null;
+  coffeeChatId: string | null;
   createdAt: string;
   read: boolean;
 }

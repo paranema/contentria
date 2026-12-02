@@ -13,3 +13,4 @@ data:
   NOTIFICATION_MIGRATOR_USERNAME: "notification_migrator"
   MEDIA_MIGRATOR_USERNAME: "media_migrator"
   ANALYTICS_MIGRATOR_USERNAME: "analytics_migrator"
+  COFFEECHAT_MIGRATOR_USERNAME: "coffeechat_migrator"

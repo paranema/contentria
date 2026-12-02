@@ -20,9 +20,11 @@ interface SidebarProps {
   categories: CategoryView[];
   /** 프로필 하단에 렌더링할 구독 버튼 또는 블로그 관리 액션 영역입니다. */
   actions?: ReactNode;
+  /** 프로필 카드와 카테고리 카드 사이에 배치할 선택적 영역(예: 커피챗 카드)입니다. */
+  middleSlot?: ReactNode;
 }
 
-export default function Sidebar({ blog, owner, categories, actions }: SidebarProps) {
+export default function Sidebar({ blog, owner, categories, actions, middleSlot }: SidebarProps) {
   const profileImageUrl =
     getHighResGoogleProfileImage(owner?.pictureUrl ?? null, 192) ?? '/images/default-profile.png';
   const ownerName = owner?.displayName ?? blog.title;
@@ -67,6 +69,8 @@ export default function Sidebar({ blog, owner, categories, actions }: SidebarPro
           {actions && <div className="mt-5 w-full">{actions}</div>}
         </CardContent>
       </Card>
+
+      {middleSlot && <div className="mb-4">{middleSlot}</div>}
 
       {categories.length > 0 && (
         <Card>

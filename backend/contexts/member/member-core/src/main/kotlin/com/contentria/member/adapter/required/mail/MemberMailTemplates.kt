@@ -1,5 +1,6 @@
 package com.contentria.member.adapter.required.mail
 
+import com.contentria.member.api.MemberMailMessage
 import com.contentria.member.application.required.AccountNotice
 import com.contentria.member.application.required.CodePurpose
 import com.contentria.member.application.required.PasswordLinkPurpose
@@ -257,6 +258,76 @@ internal object MemberMailTemplates {
                 preheader = description,
                 heading = heading,
                 bodyHtml = bodyHtml,
+                noticeHtml = footerHtml,
+            ),
+        )
+    }
+
+    fun transactional(mail: MemberMailMessage): RenderedMail {
+        val plainText = buildString {
+            appendLine(mail.heading)
+            appendLine()
+            mail.paragraphs.forEach {
+                appendLine(it)
+                appendLine()
+            }
+            if (!mail.quoteBox.isNullOrBlank()) {
+                appendLine("--- 메시지 요약 ---")
+                appendLine(mail.quoteBox)
+                appendLine("-------------------")
+                appendLine()
+            }
+            if (!mail.actionLabel.isNullOrBlank() && !mail.actionUrl.isNullOrBlank()) {
+                appendLine("${mail.actionLabel}: ${mail.actionUrl}")
+                appendLine()
+            }
+            append(mail.footerNotice)
+        }
+
+        val paragraphsHtml = mail.paragraphs.joinToString("\n") {
+            """<p style="margin: 0 0 12px 0; font-size: 15px; color: #374151; line-height: 1.65;">${esc(it)}</p>"""
+        }
+
+        val quoteHtml = if (!mail.quoteBox.isNullOrBlank()) {
+            """
+            <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin: 16px 0 20px 0;">
+              <tr>
+                <td style="background-color: #f8fafc; border-left: 3px solid #4f46e5; border-radius: 6px; padding: 14px 18px; font-size: 14px; color: #334155; line-height: 1.6; white-space: pre-wrap;">${esc(mail.quoteBox!!)}</td>
+              </tr>
+            </table>
+            """.trimIndent()
+        } else {
+            ""
+        }
+
+        val actionHtml = if (!mail.actionLabel.isNullOrBlank() && !mail.actionUrl.isNullOrBlank()) {
+            """
+            <table cellpadding="0" cellspacing="0" role="presentation" style="margin: 20px 0 8px 0;">
+              <tr>
+                <td align="center" style="border-radius: 8px; background-color: #4f46e5;">
+                  <a href="${esc(mail.actionUrl!!)}" target="_blank" rel="noopener noreferrer" style="display: inline-block; padding: 12px 24px; font-size: 14px; font-weight: 600; color: #ffffff; text-decoration: none;">
+                    ${esc(mail.actionLabel!!)}
+                  </a>
+                </td>
+              </tr>
+            </table>
+            """.trimIndent()
+        } else {
+            ""
+        }
+
+        val footerHtml = """
+            <p style="margin: 0; font-size: 13px; color: #6b7280; line-height: 1.6;">${esc(mail.footerNotice)}</p>
+        """.trimIndent()
+
+        return RenderedMail(
+            subject = mail.subject,
+            plainText = plainText,
+            html = wrapCardLayout(
+                title = mail.subject,
+                preheader = mail.preheader,
+                heading = mail.heading,
+                bodyHtml = listOf(paragraphsHtml, quoteHtml, actionHtml).filter { it.isNotBlank() }.joinToString("\n"),
                 noticeHtml = footerHtml,
             ),
         )

@@ -9,6 +9,7 @@ import { BlogOwner } from './Sidebar';
 interface PostAuthorCardProps {
   blog: BlogView;
   owner: BlogOwner | null;
+  coffeeChatIntro?: string | null;
   actions?: ReactNode;
 }
 
@@ -16,7 +17,12 @@ interface PostAuthorCardProps {
  * 글 읽기 화면 본문 하단에 배치되는 작성자 및 블로그 소개 카드입니다.
  * 글을 끝까지 읽은 독자가 자연스럽게 블로그 탐색이나 구독으로 이어지도록 돕습니다.
  */
-export default function PostAuthorCard({ blog, owner, actions }: PostAuthorCardProps) {
+export default function PostAuthorCard({
+  blog,
+  owner,
+  coffeeChatIntro,
+  actions,
+}: PostAuthorCardProps) {
   const profileImageUrl =
     getHighResGoogleProfileImage(owner?.pictureUrl ?? null, 160) ?? '/images/default-profile.png';
   const displayName = owner?.displayName ?? blog.title;
@@ -65,6 +71,13 @@ export default function PostAuthorCard({ blog, owner, actions }: PostAuthorCardP
             <p className="mt-2 break-keep text-sm leading-relaxed text-gray-600">
               {blogDescription}
             </p>
+
+            {coffeeChatIntro && (
+              <p className="mt-2 rounded-lg border border-indigo-100 bg-white/80 px-3 py-2 text-xs leading-relaxed text-slate-600">
+                <span className="mr-1.5 font-semibold text-indigo-600">커피챗 환영</span>
+                <span>{coffeeChatIntro}</span>
+              </p>
+            )}
 
             <Link
               href={`/@${blog.slug}`}

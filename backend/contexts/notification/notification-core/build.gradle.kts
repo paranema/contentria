@@ -10,6 +10,8 @@ dependencies {
     // infra/client와 presentation/messaging 패키지에서만 참조하며 ArchUnit으로 강제합니다.
     implementation(project(":contexts:interaction:interaction-api"))
     implementation(project(":contexts:publishing:publishing-api"))
+    implementation(project(":contexts:member:member-api"))
+    implementation(project(":contexts:coffeechat:coffeechat-api"))
 
     implementation(project(":platform:messaging"))
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")

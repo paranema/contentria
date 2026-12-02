@@ -55,6 +55,7 @@ class Migrator(
             ContextSchema("notification"),
             ContextSchema("media"),
             ContextSchema("analytics"),
+            ContextSchema("coffeechat"),
         )
     }
 }

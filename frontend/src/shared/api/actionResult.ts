@@ -8,6 +8,7 @@ export interface SerializedError {
   code: string;
   providers?: string[];
   retryAfterSeconds?: number;
+  existingSessionId?: string;
 }
 
 export type ActionResult<T> =
@@ -25,6 +26,7 @@ export function toActionError(error: unknown): { success: false; error: Serializ
         code: error.code,
         providers: error.providers,
         retryAfterSeconds: error.retryAfterSeconds,
+        existingSessionId: error.existingSessionId,
       },
     };
   }

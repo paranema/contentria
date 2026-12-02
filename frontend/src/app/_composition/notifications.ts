@@ -11,18 +11,19 @@ import { getPublishedTitles } from '@/features/publishing/api/posts';
  */
 export async function loadNotifications(cursor?: string | null): Promise<NotificationEntries> {
   const page = await getNotifications(cursor);
+  const postIds = page.notifications.map((n) => n.postId).filter((id): id is string => id !== null);
   const actorIds = page.notifications
     .map((n) => n.actorId)
     .filter((id): id is string => id !== null);
   const [titles, profiles] = await Promise.all([
-    getPublishedTitles(page.notifications.map((n) => n.postId)),
-    getPublicProfiles(actorIds),
+    postIds.length > 0 ? getPublishedTitles(postIds) : Promise.resolve([]),
+    actorIds.length > 0 ? getPublicProfiles(actorIds) : Promise.resolve([]),
   ]);
   const titleOf = new Map(titles.map((t) => [t.postId, t]));
   const nameOf = new Map(profiles.map((p) => [p.accountId, p.displayName]));
   return {
     entries: page.notifications.map((n) => {
-      const title = titleOf.get(n.postId);
+      const title = n.postId ? titleOf.get(n.postId) : undefined;
       return {
         ...n,
         actorName: n.actorId ? (nameOf.get(n.actorId) ?? null) : null,

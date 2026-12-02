@@ -32,6 +32,9 @@ import { getCounts, getMyLikes, isSubscribed } from '@/features/interaction/api/
 import CommentSection from '@/features/interaction/components/CommentSection';
 import LikeButton from '@/features/interaction/components/LikeButton';
 import SubscribeButton from '@/features/interaction/components/SubscribeButton';
+import { getBlogCoffeeChatSetting } from '@/features/coffeechat/api/coffeeChat';
+import CoffeeChatApplyButton from '@/features/coffeechat/components/CoffeeChatApplyButton';
+import { subscribeBlogForCoffeeChat } from '@/app/_composition/coffeechat';
 import { getPostMediaPreviews, getPostVideo } from '@/features/media/api/videos';
 import { PostMediaPreview } from '@/features/media/types';
 import VideoPlayer from '@/features/media/components/VideoPlayer';
@@ -144,14 +147,16 @@ export default async function PostDetailPage({ params, searchParams }: PostDetai
 
   // 게시글 본문(publishing), 작성자(member), 동영상(media), 좋아요·댓글·구독 수(interaction)를 병렬로 조회해 조합합니다. (04-context-map, 조회 조합: 글 상세)
   const { post } = lookup;
-  const [[author], layout, video, counts, comments, { profile, viewer }] = await Promise.all([
-    getPublicProfiles([post.authorId]),
-    getBlogLayoutData(blogSlug),
-    getPostVideo(post.postId),
-    getCounts({ postIds: [post.postId], blogIds: [post.blogId] }),
-    loadComments(post.postId),
-    viewerOf(post.authorId),
-  ]);
+  const [[author], layout, video, counts, comments, { profile, viewer }, coffeeChatSetting] =
+    await Promise.all([
+      getPublicProfiles([post.authorId]),
+      getBlogLayoutData(blogSlug),
+      getPostVideo(post.postId),
+      getCounts({ postIds: [post.postId], blogIds: [post.blogId] }),
+      loadComments(post.postId),
+      viewerOf(post.authorId),
+      getBlogCoffeeChatSetting(post.blogSlug),
+    ]);
 
   const [likedSet, subscribed] =
     viewer === 'member'
@@ -361,14 +366,28 @@ export default async function PostDetailPage({ params, searchParams }: PostDetai
             <PostAuthorCard
               blog={layout.blog}
               owner={layout.owner}
+              coffeeChatIntro={coffeeChatSetting?.enabled ? coffeeChatSetting.intro : null}
               actions={
-                <SubscribeButton
-                  blogSlug={layout.blog.slug}
-                  viewer={viewer}
-                  initialSubscribed={subscribed}
-                  initialCount={counts.subscribers[post.blogId] ?? 0}
-                  loginRedirect={here}
-                />
+                <div className="flex flex-wrap items-center gap-2 sm:flex-col sm:items-end">
+                  <SubscribeButton
+                    blogSlug={layout.blog.slug}
+                    viewer={viewer}
+                    initialSubscribed={subscribed}
+                    initialCount={counts.subscribers[post.blogId] ?? 0}
+                    loginRedirect={here}
+                  />
+                  <CoffeeChatApplyButton
+                    blogSlug={layout.blog.slug}
+                    blogTitle={layout.blog.title}
+                    hostDisplayName={layout.owner?.displayName ?? layout.blog.title}
+                    viewer={viewer}
+                    setting={coffeeChatSetting}
+                    initialSubscribed={subscribed}
+                    onSubscribeBlog={subscribeBlogForCoffeeChat}
+                    originPost={{ postId: post.postId, title: post.title, slug: post.slug }}
+                    loginRedirect={here}
+                  />
+                </div>
               }
             />
           )}

@@ -9,6 +9,7 @@ import DashboardMobileNav from './DashboardMobileNav';
 import { useMyProfile } from '@/features/member/hooks/useMyProfile';
 import { BlogView } from '@/features/publishing/types';
 import { PATHS } from '@/shared/constants/paths';
+import CoffeeChatHeaderButton from '@/features/coffeechat/components/CoffeeChatHeaderButton';
 import NotificationBell from '@/features/notification/components/NotificationBell';
 import { loadNotifications } from '@/app/_composition/notifications';
 
@@ -56,6 +57,8 @@ export default function DashboardHeader({
               </Link>
             </Button>
           )}
+
+          {user && <CoffeeChatHeaderButton currentAccountId={user.accountId} />}
 
           <NotificationBell loadNotifications={loadNotifications} />
 

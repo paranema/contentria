@@ -55,14 +55,25 @@ data class NotificationPage(val notifications: List<NotificationView>, val nextC
 data class NotificationView(
     val notificationId: UUID,
     val kind: NotificationKind,
-    val postId: UUID,
+    val postId: UUID?,
     val blogId: UUID,
     val commentId: UUID?,
     val actorId: UUID?,
+    val coffeeChatId: UUID?,
     val createdAt: Instant,
     val read: Boolean,
 ) {
     companion object {
-        fun of(n: Notification) = NotificationView(n.id, n.kind, n.postId, n.blogId, n.commentId, n.actorId, n.createdAt, n.isRead)
+        fun of(n: Notification) = NotificationView(
+            notificationId = n.id,
+            kind = n.kind,
+            postId = n.postId,
+            blogId = n.blogId,
+            commentId = n.commentId,
+            actorId = n.actorId,
+            coffeeChatId = n.coffeeChatId,
+            createdAt = n.createdAt,
+            read = n.isRead,
+        )
     }
 }

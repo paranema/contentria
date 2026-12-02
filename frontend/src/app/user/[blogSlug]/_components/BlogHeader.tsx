@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { SquarePen } from 'lucide-react';
 
 import ProfileDropdown from '@/app/_components/ProfileDropdown';
+import CoffeeChatHeaderButton from '@/features/coffeechat/components/CoffeeChatHeaderButton';
 import NotificationBell from '@/features/notification/components/NotificationBell';
 import { loadNotifications } from '@/app/_composition/notifications';
 import { Button } from '@/shared/ui/button';
@@ -70,6 +71,8 @@ export default function BlogHeader({ blogSlug }: BlogHeaderProps) {
                   <span className="hidden sm:inline">글쓰기</span>
                 </Link>
               </Button>
+
+              <CoffeeChatHeaderButton currentAccountId={user.accountId} />
 
               <NotificationBell loadNotifications={loadNotifications} />
 

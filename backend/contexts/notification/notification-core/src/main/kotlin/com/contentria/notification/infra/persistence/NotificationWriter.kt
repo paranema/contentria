@@ -25,8 +25,9 @@ class NotificationWriter(private val jdbc: JdbcTemplate) {
             statement.setObject(5, n.blogId)
             statement.setObject(6, n.commentId)
             statement.setObject(7, n.actorId)
-            statement.setObject(8, n.sourceEventId)
-            statement.setTimestamp(9, Timestamp.from(n.createdAt))
+            statement.setObject(8, n.coffeeChatId)
+            statement.setObject(9, n.sourceEventId)
+            statement.setTimestamp(10, Timestamp.from(n.createdAt))
         }
     }
 
@@ -44,7 +45,7 @@ class NotificationWriter(private val jdbc: JdbcTemplate) {
     private companion object {
         const val BATCH_SIZE = 500
         const val INSERT = "INSERT INTO notification.notifications " +
-            "(id, recipient_id, kind, post_id, blog_id, comment_id, actor_id, source_event_id, created_at) " +
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT ON CONSTRAINT uq_notifications_event_recipient DO NOTHING"
+            "(id, recipient_id, kind, post_id, blog_id, comment_id, actor_id, coffee_chat_id, source_event_id, created_at) " +
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT ON CONSTRAINT uq_notifications_event_recipient DO NOTHING"
     }
 }

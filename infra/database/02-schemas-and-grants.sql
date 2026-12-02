@@ -5,7 +5,7 @@
 
 REVOKE ALL ON DATABASE contentria FROM PUBLIC;
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
-GRANT CONNECT ON DATABASE contentria TO member_migrator, publishing_migrator, interaction_migrator, notification_migrator, media_migrator, analytics_migrator, api_app, batch_app, worker_app;
+GRANT CONNECT ON DATABASE contentria TO member_migrator, publishing_migrator, interaction_migrator, notification_migrator, media_migrator, analytics_migrator, coffeechat_migrator, api_app, batch_app, worker_app;
 
 -- ------------------------------------------------------------------ member
 -- member_migrator가 스키마를 소유하므로 그 안에서만 DDL을 실행할 수 있다.
@@ -60,3 +60,10 @@ ALTER DEFAULT PRIVILEGES FOR ROLE analytics_migrator IN SCHEMA analytics
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO api_app;
 ALTER DEFAULT PRIVILEGES FOR ROLE analytics_migrator IN SCHEMA analytics
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO batch_app;
+
+-- ------------------------------------------------------------------ coffeechat
+CREATE SCHEMA coffeechat AUTHORIZATION coffeechat_migrator;
+
+GRANT USAGE ON SCHEMA coffeechat TO api_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE coffeechat_migrator IN SCHEMA coffeechat
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO api_app;

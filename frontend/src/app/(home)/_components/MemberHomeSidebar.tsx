@@ -68,21 +68,26 @@ export default function MemberHomeSidebar({
                 href={PATHS.DASHBOARD}
                 className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-700 transition hover:bg-gray-50"
               >
-                <LayoutDashboard className="h-3.5 w-3.5" />
-                대시보드
+                <LayoutDashboard className="h-3.5 w-3.5" />내 공간
               </Link>
             </div>
           </>
         ) : (
-          <div className="mt-4 rounded-xl bg-indigo-50/70 p-3.5">
+          <div className="mt-4 space-y-2 rounded-xl bg-indigo-50/70 p-3.5">
             <p className="break-keep text-xs leading-relaxed text-indigo-950">
               아직 개설한 블로그가 없습니다. 나만의 주소로 첫 블로그를 만들어 보세요.
             </p>
             <Link
               href="/dashboard/welcome"
-              className="mt-3 inline-flex w-full items-center justify-center gap-1 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700"
+              className="inline-flex w-full items-center justify-center gap-1 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700"
             >
               <Plus className="h-3.5 w-3.5" />첫 블로그 개설하기
+            </Link>
+            <Link
+              href={PATHS.COFFEE_CHATS}
+              className="inline-flex w-full items-center justify-center gap-1 rounded-lg border border-indigo-200/80 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50"
+            >
+              <LayoutDashboard className="h-3.5 w-3.5 text-gray-500" />내 공간 열기
             </Link>
           </div>
         )}

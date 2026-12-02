@@ -13,6 +13,7 @@
 | `member`       | 회원 컨텍스트                                              |
 | `publishing`   | 출판 컨텍스트                                              |
 | `interaction`  | 상호작용 컨텍스트                                          |
+| `coffeechat`   | 커피챗 컨텍스트                                            |
 | `media`        | 미디어 컨텍스트                                            |
 | `analytics`    | 분석 컨텍스트                                              |
 | `notification` | 알림 컨텍스트                                              |
@@ -37,9 +38,9 @@
 
 | PostgreSQL 계정 (Role)         | 사용 주체                            | 부여된 권한 범위                                                                              |
 | ------------------------------ | ------------------------------------ | --------------------------------------------------------------------------------------------- |
-| `<컨텍스트>_migrator` (총 6개) | 해당 컨텍스트의 Flyway 마이그레이션  | 자기 컨텍스트 스키마의 소유자(`OWNER`). 다른 컨텍스트 스키마에 대한 권한 없음                 |
+| `<컨텍스트>_migrator` (총 7개) | 해당 컨텍스트의 Flyway 마이그레이션  | 자기 컨텍스트 스키마의 소유자(`OWNER`). 다른 컨텍스트 스키마에 대한 권한 없음                 |
 | `batch_migrator`               | Spring Batch 메타데이터 마이그레이션 | `batch` 스키마의 소유자                                                                       |
-| `api_app`                      | `apps/api` 서버 프로세스             | 6개 컨텍스트 스키마에 대한 `USAGE` 및 테이블 DML(`SELECT`, `INSERT`, `UPDATE`, `DELETE`) 권한 |
+| `api_app`                      | `apps/api` 서버 프로세스             | 7개 컨텍스트 스키마에 대한 `USAGE` 및 테이블 DML(`SELECT`, `INSERT`, `UPDATE`, `DELETE`) 권한 |
 | `batch_app`                    | `apps/batch` 배치 프로세스           | 배치가 접근하는 스키마(`member`, `media`, `analytics`, `batch`)의 `USAGE` 및 테이블 DML 권한  |
 | `worker_app`                   | `apps/worker` 워커 프로세스          | `media` 스키마의 `USAGE` 및 테이블 DML 권한                                                   |
 

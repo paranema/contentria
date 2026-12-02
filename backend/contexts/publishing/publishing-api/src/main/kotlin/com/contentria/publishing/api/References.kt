@@ -24,7 +24,12 @@ interface GetBlogReferencesQuery {
     fun getBlogs(blogIds: Set<UUID>): Map<UUID, BlogReference>
 }
 
-data class BlogReference(val blogId: UUID, val slug: String, val ownerId: UUID)
+data class BlogReference(
+    val blogId: UUID,
+    val slug: String,
+    val ownerId: UUID,
+    val title: String = "",
+)
 
 /**
  * 블로그 대시보드의 인기 글 목록처럼 다른 컨텍스트가 매긴 순위에 게시글 제목과 발행 수를 조합할 때 사용합니다
