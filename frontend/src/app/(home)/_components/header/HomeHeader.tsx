@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { SquarePen } from 'lucide-react';
 
 import ProfileDropdown from '@/app/_components/ProfileDropdown';
+import CoffeeChatHeaderButton from '@/features/coffeechat/components/CoffeeChatHeaderButton';
 import NotificationBell from '@/features/notification/components/NotificationBell';
 import { loadNotifications } from '@/app/_composition/notifications';
 import { PATHS } from '@/shared/constants/paths';
@@ -38,6 +39,8 @@ export default function HomeHeader() {
                   <span className="hidden sm:inline">글쓰기</span>
                 </Link>
               </Button>
+
+              <CoffeeChatHeaderButton currentAccountId={user.accountId} />
 
               <NotificationBell loadNotifications={loadNotifications} />
 

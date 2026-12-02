@@ -1,3 +1,5 @@
+import { getBlogCoffeeChatSetting } from '@/features/coffeechat/api/coffeeChat';
+import CoffeeChatSettingsCard from '@/features/coffeechat/components/CoffeeChatSettingsCard';
 import { getMyBlogs } from '@/features/publishing/api/blogs';
 import { getMyCredentials } from '@/features/member/api/account';
 import { getMyProfile } from '@/features/member/api/profile';
@@ -31,6 +33,7 @@ export default async function SettingsPage({
   ]);
   // 블로그를 개설하지 않은 독자 회원도 계정 설정은 관리할 수 있습니다.
   const blog = blogs[0];
+  const coffeeChatSetting = blog ? await getBlogCoffeeChatSetting(blog.slug) : null;
 
   return (
     <div className="space-y-6">
@@ -51,6 +54,8 @@ export default async function SettingsPage({
       )}
 
       {blog && <BlogSettingsForm blog={blog} />}
+
+      {blog && <CoffeeChatSettingsCard blogSlug={blog.slug} initialSetting={coffeeChatSetting} />}
 
       <ProfileForm initialProfile={profile} />
 

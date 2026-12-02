@@ -9,6 +9,8 @@ export interface ApiErrorResponse {
   providers?: string[];
   /** 속도 제한(429) 응답 시 다시 요청할 수 있을 때까지 남은 대기 시간(초)입니다. */
   retryAfterSeconds?: number;
+  /** 커피챗 중복 신청(409) 응답 시 이미 열려 있는 세션 ID입니다. */
+  existingSessionId?: string;
 }
 
 export class ApiError extends Error {
@@ -16,13 +18,15 @@ export class ApiError extends Error {
   public readonly code: string;
   public readonly providers?: string[];
   public readonly retryAfterSeconds?: number;
+  public readonly existingSessionId?: string;
 
   constructor(
     status: number,
     code: string,
     message: string,
     providers?: string[],
-    retryAfterSeconds?: number
+    retryAfterSeconds?: number,
+    existingSessionId?: string
   ) {
     super(message);
     this.name = 'ApiError';
@@ -30,6 +34,7 @@ export class ApiError extends Error {
     this.code = code;
     this.providers = providers;
     this.retryAfterSeconds = retryAfterSeconds;
+    this.existingSessionId = existingSessionId;
   }
 
   /** 실패 응답의 상태 코드와 본문으로부터 `ApiError`를 생성하며, 표준 에러 형식이 아니면 공통 에러 코드를 부여합니다. */
@@ -40,7 +45,8 @@ export class ApiError extends Error {
         body.code,
         body.message,
         body.providers,
-        typeof body.retryAfterSeconds === 'number' ? body.retryAfterSeconds : undefined
+        typeof body.retryAfterSeconds === 'number' ? body.retryAfterSeconds : undefined,
+        typeof body.existingSessionId === 'string' ? body.existingSessionId : undefined
       );
     }
     return new ApiError(status, UNKNOWN_ERROR, 'Server Error');

@@ -35,10 +35,11 @@ class Notification private constructor(
     id: UUID,
     recipientId: UUID,
     kind: NotificationKind,
-    postId: UUID,
+    postId: UUID?,
     blogId: UUID,
     commentId: UUID?,
     actorId: UUID?,
+    coffeeChatId: UUID?,
     sourceEventId: UUID,
     createdAt: Instant,
 ) {
@@ -54,19 +55,24 @@ class Notification private constructor(
     @Column(name = "kind", nullable = false, updatable = false, length = 30)
     val kind: NotificationKind = kind
 
-    @Column(name = "post_id", nullable = false, updatable = false)
-    val postId: UUID = postId
+    /** 새 글·댓글 알림의 대상 게시글 ID이며, 블로그 홈에서 신청한 커피챗 알림이면 null일 수 있습니다. */
+    @Column(name = "post_id", updatable = false)
+    val postId: UUID? = postId
 
     @Column(name = "blog_id", nullable = false, updatable = false)
     val blogId: UUID = blogId
 
-    /** 대상 댓글 또는 답글 ID이며, 새 글 알림이면 null입니다. */
+    /** 대상 댓글 또는 답글 ID이며, 새 글·커피챗 알림이면 null입니다. */
     @Column(name = "comment_id", updatable = false)
     val commentId: UUID? = commentId
 
-    /** 댓글 또는 답글 작성자 ID이며, 블로그 정보로 작성자를 알 수 있는 새 글 알림이면 null입니다. */
+    /** 행위자(댓글 작성자, 커피챗 신청자·호스트) ID이며, 새 글 알림이면 null입니다. */
     @Column(name = "actor_id", updatable = false)
     val actorId: UUID? = actorId
+
+    /** 커피챗 세션 ID이며, 새 글·댓글 알림이면 null입니다. */
+    @Column(name = "coffee_chat_id", updatable = false)
+    val coffeeChatId: UUID? = coffeeChatId
 
     /** 알림을 발생시킨 원본 이벤트 ID로, 이벤트와 수신자 조합당 하나의 알림만 허용합니다. */
     @Column(name = "source_event_id", nullable = false, updatable = false)
@@ -95,7 +101,7 @@ class Notification private constructor(
 
         /** 블로그의 각 구독자에게 전달할 새 글 알림을 생성합니다 (흐름 1). */
         fun newPost(recipientId: UUID, postId: UUID, blogId: UUID, sourceEventId: UUID, at: Instant) =
-            Notification(Ids.newId(), recipientId, NotificationKind.NEW_POST, postId, blogId, null, null, sourceEventId, at)
+            Notification(Ids.newId(), recipientId, NotificationKind.NEW_POST, postId, blogId, null, null, null, sourceEventId, at)
 
         /** [CommentRecipients]가 결정한 각 수신자에게 전달할 댓글·답글 알림을 생성합니다 (흐름 2). */
         fun aboutComment(
@@ -106,6 +112,25 @@ class Notification private constructor(
             actorId: UUID,
             sourceEventId: UUID,
             at: Instant,
-        ) = Notification(Ids.newId(), recipient.accountId, recipient.kind, postId, blogId, commentId, actorId, sourceEventId, at)
+        ) = Notification(Ids.newId(), recipient.accountId, recipient.kind, postId, blogId, commentId, actorId, null, sourceEventId, at)
+
+        /** 커피챗 신청·수락·거절 이벤트에 대한 수신자 알림을 생성합니다. */
+        fun aboutCoffeeChat(
+            recipientId: UUID,
+            kind: NotificationKind,
+            coffeeChatId: UUID,
+            blogId: UUID,
+            postId: UUID?,
+            actorId: UUID,
+            sourceEventId: UUID,
+            at: Instant,
+        ): Notification {
+            require(
+                kind == NotificationKind.COFFEE_CHAT_REQUESTED ||
+                    kind == NotificationKind.COFFEE_CHAT_ACCEPTED ||
+                    kind == NotificationKind.COFFEE_CHAT_DECLINED,
+            ) { "Not a coffee chat notification kind: $kind" }
+            return Notification(Ids.newId(), recipientId, kind, postId, blogId, null, actorId, coffeeChatId, sourceEventId, at)
+        }
     }
 }

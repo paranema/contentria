@@ -18,9 +18,21 @@ interface NotificationListProps {
 
 /** 알림 항목을 사용자에게 보여줄 한국어 문장으로 변환합니다. */
 export function formatNotificationSentence(entry: NotificationEntry): string {
+  const who = entry.actorName ?? '알 수 없는 회원';
+  if (entry.kind === 'COFFEE_CHAT_REQUESTED') {
+    return entry.post
+      ? `${who}님이 '${entry.post.title}' 글을 읽고 커피챗을 신청했습니다.`
+      : `${who}님이 커피챗 대화를 신청했습니다.`;
+  }
+  if (entry.kind === 'COFFEE_CHAT_ACCEPTED') {
+    return `${who}님이 커피챗 신청을 수락했습니다. 대화를 시작해보세요.`;
+  }
+  if (entry.kind === 'COFFEE_CHAT_DECLINED') {
+    return `${who}님이 커피챗 신청을 거절했습니다.`;
+  }
+
   // 비공개 전환되었거나 삭제된 게시글은 제목을 노출하지 않습니다.
   if (!entry.post) return '지금은 볼 수 없는 글에 대한 알림입니다.';
-  const who = entry.actorName ?? '알 수 없는 회원';
   const what = `'${entry.post.title}'`;
   switch (entry.kind) {
     case 'NEW_POST':
@@ -49,7 +61,11 @@ export default function NotificationList({ initial, loadMore }: NotificationList
         );
         void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
       }
-      if (entry.post) router.push(entry.post.href);
+      if (entry.coffeeChatId) {
+        router.push(`/dashboard/coffee-chats?session=${encodeURIComponent(entry.coffeeChatId)}`);
+      } else if (entry.post) {
+        router.push(entry.post.href);
+      }
     });
 
   const readAll = () =>

@@ -1,5 +1,6 @@
 package com.contentria.app.api
 
+import com.contentria.member.api.MemberMailMessage
 import com.contentria.member.application.required.AccountNotice
 import com.contentria.member.application.required.AccountNoticeSender
 import com.contentria.member.application.required.CodePurpose
@@ -7,6 +8,7 @@ import com.contentria.member.application.required.HumanVerifier
 import com.contentria.member.application.required.InvisibleAssessment
 import com.contentria.member.application.required.PasswordLinkPurpose
 import com.contentria.member.application.required.PasswordLinkSender
+import com.contentria.member.application.required.TransactionalMailSender
 import com.contentria.member.application.required.VerificationCodeSender
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
@@ -37,6 +39,13 @@ class RecordingPasswordLinkSender : PasswordLinkSender {
     fun lastTokenFor(email: String, purpose: PasswordLinkPurpose): String =
         tokens[email to purpose] ?: error("No $purpose link was sent to $email")
     fun sentAnyTo(email: String): Boolean = tokens.keys.any { it.first == email }
+}
+
+/** 실제 메일 발송 대신 일반 트랜잭션 안내 메일(커피챗 등)을 메모리에 기록하는 테스트 대역입니다. */
+class RecordingTransactionalMailSender : TransactionalMailSender {
+    private val mails = CopyOnWriteArrayList<Pair<String, MemberMailMessage>>()
+    override fun send(email: String, mail: MemberMailMessage) { mails += email to mail }
+    fun sentTo(email: String): List<MemberMailMessage> = mails.filter { it.first == email }.map { it.second }
 }
 
 /**
@@ -71,6 +80,10 @@ class RecordingSenders {
     @Bean
     @Primary
     fun recordingPasswordLinkSender() = RecordingPasswordLinkSender()
+
+    @Bean
+    @Primary
+    fun recordingTransactionalMailSender() = RecordingTransactionalMailSender()
 
     @Bean
     @Primary

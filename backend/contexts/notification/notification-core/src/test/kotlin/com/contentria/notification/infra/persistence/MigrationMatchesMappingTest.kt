@@ -69,14 +69,20 @@ class MigrationMatchesMappingTest {
         val comment = UUID.randomUUID()
         val actor = UUID.randomUUID()
 
+        val coffeeChat = UUID.randomUUID()
+
         insert(kind = "NEW_POST")
         insert(kind = "COMMENT_ON_POST", comment = comment, actor = actor)
         insert(kind = "REPLY_TO_COMMENT", comment = comment, actor = actor)
+        insert(kind = "COFFEE_CHAT_REQUESTED", post = null, actor = actor, coffeeChat = coffeeChat)
+        insert(kind = "COFFEE_CHAT_ACCEPTED", actor = actor, coffeeChat = coffeeChat)
 
         assertThatThrownBy { insert(kind = "NEW_POST", comment = comment, actor = actor) }.hasMessageContaining("ck_notifications_comment_fields")
+        assertThatThrownBy { insert(kind = "NEW_POST", post = null) }.hasMessageContaining("ck_notifications_comment_fields")
         assertThatThrownBy { insert(kind = "COMMENT_ON_POST") }.hasMessageContaining("ck_notifications_comment_fields")
         assertThatThrownBy { insert(kind = "COMMENT_ON_POST", comment = comment) }.hasMessageContaining("ck_notifications_comment_fields")
         assertThatThrownBy { insert(kind = "REPLY_TO_COMMENT", actor = actor) }.hasMessageContaining("ck_notifications_comment_fields")
+        assertThatThrownBy { insert(kind = "COFFEE_CHAT_REQUESTED", actor = actor) }.hasMessageContaining("ck_notifications_comment_fields")
         assertThatThrownBy { insert(kind = "POST_LIKED", comment = comment, actor = actor) }.hasMessageContaining("ck_notifications_kind")
     }
 
@@ -84,13 +90,15 @@ class MigrationMatchesMappingTest {
         kind: String = "NEW_POST",
         recipient: UUID = UUID.randomUUID(),
         event: UUID = UUID.randomUUID(),
+        post: UUID? = UUID.randomUUID(),
         comment: UUID? = null,
         actor: UUID? = null,
+        coffeeChat: UUID? = null,
     ) = execute(
         "INSERT INTO notification.notifications " +
-            "(id, recipient_id, kind, post_id, blog_id, comment_id, actor_id, source_event_id, created_at) VALUES " +
-            "('${UUID.randomUUID()}', '$recipient', '$kind', '${UUID.randomUUID()}', '${UUID.randomUUID()}', " +
-            "${comment.sql()}, ${actor.sql()}, '$event', now())",
+            "(id, recipient_id, kind, post_id, blog_id, comment_id, actor_id, coffee_chat_id, source_event_id, created_at) VALUES " +
+            "('${UUID.randomUUID()}', '$recipient', '$kind', ${post.sql()}, '${UUID.randomUUID()}', " +
+            "${comment.sql()}, ${actor.sql()}, ${coffeeChat.sql()}, '$event', now())",
     )
 
     private fun UUID?.sql() = this?.let { "'$it'" } ?: "null"

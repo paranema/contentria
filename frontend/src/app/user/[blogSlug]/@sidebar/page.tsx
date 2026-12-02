@@ -1,10 +1,13 @@
 import Link from 'next/link';
 import { LayoutDashboard, SquarePen } from 'lucide-react';
+import { getBlogCoffeeChatSetting } from '@/features/coffeechat/api/coffeeChat';
+import BlogCoffeeChatSidebarCard from '@/features/coffeechat/components/BlogCoffeeChatSidebarCard';
 import { getCounts, isSubscribed } from '@/features/interaction/api/interactions';
 import SubscribeButton from '@/features/interaction/components/SubscribeButton';
 import Sidebar from '@/features/publishing/components/blog/Sidebar';
 import { Button } from '@/shared/ui/button';
 import { getBlogLayoutData } from '../../../_composition/blog';
+import { subscribeBlogForCoffeeChat } from '../../../_composition/coffeechat';
 import { viewerOf } from '../../../_composition/viewer';
 
 interface SidebarSlotProps {
@@ -23,17 +26,33 @@ export default async function SidebarSlot({ params }: SidebarSlotProps) {
 
   // 소유자 프로필 하단에 interaction의 구독 버튼(소유자인 경우 관리 바로가기 포함)을 조합합니다. (04-context-map, 조회 조합: 블로그 레이아웃)
   const { blog } = layout;
-  const [{ viewer }, counts] = await Promise.all([
+  const [{ viewer }, counts, coffeeChatSetting] = await Promise.all([
     viewerOf(blog.ownerId),
     getCounts({ blogIds: [blog.blogId] }),
+    getBlogCoffeeChatSetting(blog.slug),
   ]);
   const subscribed = viewer === 'member' ? await isSubscribed(blog.slug) : false;
+
+  const showCoffeeChatCard = viewer === 'owner' || Boolean(coffeeChatSetting?.enabled);
 
   return (
     <Sidebar
       blog={blog}
       owner={layout.owner}
       categories={layout.categories}
+      middleSlot={
+        showCoffeeChatCard ? (
+          <BlogCoffeeChatSidebarCard
+            blogSlug={blog.slug}
+            blogTitle={blog.title}
+            hostDisplayName={layout.owner?.displayName ?? blog.title}
+            viewer={viewer}
+            setting={coffeeChatSetting}
+            initialSubscribed={subscribed}
+            onSubscribeBlog={subscribeBlogForCoffeeChat}
+          />
+        ) : null
+      }
       actions={
         <div className="flex flex-col items-center gap-3">
           <SubscribeButton

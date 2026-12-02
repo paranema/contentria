@@ -1,5 +1,7 @@
 package com.contentria.member.application.service
 
+import com.contentria.member.api.GetMemberProfilesQuery
+import com.contentria.member.api.MemberProfileSummary
 import com.contentria.member.application.provided.GetMyProfileQuery
 import com.contentria.member.application.provided.GetPublicProfilesQuery
 import com.contentria.member.application.provided.MemberUseCaseException
@@ -20,7 +22,7 @@ class ProfileService(
     private val accounts: AccountRepository,
     private val profiles: ProfileRepository,
     private val displayNames: DisplayNameGenerator,
-) : GetMyProfileQuery, RenameProfileUseCase, GetPublicProfilesQuery {
+) : GetMyProfileQuery, RenameProfileUseCase, GetPublicProfilesQuery, GetMemberProfilesQuery {
 
     /**
      * 소셜 공급자의 이름은 실명일 수 있으므로 소셜 가입을 포함한 모든 신규 회원에게 자동 생성된 표시 이름을 부여합니다 (`docs/contexts/member/01-rules.md`, 표시 이름 자동 생성).
@@ -55,6 +57,13 @@ class ProfileService(
     override fun get(accountIds: Set<UUID>): List<PublicProfile> =
         if (accountIds.isEmpty()) emptyList()
         else profiles.findByIdIn(accountIds).map { PublicProfile(it.accountId, it.displayName, it.pictureUrl) }
+
+    @Transactional(readOnly = true)
+    override fun getProfiles(accountIds: Set<UUID>): Map<UUID, MemberProfileSummary> =
+        if (accountIds.isEmpty()) emptyMap()
+        else profiles.findByIdIn(accountIds).associate {
+            it.accountId to MemberProfileSummary(it.accountId, it.displayName, it.pictureUrl)
+        }
 
     @Transactional
     override fun rename(accountId: UUID, displayName: String): MyProfile {

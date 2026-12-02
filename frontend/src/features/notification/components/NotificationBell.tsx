@@ -133,7 +133,9 @@ export default function NotificationBell({ loadNotifications }: NotificationBell
         );
       }
       setIsOpen(false);
-      if (entry.post) {
+      if (entry.coffeeChatId) {
+        router.push(`/dashboard/coffee-chats?session=${encodeURIComponent(entry.coffeeChatId)}`);
+      } else if (entry.post) {
         router.push(entry.post.href);
       } else {
         router.push('/dashboard/notifications');

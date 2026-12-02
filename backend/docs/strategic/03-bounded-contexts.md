@@ -20,13 +20,14 @@
 
 ### 컨텍스트 목록
 
-위 기준에 따라 도출한 6개 바운디드 컨텍스트입니다. 영문 식별자는 실제 코드의 컨텍스트 디렉터리 이름 및 설계 문서 폴더 이름으로 동일하게 사용됩니다.
+위 기준에 따라 도출한 7개 바운디드 컨텍스트입니다. 영문 식별자는 실제 코드의 컨텍스트 디렉터리 이름 및 설계 문서 폴더 이름으로 동일하게 사용됩니다.
 
 | 컨텍스트 | 영문 식별자    | 핵심 책임                                                       | 주요 애그리거트                                                      | 서브도메인 분류   |
 | -------- | -------------- | --------------------------------------------------------------- | -------------------------------------------------------------------- | ----------------- |
 | 회원     | `member`       | 회원가입, 인증, 계정 상태 관리, 프로필 관리                     | `Account` (내부 엔티티·VO: `Credential`, `Role`), `Profile`          | 일반 (Generic)    |
 | 출판     | `publishing`   | 블로그 개설, 카테고리 관리, 게시글 작성 및 발행                 | `Blog`, `CategoryTree` (내부: `Category`), `Post` (내부: `PostSlug`) | 핵심 (Core)       |
 | 상호작용 | `interaction`  | 블로그 구독, 댓글 작성, 게시글 좋아요                           | `Subscription`, `Comment`, `Like`                                    | 지원 (Supporting) |
+| 커피챗   | `coffeechat`   | 블로그별 커피챗 설정, 1:1 상담 신청·수락·종료, 비동기 채팅      | `BlogCoffeeChatSetting`, `CoffeeChatSession`, `CoffeeChatMessage`    | 지원 (Supporting) |
 | 미디어   | `media`        | 이미지·영상 업로드, 메타데이터 정제, HLS 변환, 미사용 파일 정리 | `Media`, `Video`                                                     | 지원 (Supporting) |
 | 분석     | `analytics`    | 방문 기록 수집, 조회수 산출, 일별 통계 집계                     | `Visit`, `DailyStatistics`                                           | 지원 (Supporting) |
 | 알림     | `notification` | 타 컨텍스트에서 발생한 도메인 이벤트를 회원에게 알림            | `Notification`                                                       | 일반 (Generic)    |

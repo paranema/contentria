@@ -46,5 +46,5 @@ class ReferenceQueryService(
     @Transactional(readOnly = true)
     override fun countPublished(blogId: UUID): Long = posts.countByBlogIdAndStatus(blogId, PostStatus.PUBLISHED)
 
-    private fun Blog.reference() = BlogReference(id, slug, ownerId)
+    private fun Blog.reference() = BlogReference(id, slug, ownerId, title)
 }

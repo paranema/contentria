@@ -9,6 +9,7 @@ dependencies {
     implementation(project(":contexts:notification:notification-core"))
     implementation(project(":contexts:media:media-core"))
     implementation(project(":contexts:analytics:analytics-core"))
+    implementation(project(":contexts:coffeechat:coffeechat-core"))
 
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-security")

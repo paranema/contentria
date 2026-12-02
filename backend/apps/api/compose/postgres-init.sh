@@ -12,6 +12,7 @@ psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres \
     -v notification_migrator_password="$password" \
     -v media_migrator_password="$password" \
     -v analytics_migrator_password="$password" \
+    -v coffeechat_migrator_password="$password" \
     -v api_app_password="$password" \
     -v batch_app_password="$password" \
     -v worker_app_password="$password" \

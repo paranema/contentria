@@ -41,6 +41,7 @@ services:
       - ../../contexts/notification/notification-core/src/main/resources/db/migration/notification:/migrations/notification:ro
       - ../../contexts/media/media-core/src/main/resources/db/migration/media:/migrations/media:ro
       - ../../contexts/analytics/analytics-core/src/main/resources/db/migration/analytics:/migrations/analytics:ro
+      - ../../contexts/coffeechat/coffeechat-core/src/main/resources/db/migration/coffeechat:/migrations/coffeechat:ro
     healthcheck:
       test: ["CMD", "test", "-f", "/tmp/done"]
       interval: 2s

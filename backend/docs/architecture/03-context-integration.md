@@ -25,14 +25,15 @@
 
 컨텍스트 맵([strategic/04-context-map.md](../strategic/04-context-map.md))에 따라 허용된 컨텍스트 간 의존 방향입니다. 여기에 명시되지 않은 방향의 의존은 금지하며, 각 `<컨텍스트>-core/build.gradle.kts`의 의존성 선언은 아래 표와 일치해야 합니다. 도메인 이벤트를 구독하는 경우에도 발행 측 `-api` 모듈의 이벤트 페이로드와 토픽 상수를 참조해야 하므로 발행 측 `-api` 모듈을 의존성에 추가합니다.
 
-| 컨텍스트       | 동기 호출이 허용된 상대 (`-api`) | 이벤트 구독이 허용된 발행처 (`-api`) |
-| -------------- | -------------------------------- | ------------------------------------ |
-| `member`       | 없음                             | 없음                                 |
-| `publishing`   | `member`, `media`                | 없음                                 |
-| `interaction`  | `member`, `publishing`           | `publishing`                         |
-| `media`        | 없음                             | 없음                                 |
-| `analytics`    | `publishing`                     | 없음                                 |
-| `notification` | `interaction`                    | `publishing`, `interaction`          |
+| 컨텍스트       | 동기 호출이 허용된 상대 (`-api`)      | 이벤트 구독이 허용된 발행처 (`-api`)          |
+| -------------- | ------------------------------------- | --------------------------------------------- |
+| `member`       | 없음                                  | 없음                                          |
+| `publishing`   | `member`, `media`                     | 없음                                          |
+| `interaction`  | `member`, `publishing`                | `publishing`                                  |
+| `coffeechat`   | `member`, `publishing`, `interaction` | 없음                                          |
+| `media`        | 없음                                  | 없음                                          |
+| `analytics`    | `publishing`                          | 없음                                          |
+| `notification` | `interaction`, `publishing`, `member` | `publishing`, `interaction`, `coffeechat`     |
 
 ## 동기 호출
 

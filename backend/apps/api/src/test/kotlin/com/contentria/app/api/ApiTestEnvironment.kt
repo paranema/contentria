@@ -28,7 +28,7 @@ object ApiTestEnvironment {
     /** migrator와 동일하게 컨텍스트별로 Flyway를 실행합니다. */
     private val postgres = PostgreSQLContainer("postgres:17").apply {
         start()
-        listOf("member", "publishing", "interaction", "notification", "media", "analytics").forEach { context ->
+        listOf("member", "publishing", "interaction", "notification", "media", "analytics", "coffeechat").forEach { context ->
             Flyway.configure()
                 .dataSource(jdbcUrl, username, password)
                 .schemas(context)

@@ -3,6 +3,7 @@ package com.contentria.app.api.security
 import com.contentria.member.api.AuthenticateAccessTokenQuery
 import com.contentria.member.api.GetAdminMembersQuery
 import com.contentria.member.config.MemberSocialLogin
+import jakarta.servlet.DispatcherType
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.HttpMethod
@@ -36,6 +37,8 @@ class SecurityConfiguration {
             .formLogin { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests {
+                // SSE(SseEmitter) 비동기 완료·오류 재디스패치 시 불필요한 401/403을 방지합니다.
+                it.dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                 // 처리 실패 요청이 /error로 포워딩될 때 액세스 토큰 필터는 재실행되지 않으므로,
                 // 404·500 응답이 401로 바뀌어 세션 만료로 오인되지 않도록 /error를 열어 둡니다.
                 it.requestMatchers("/error").permitAll()
