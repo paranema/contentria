@@ -187,7 +187,7 @@ class PublishingReadingIntegrationTest : ApiIntegrationTest() {
         assertThat(references.getValue(draft).isPublic).isFalse()
         assertThat(postReferences.getPosts(emptySet())).isEmpty()
 
-        assertThat(blogReferences.getBlogBySlug(blog)).isEqualTo(BlogReference(blogId, blog, ownerId))
+        assertThat(blogReferences.getBlogBySlug(blog)).isEqualTo(BlogReference(blogId, blog, ownerId, "제목"))
         assertThat(blogReferences.getBlogs(setOf(blogId, unknown)).keys).containsExactly(blogId)
         assertThat(blogReferences.getBlogBySlug("no-such-blog")).isNull()
     }
