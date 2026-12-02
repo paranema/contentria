@@ -14,6 +14,7 @@ import NotificationBell from '@/features/notification/components/NotificationBel
 import { loadNotifications } from '@/app/_composition/notifications';
 
 interface DashboardHeaderProps {
+  blogs?: BlogView[];
   blog: BlogView | null;
   /** (main) 레이아웃에서만 표시하는 모바일 내비게이션 드로어 트리거 여부입니다. */
   showMobileNav?: boolean;
@@ -22,6 +23,7 @@ interface DashboardHeaderProps {
 }
 
 export default function DashboardHeader({
+  blogs = [],
   blog,
   showMobileNav = false,
   showWriteButton = false,
@@ -32,7 +34,7 @@ export default function DashboardHeader({
     <header className="sticky top-0 z-30 w-full border-b border-gray-200/80 bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
         <div className="flex items-center gap-1.5">
-          {showMobileNav && <DashboardMobileNav blog={blog} />}
+          {showMobileNav && <DashboardMobileNav blogs={blogs} blog={blog} />}
 
           <Link href={PATHS.HOME} className="flex items-center gap-2.5">
             <Image
@@ -48,7 +50,6 @@ export default function DashboardHeader({
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          {/* 새 글 작성 버튼을 헤더로 일원화하며, 초안 유실 위험이 있는 에디터와 블로그 생성 전인 온보딩에서는 숨깁니다. */}
           {showWriteButton && (
             <Button asChild size="sm" className="bg-indigo-600 text-white hover:bg-indigo-700">
               <Link href="/dashboard/posts/new">

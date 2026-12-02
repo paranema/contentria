@@ -1,4 +1,4 @@
-import { getMyBlogs } from '@/features/publishing/api/blogs';
+import { getActiveBlog } from '@/features/publishing/api/blogs';
 import { getCategoryTree } from '@/features/publishing/api/categories';
 import PostEditor from '../_components/PostEditor';
 import { Metadata } from 'next';
@@ -10,11 +10,11 @@ export const metadata: Metadata = {
 };
 
 export default async function NewPostPage() {
-  const blog = (await getMyBlogs())[0];
-  if (!blog) {
+  const { activeBlog } = await getActiveBlog();
+  if (!activeBlog) {
     redirect('/dashboard/welcome');
   }
 
-  const tree = await getCategoryTree(blog.slug);
-  return <PostEditor blogSlug={blog.slug} categories={tree?.categories ?? []} />;
+  const tree = await getCategoryTree(activeBlog.slug);
+  return <PostEditor blogSlug={activeBlog.slug} categories={tree?.categories ?? []} />;
 }

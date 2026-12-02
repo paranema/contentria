@@ -1,8 +1,9 @@
 import { getBlogCoffeeChatSetting } from '@/features/coffeechat/api/coffeeChat';
 import CoffeeChatSettingsCard from '@/features/coffeechat/components/CoffeeChatSettingsCard';
-import { getMyBlogs } from '@/features/publishing/api/blogs';
+import { getActiveBlog } from '@/features/publishing/api/blogs';
 import { getMyCredentials } from '@/features/member/api/account';
 import { getMyProfile } from '@/features/member/api/profile';
+import BlogDeleteCard from '@/features/publishing/components/dashboard/BlogDeleteCard';
 import BlogSettingsForm from '@/features/publishing/components/dashboard/BlogSettingsForm';
 import EmailChangeCard from '@/features/member/components/account/EmailChangeCard';
 import LoginMethodsCard from '@/features/member/components/account/LoginMethodsCard';
@@ -26,20 +27,20 @@ export default async function SettingsPage({
   searchParams: Promise<{ linked?: string; error?: string }>;
 }) {
   const { linked, error } = await searchParams;
-  const [profile, providers, blogs] = await Promise.all([
+  const [profile, providers, { blogs, activeBlog }] = await Promise.all([
     getMyProfile(),
     getMyCredentials(),
-    getMyBlogs(),
+    getActiveBlog(),
   ]);
-  // 블로그를 개설하지 않은 독자 회원도 계정 설정은 관리할 수 있습니다.
-  const blog = blogs[0];
-  const coffeeChatSetting = blog ? await getBlogCoffeeChatSetting(blog.slug) : null;
+  const coffeeChatSetting = activeBlog ? await getBlogCoffeeChatSetting(activeBlog.slug) : null;
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-gray-900">설정</h1>
-        <p className="mt-1 text-sm text-gray-500">블로그 정보와 계정 보안 설정을 관리합니다.</p>
+        <p className="mt-1 text-sm text-gray-500">
+          선택된 블로그 설정과 회원 계정 보안 설정을 관리합니다.
+        </p>
       </div>
 
       {linked === 'true' && (
@@ -53,19 +54,48 @@ export default async function SettingsPage({
         </Alert>
       )}
 
-      {blog && <BlogSettingsForm blog={blog} />}
+      {activeBlog && (
+        <section key={activeBlog.blogId} className="space-y-6">
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="text-lg font-bold tracking-tight text-gray-900">블로그 관리</h2>
+              <span className="rounded-md bg-indigo-50 px-2 py-0.5 font-mono text-xs font-semibold text-indigo-700">
+                @{activeBlog.slug}
+              </span>
+            </div>
+            <p className="mt-0.5 text-xs text-gray-500">
+              사이드바의 블로그 운영 메뉴에서 다른 블로그로 전환해 개별 설정할 수 있습니다.
+            </p>
+          </div>
 
-      {blog && <CoffeeChatSettingsCard blogSlug={blog.slug} initialSetting={coffeeChatSetting} />}
+          <BlogSettingsForm blog={activeBlog} />
+          <CoffeeChatSettingsCard blogSlug={activeBlog.slug} initialSetting={coffeeChatSetting} />
+          <BlogDeleteCard blog={activeBlog} totalBlogsCount={blogs.length} />
+        </section>
+      )}
 
-      <ProfileForm initialProfile={profile} />
+      {activeBlog && <hr className="max-w-2xl border-gray-200" />}
 
-      <LoginMethodsCard providers={providers} />
+      <section className="space-y-6">
+        {activeBlog && (
+          <div>
+            <h2 className="text-lg font-bold tracking-tight text-gray-900">계정 및 보안</h2>
+            <p className="mt-0.5 text-xs text-gray-500">
+              블로그와 별개로 회원 프로필, 로그인 수단, 계정 탈퇴를 관리합니다.
+            </p>
+          </div>
+        )}
 
-      <PasswordCard hasPassword={providers.includes('EMAIL')} email={profile.email} />
+        <ProfileForm initialProfile={profile} />
 
-      <EmailChangeCard email={profile.email} />
+        <LoginMethodsCard providers={providers} />
 
-      <WithdrawalCard email={profile.email} />
+        <PasswordCard hasPassword={providers.includes('EMAIL')} email={profile.email} />
+
+        <EmailChangeCard email={profile.email} />
+
+        <WithdrawalCard email={profile.email} />
+      </section>
     </div>
   );
 }

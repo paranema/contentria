@@ -1,7 +1,7 @@
 import UserAvatar from '@/app/_components/UserAvatar';
 import { SubscribedBlog } from '@/features/interaction/types';
 import { MyProfile } from '@/features/member/types';
-import { BlogView } from '@/features/publishing/types';
+import { BlogView, MAX_BLOGS_PER_MEMBER } from '@/features/publishing/types';
 import { PATHS } from '@/shared/constants/paths';
 import { ArrowUpRight, Bookmark, LayoutDashboard, Plus, SquarePen } from 'lucide-react';
 import Link from 'next/link';
@@ -39,7 +39,20 @@ export default function MemberHomeSidebar({
         {blogs.length > 0 ? (
           <>
             <div className="mt-4 space-y-1.5 border-t border-gray-100 pt-3.5">
-              <p className="text-xs font-medium text-gray-400">내 블로그</p>
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-medium text-gray-400">
+                  내 블로그 ({blogs.length}/{MAX_BLOGS_PER_MEMBER})
+                </p>
+                {blogs.length < MAX_BLOGS_PER_MEMBER && (
+                  <Link
+                    href="/dashboard/welcome"
+                    className="inline-flex items-center gap-0.5 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+                  >
+                    <Plus className="h-3 w-3" />
+                    <span>추가 개설</span>
+                  </Link>
+                )}
+              </div>
               {blogs.map((blog) => (
                 <Link
                   key={blog.blogId}

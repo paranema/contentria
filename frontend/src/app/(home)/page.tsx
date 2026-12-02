@@ -1,4 +1,5 @@
 import GuestHomeSidebar from '@/app/(home)/_components/GuestHomeSidebar';
+import GuestPlatformBanner from '@/app/(home)/_components/GuestPlatformBanner';
 import MemberHomeSidebar from '@/app/(home)/_components/MemberHomeSidebar';
 import { getHomeFeedPosts } from '@/app/_composition/posts';
 import { getCounts, getMySubscriptions } from '@/features/interaction/api/interactions';
@@ -59,9 +60,13 @@ export default async function HomePage({
 
   return (
     <div className="bg-gray-50/40 py-8 md:py-10">
-      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-6 lg:grid-cols-[1fr_300px] lg:gap-10">
-        <RecentPostsSection posts={feed.posts} filter={filter} isSignedIn={Boolean(user)} />
-        {sidebar}
+      <div className="mx-auto max-w-6xl px-6">
+        {!user && <GuestPlatformBanner />}
+
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_300px] lg:gap-10">
+          <RecentPostsSection posts={feed.posts} filter={filter} isSignedIn={Boolean(user)} />
+          {sidebar}
+        </div>
       </div>
     </div>
   );

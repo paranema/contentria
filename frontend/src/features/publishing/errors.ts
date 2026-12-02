@@ -8,6 +8,8 @@ const MESSAGES: Record<string, string> = {
   INVALID_BLOG_SETTINGS: '블로그 제목은 1~50자, 설명은 300자 이하입니다.',
   NOT_BLOG_OWNER: '내 블로그가 아닙니다.',
   BLOG_NOT_FOUND: '블로그를 찾을 수 없습니다.',
+  ACTIVE_COFFEE_CHAT_EXISTS:
+    '진행 중인 커피챗 상담이 있습니다. 커피챗을 먼저 종료한 뒤 블로그를 삭제해 주세요.',
   CATEGORY_TREE_CHANGED: '다른 곳에서 카테고리가 바뀌었습니다. 새로 고친 뒤 다시 편집해 주세요.',
   CATEGORY_NAME_DUPLICATE: '같은 단계에 같은 이름의 카테고리가 있습니다.',
   INVALID_CATEGORY_NAME: '카테고리 이름은 1~30자입니다.',

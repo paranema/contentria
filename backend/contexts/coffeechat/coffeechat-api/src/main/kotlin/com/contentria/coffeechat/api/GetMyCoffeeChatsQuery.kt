@@ -13,6 +13,11 @@ interface GetMyCoffeeChatsQuery {
     fun findOpenSessionId(guestId: UUID, blogId: UUID): UUID?
 }
 
+/** 블로그 삭제 전 진행 중(`ACTIVE`)인 커피챗 세션 존재 여부를 확인하는 공개 포트입니다. */
+interface HasActiveBlogCoffeeChatsQuery {
+    fun hasActiveSessionsForBlog(blogId: UUID): Boolean
+}
+
 enum class CoffeeChatListFilter {
     ALL,
     ACTIVE,

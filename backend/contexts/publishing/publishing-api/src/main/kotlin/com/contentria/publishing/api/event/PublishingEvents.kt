@@ -5,7 +5,24 @@ import java.util.UUID
 
 /** 토픽 이름 규칙은 `<context>.<aggregate>`입니다 (docs/architecture/03-context-integration.md, 토픽). */
 object PublishingTopics {
+    const val BLOG = "publishing.blog"
     const val POST = "publishing.post"
+}
+
+/**
+ * 블로그와 하위 카테고리·게시글·슬러그 이력이 영구 삭제되었음을 알리는 이벤트입니다.
+ * interaction 컨텍스트에서 구독·댓글·좋아요를 정리하고, coffeechat 컨텍스트에서 설정 삭제 및 대기 신청 취소를 처리합니다.
+ */
+data class BlogDeleted(
+    val blogId: UUID,
+    val ownerId: UUID,
+    val postIds: List<UUID>,
+    val deletedAt: Instant,
+) {
+    companion object {
+        const val TYPE = "BlogDeleted"
+        const val VERSION = 1
+    }
 }
 
 /**

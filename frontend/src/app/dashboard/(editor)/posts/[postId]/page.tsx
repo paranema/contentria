@@ -1,4 +1,4 @@
-import { getMyBlogs } from '@/features/publishing/api/blogs';
+import { getActiveBlog } from '@/features/publishing/api/blogs';
 import { getCategoryTree } from '@/features/publishing/api/categories';
 import { getMyPost } from '@/features/publishing/api/posts';
 import PostEditor from '../_components/PostEditor';
@@ -20,16 +20,19 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function EditPostPage({ params }: EditPostPageProps) {
   const { postId } = await params;
-  const [blogs, post] = await Promise.all([getMyBlogs(), getMyPost(postId)]);
+  const [{ blogs, activeBlog }, post] = await Promise.all([getActiveBlog(), getMyPost(postId)]);
 
-  const blog = blogs[0];
-  if (!blog) {
+  if (!activeBlog) {
     redirect('/dashboard/welcome');
   }
   if (!post) {
     notFound();
   }
 
-  const tree = await getCategoryTree(blog.slug);
-  return <PostEditor blogSlug={blog.slug} categories={tree?.categories ?? []} initialData={post} />;
+  // 다른 블로그에 속한 글을 수정하더라도 해당 글의 실제 소속 블로그 카테고리를 불러옵니다.
+  const owningBlog = blogs.find((blog) => blog.blogId === post.blogId) ?? activeBlog;
+  const tree = await getCategoryTree(owningBlog.slug);
+  return (
+    <PostEditor blogSlug={owningBlog.slug} categories={tree?.categories ?? []} initialData={post} />
+  );
 }

@@ -19,7 +19,7 @@ import UserAvatar from './UserAvatar';
 import { logoutAction } from '@/features/member/api/auth';
 import { memberKeys } from '@/features/member/hooks/keys';
 import { MyProfile } from '@/features/member/types';
-import { getMyBlogs } from '@/features/publishing/api/blogs';
+import { getActiveBlog } from '@/features/publishing/api/blogs';
 import { PATHS } from '@/shared/constants/paths';
 
 interface ProfileDropdownProps {
@@ -55,8 +55,8 @@ export default function ProfileDropdown({ user, blogSlug }: ProfileDropdownProps
     if (!isOpen) return;
 
     if (blogSlug === undefined && fetchedSlug === undefined) {
-      getMyBlogs()
-        .then((blogs) => setFetchedSlug(blogs[0]?.slug ?? null))
+      getActiveBlog()
+        .then(({ activeBlog }) => setFetchedSlug(activeBlog?.slug ?? null))
         .catch(() => setFetchedSlug(null));
     }
 

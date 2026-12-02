@@ -8,18 +8,26 @@ const title = z
   .min(1, '블로그 제목을 입력해주세요.')
   .max(50, '블로그 제목은 50자 이하로 입력해주세요.');
 
+const description = z.string().max(300, '블로그 설명은 300자 이하로 입력해주세요.');
+
 export const createBlogSchema = z.object({
   slug: z
     .string()
+    .trim()
     .min(3, '3자 이상 입력해주세요.')
     .max(30, '30자 이하로 입력해주세요.')
-    .regex(/^[a-z0-9-]+$/, '영문 소문자, 숫자, 하이픈(-)만 사용할 수 있습니다.'),
+    .regex(/^[a-z0-9-]+$/, '영문 소문자, 숫자, 하이픈(-)만 사용할 수 있습니다.')
+    .regex(
+      /^[a-z0-9]+(-[a-z0-9]+)*$/,
+      '하이픈(-)으로 시작하거나 끝날 수 없으며 연속 사용할 수 없습니다.'
+    ),
   title,
+  description,
 });
 
 export const blogSettingsSchema = z.object({
   title,
-  description: z.string().max(300, '블로그 설명은 300자 이하로 입력해주세요.'),
+  description,
 });
 
 export type CreateBlogFormValues = z.infer<typeof createBlogSchema>;

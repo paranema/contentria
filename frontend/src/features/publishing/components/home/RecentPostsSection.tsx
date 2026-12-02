@@ -1,6 +1,15 @@
 import { PATHS } from '@/shared/constants/paths';
 import { formatPostDate } from '@/shared/lib/dateFormatUtil';
-import { BookOpenText, Film, Heart, MessageCircle, PenLine, Play, User } from 'lucide-react';
+import {
+  BookOpenText,
+  Compass,
+  Film,
+  Heart,
+  MessageCircle,
+  PenLine,
+  Play,
+  User,
+} from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { formatPostSummary } from '../../markdown/summary';
@@ -56,15 +65,19 @@ export default function RecentPostsSection({
 
   return (
     <section>
-      <div className="mb-6 flex flex-col gap-4 border-b border-gray-200/80 pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-6 flex flex-col gap-4 border-b border-gray-200/80 pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-gray-900 sm:text-2xl">
-            {isVideoFilter ? '동영상이 있는 글' : '최근 발행된 글'}
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-indigo-600">
+            <Compass className="h-3.5 w-3.5" />
+            <span>플랫폼 탐색 피드</span>
+          </span>
+          <h1 className="mt-1 text-xl font-bold tracking-tight text-gray-900 sm:text-2xl">
+            {isVideoFilter ? '동영상이 담긴 최신 글' : '전체 블로그 최신 글'}
           </h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 break-keep text-sm text-gray-500">
             {isVideoFilter
               ? '글과 고화질 영상을 함께 담아 발행된 포스트를 모아봅니다.'
-              : 'Contentria 크리에이터들이 새로 남긴 기록을 읽어보세요.'}
+              : '여러 블로거가 각자의 공간에서 새로 발행한 이야기를 모아봅니다.'}
           </p>
         </div>
 
@@ -106,7 +119,7 @@ export default function RecentPostsSection({
           </h2>
           <p className="mt-1.5 max-w-sm break-keep text-sm text-gray-500">
             {isVideoFilter
-              ? '글 상단에 최대 5분 길이의 영상을 첨부해 발행하면 이곳에서 포스터와 함께 소개됩니다.'
+              ? '글 상단에 동영상을 첨부해 발행하면 이곳에서 포스터와 함께 소개됩니다.'
               : '가장 먼저 블로그를 개설하고 첫 번째 이야기를 남겨 보세요. 발행된 글은 이곳에 바로 소개됩니다.'}
           </p>
           <div className="mt-6 flex items-center gap-2.5">
@@ -178,23 +191,26 @@ export default function RecentPostsSection({
                 )}
 
                 <div className="flex flex-1 flex-col p-5">
-                  <div className="mb-3 flex items-center gap-2 text-xs text-gray-500">
-                    <div className="relative flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-gray-100">
-                      {post.authorPictureUrl ? (
-                        <Image
-                          src={avatarSrc(post.authorPictureUrl)}
-                          alt={displayAuthor}
-                          fill
-                          sizes="24px"
-                          className="object-cover"
-                        />
-                      ) : (
-                        <User className="h-3.5 w-3.5 text-gray-500" />
-                      )}
+                  <div className="mb-3 flex items-center justify-between gap-2 text-xs text-gray-500">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <div className="relative flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-gray-100">
+                        {post.authorPictureUrl ? (
+                          <Image
+                            src={avatarSrc(post.authorPictureUrl)}
+                            alt={displayAuthor}
+                            fill
+                            sizes="24px"
+                            className="object-cover"
+                          />
+                        ) : (
+                          <User className="h-3.5 w-3.5 text-gray-500" />
+                        )}
+                      </div>
+                      <span className="truncate font-medium text-gray-800">{displayAuthor}</span>
                     </div>
-                    <span className="truncate font-medium text-gray-800">{displayAuthor}</span>
-                    <span className="text-gray-300">·</span>
-                    <span className="truncate text-gray-400">@{post.blogSlug}</span>
+                    <span className="max-w-[130px] shrink-0 truncate rounded-md border border-indigo-100/80 bg-indigo-50/50 px-2 py-0.5 font-mono text-[11px] font-medium text-indigo-700">
+                      @{post.blogSlug}
+                    </span>
                   </div>
 
                   <h2 className="mb-2 line-clamp-2 break-keep text-lg font-bold leading-snug tracking-tight text-gray-900 transition-colors group-hover:text-indigo-600">

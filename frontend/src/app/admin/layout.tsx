@@ -2,7 +2,7 @@ import { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import Footer from '@/app/_components/Footer';
 import { getMyProfile } from '@/features/member/api/profile';
-import { getMyBlogs } from '@/features/publishing/api/blogs';
+import { getActiveBlog } from '@/features/publishing/api/blogs';
 import { PATHS } from '@/shared/constants/paths';
 import AdminHeader from './_components/AdminHeader';
 import AdminSidebar from './_components/AdminSidebar';
@@ -22,8 +22,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     redirect(PATHS.DASHBOARD);
   }
 
-  const blogs = await getMyBlogs().catch(() => []);
-  const primaryBlogSlug = blogs[0]?.slug ?? null;
+  const { activeBlog } = await getActiveBlog().catch(() => ({ blogs: [], activeBlog: null }));
+  const primaryBlogSlug = activeBlog?.slug ?? null;
 
   return (
     <div className="grid min-h-[100dvh] grid-rows-[auto_1fr_auto] bg-slate-50/70 antialiased">

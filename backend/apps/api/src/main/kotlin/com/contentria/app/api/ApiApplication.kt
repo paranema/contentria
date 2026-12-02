@@ -3,6 +3,7 @@ package com.contentria.app.api
 import com.contentria.analytics.config.AnalyticsCoreConfiguration
 import com.contentria.analytics.config.AnalyticsWebConfiguration
 import com.contentria.coffeechat.config.CoffeeChatCoreConfiguration
+import com.contentria.coffeechat.config.CoffeeChatMessagingConfiguration
 import com.contentria.coffeechat.config.CoffeeChatSchedulingConfiguration
 import com.contentria.coffeechat.config.CoffeeChatWebConfiguration
 import com.contentria.interaction.config.InteractionCoreConfiguration
@@ -44,6 +45,7 @@ import java.time.Duration
     AnalyticsCoreConfiguration::class,
     AnalyticsWebConfiguration::class,
     CoffeeChatCoreConfiguration::class,
+    CoffeeChatMessagingConfiguration::class,
     CoffeeChatWebConfiguration::class,
     CoffeeChatSchedulingConfiguration::class,
     MessagingConfiguration::class,

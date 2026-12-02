@@ -1,19 +1,52 @@
 import { PATHS } from '@/shared/constants/paths';
-import { ArrowRight, BarChart3, Code2, Film } from 'lucide-react';
+import { ArrowRight, Coffee, Film, Layers } from 'lucide-react';
 import Link from 'next/link';
 
 /**
- * 비로그인 방문자에게 홈 우측에서 간결하게 블로그 개설을 안내하는 사이드바입니다.
- * 로그인 회원의 사이드바와 동일한 폭·위치에 배치하여 홈 화면 전체 레이아웃의 일관성을 유지합니다.
+ * 비로그인 방문자에게 홈 우측에서 Contentria의 핵심 차별점과 블로그 개설 진입점을 안내하는 사이드바입니다.
  */
 export default function GuestHomeSidebar() {
   return (
     <aside className="space-y-5 lg:sticky lg:top-24 lg:self-start">
       <div className="rounded-2xl border border-gray-200/80 bg-white p-5 shadow-sm">
+        <h3 className="text-xs font-semibold text-gray-400">Contentria 특징</h3>
+        <ul className="mt-3.5 space-y-3.5 text-xs text-gray-700">
+          <li className="flex items-start gap-2.5">
+            <Film className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
+            <div className="space-y-0.5">
+              <p className="font-semibold text-gray-900">글과 고화질 영상의 결합</p>
+              <p className="break-keep leading-relaxed text-gray-500">
+                글 상단에 고화질 동영상을 바로 올려 글과 함께 생생하게 전달합니다.
+              </p>
+            </div>
+          </li>
+          <li className="flex items-start gap-2.5">
+            <Coffee className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
+            <div className="space-y-0.5">
+              <p className="font-semibold text-gray-900">글에서 이어지는 1:1 커피챗</p>
+              <p className="break-keep leading-relaxed text-gray-500">
+                외부 폼이나 오픈채팅 링크 없이 읽던 블로그에서 바로 대화를 신청하고 나눕니다.
+              </p>
+            </div>
+          </li>
+          <li className="flex items-start gap-2.5">
+            <Layers className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
+            <div className="space-y-0.5">
+              <p className="font-semibold text-gray-900">주제별 멀티 블로그 운영</p>
+              <p className="break-keep leading-relaxed text-gray-500">
+                계정 하나로 커리어·일상·사이드 프로젝트 등 독립된 블로그(
+                <span className="font-mono text-gray-700">/@slug</span>)를 분리해 운영합니다.
+              </p>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <div className="rounded-2xl border border-gray-200/80 bg-white p-5 shadow-sm">
         <h2 className="text-base font-bold tracking-tight text-gray-900">나만의 블로그 시작하기</h2>
         <p className="mt-1.5 break-keep text-xs leading-relaxed text-gray-600">
-          글과 고화질 동영상, 코드를 한곳에 기록하고 고유한 주소(
-          <span className="font-mono text-indigo-600">/@slug</span>)로 발행해 보세요.
+          고유한 주소(<span className="font-mono text-indigo-600">/@slug</span>)로 블로그를 만들고
+          글과 영상, 1:1 커피챗으로 독자와 연결되어 보세요.
         </p>
 
         <div className="mt-4 flex flex-col gap-2">
@@ -31,30 +64,6 @@ export default function GuestHomeSidebar() {
             기존 계정으로 로그인
           </Link>
         </div>
-      </div>
-
-      <div className="rounded-2xl border border-gray-200/80 bg-white p-5 shadow-sm">
-        <h3 className="text-xs font-semibold text-gray-400">Contentria 특징</h3>
-        <ul className="mt-3 space-y-3 text-xs text-gray-700">
-          <li className="flex items-start gap-2.5">
-            <Film className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
-            <span className="break-keep leading-relaxed">
-              글 상단에 최대 5분 길이의 적응형 HLS 동영상 첨부 지원
-            </span>
-          </li>
-          <li className="flex items-start gap-2.5">
-            <Code2 className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
-            <span className="break-keep leading-relaxed">
-              마크다운 단축키와 코드 하이라이팅, 표·콜아웃 에디터 제공
-            </span>
-          </li>
-          <li className="flex items-start gap-2.5">
-            <BarChart3 className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
-            <span className="break-keep leading-relaxed">
-              일별 독자 유입 추이와 인기 글을 확인하는 통계 대시보드
-            </span>
-          </li>
-        </ul>
       </div>
     </aside>
   );
