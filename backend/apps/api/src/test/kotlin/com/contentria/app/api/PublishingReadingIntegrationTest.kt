@@ -48,7 +48,7 @@ class PublishingReadingIntegrationTest : ApiIntegrationTest() {
     }
 
     @Test
-    @DisplayName("20개씩 쪽 번호로 나누고, 같은 발행 시각의 글이 쪽 경계에 걸려도 빠지거나 겹치지 않는다")
+    @DisplayName("블로그 글 목록은 10개씩 쪽 번호로 나누고, 같은 발행 시각의 글이 쪽 경계에 걸려도 빠지거나 겹치지 않는다")
     fun `numbered pages`() {
         val (owner, blog) = blogger()
         val all = (1..23).map { publish(owner, blog, "글 $it") }
@@ -59,15 +59,19 @@ class PublishingReadingIntegrationTest : ApiIntegrationTest() {
         )
 
         val firstPage = reader.get("/blogs/$blog/posts")
-        assertThat(ids(firstPage)).hasSize(20)
-        assertThat(firstPage.body()).contains("\"page\":0", "\"totalItems\":23", "\"totalPages\":2")
+        assertThat(ids(firstPage)).hasSize(10)
+        assertThat(firstPage.body()).contains("\"page\":0", "\"totalItems\":23", "\"totalPages\":3")
 
         val secondPage = reader.get("/blogs/$blog/posts?page=1")
-        assertThat(ids(secondPage)).hasSize(3)
-        assertThat(secondPage.body()).contains("\"page\":1", "\"totalPages\":2")
-        assertThat(ids(firstPage) + ids(secondPage)).containsExactlyInAnyOrderElementsOf(all).doesNotHaveDuplicates()
+        assertThat(ids(secondPage)).hasSize(10)
+        assertThat(secondPage.body()).contains("\"page\":1", "\"totalPages\":3")
 
-        assertThat(ids(reader.get("/blogs/$blog/posts?page=2"))).isEmpty()
+        val thirdPage = reader.get("/blogs/$blog/posts?page=2")
+        assertThat(ids(thirdPage)).hasSize(3)
+        assertThat(thirdPage.body()).contains("\"page\":2", "\"totalPages\":3")
+        assertThat(ids(firstPage) + ids(secondPage) + ids(thirdPage)).containsExactlyInAnyOrderElementsOf(all).doesNotHaveDuplicates()
+
+        assertThat(ids(reader.get("/blogs/$blog/posts?page=3"))).isEmpty()
         assertThat(reader.get("/blogs/$blog/posts?page=-1").body()).contains("INVALID_PAGE")
     }
 

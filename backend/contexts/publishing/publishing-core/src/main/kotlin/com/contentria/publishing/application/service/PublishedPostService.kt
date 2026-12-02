@@ -23,23 +23,25 @@ class PublishedPostService(
 
     @Transactional(readOnly = true)
     override fun inBlog(blogSlug: String, categorySlug: String?, page: Int): PostPage {
-        val offset = PostPages.offsetOf(page)
+        val offset = PostPages.offsetOf(page, PostPage.BLOG_SIZE)
         val blog = blogs.findBySlug(blogSlug) ?: throw PublishingUseCaseException.BlogNotFound()
 
         if (categorySlug.isNullOrBlank()) {
             return PostPages.of(
-                posts.findPublishedInBlog(blog.id, PostPage.SIZE, offset),
+                posts.findPublishedInBlog(blog.id, PostPage.BLOG_SIZE, offset),
                 page,
                 posts.countPublishedInBlog(blog.id),
+                size = PostPage.BLOG_SIZE,
             )
         }
         val tree = trees.findById(blog.id)
         val category = tree?.categories?.firstOrNull { it.slug == categorySlug } ?: throw PublishingUseCaseException.CategoryNotFound()
         val categories = tree.withChildren(category.id)
         return PostPages.of(
-            posts.findPublishedInCategories(blog.id, PostPage.SIZE, offset, categories),
+            posts.findPublishedInCategories(blog.id, PostPage.BLOG_SIZE, offset, categories),
             page,
             posts.countPublishedInCategories(blog.id, categories),
+            size = PostPage.BLOG_SIZE,
         )
     }
 

@@ -14,12 +14,12 @@ internal object PostPages {
     /** 일반적인 블로그에 충분하면서 `page * size` 연산 시 정수 오버플로가 발생하지 않는 최대 페이지 번호입니다. */
     private const val LAST_PAGE = 100_000
 
-    fun offsetOf(page: Int): Int {
+    fun offsetOf(page: Int, size: Int = PostPage.SIZE): Int {
         if (page !in 0..LAST_PAGE) throw PublishingUseCaseException.InvalidPage()
-        return page * PostPage.SIZE
+        return page * size
     }
 
-    fun of(rows: List<PostRow>, page: Int, totalItems: Long): PostPage =
+    fun of(rows: List<PostRow>, page: Int, totalItems: Long, size: Int = PostPage.SIZE): PostPage =
         PostPage(
             items = rows.map {
                 PostListItem(
@@ -38,6 +38,6 @@ internal object PostPages {
             },
             page = page,
             totalItems = totalItems,
-            totalPages = ((totalItems + PostPage.SIZE - 1) / PostPage.SIZE).toInt(),
+            totalPages = ((totalItems + size - 1) / size).toInt(),
         )
 }

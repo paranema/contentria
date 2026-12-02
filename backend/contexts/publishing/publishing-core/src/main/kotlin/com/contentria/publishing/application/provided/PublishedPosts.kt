@@ -28,10 +28,14 @@ interface GetPublishedPostsQuery {
     fun find(blogSlug: String, postSlug: String): PublishedPostLookup?
 }
 
-/** [SIZE]개 단위로 나눈 페이지 결과입니다. [page]는 0부터 시작하며, 빈 목록의 전체 페이지 수는 0입니다. */
+/** 페이지 단위로 나눈 게시글 목록 결과입니다. [page]는 0부터 시작하며, 빈 목록의 전체 페이지 수는 0입니다. */
 data class PostPage(val items: List<PostListItem>, val page: Int, val totalItems: Long, val totalPages: Int) {
     companion object {
+        /** 대시보드 글 관리 및 전체 최신 글 조회에서 사용하는 기본 페이지 크기입니다. */
         const val SIZE = 20
+
+        /** 아티클 카드로 렌더링되는 공개 블로그 글 목록에서 사용하는 페이지 크기입니다. */
+        const val BLOG_SIZE = 10
     }
 }
 
