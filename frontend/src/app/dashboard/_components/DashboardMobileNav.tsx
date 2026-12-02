@@ -16,6 +16,7 @@ import DashboardNav from './DashboardNav';
 import DashboardProfileCard from './DashboardProfileCard';
 
 interface DashboardMobileNavProps {
+  blogs: BlogView[];
   blog: BlogView | null;
 }
 
@@ -23,7 +24,7 @@ interface DashboardMobileNavProps {
  * 모바일용 대시보드 내비게이션 드로어입니다.
  * 고정 오버레이 버튼 대신 헤더 좌측 영역에 트리거를 배치해 로고 가림을 방지하며, 메뉴 이동 시 드로어를 닫습니다.
  */
-export default function DashboardMobileNav({ blog }: DashboardMobileNavProps) {
+export default function DashboardMobileNav({ blogs, blog }: DashboardMobileNavProps) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -42,7 +43,7 @@ export default function DashboardMobileNav({ blog }: DashboardMobileNavProps) {
         </SheetHeader>
 
         <div className="py-2">
-          <DashboardNav blogSlug={blog?.slug ?? null} onNavigate={() => setOpen(false)} />
+          <DashboardNav blogs={blogs} activeBlog={blog} onNavigate={() => setOpen(false)} />
         </div>
       </SheetContent>
     </Sheet>

@@ -41,6 +41,17 @@ interface CoffeeChatExpirationWriter {
     fun expirePendingBefore(now: Instant): Int
 }
 
+data class CanceledPendingSession(
+    val sessionId: UUID,
+    val hostId: UUID,
+    val guestId: UUID,
+)
+
+/** 삭제된 블로그의 커피챗 설정 행을 지우고 대기 중인 신청 세션을 일괄 취소 처리하는 영속성 포트입니다. */
+interface CoffeeChatBlogCleanupWriter {
+    fun cleanUpForDeletedBlog(blogId: UUID, now: Instant): List<CanceledPendingSession>
+}
+
 /** 접속 중인 참여자에게 실시간 SSE 이벤트를 전송하는 포트입니다. */
 interface CoffeeChatRealtimePort {
     fun publishSessionUpdated(recipients: Set<UUID>, sessionId: UUID, status: String)

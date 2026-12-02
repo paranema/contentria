@@ -29,3 +29,14 @@ interface GetCoffeeChatUnreadCountQuery {
 interface ExpirePendingCoffeeChatsUseCase {
     fun expireOverdue(): Int
 }
+
+data class CanceledCoffeeChatNotice(
+    val sessionId: UUID,
+    val recipients: Set<UUID>,
+)
+
+/** 삭제된 블로그의 커피챗 설정을 지우고 대기(`PENDING`) 세션을 일괄 취소하는 유스케이스입니다. */
+interface CleanUpDeletedBlogCoffeeChatUseCase {
+    fun cleanUpDeletedBlog(blogId: UUID): List<CanceledCoffeeChatNotice>
+    fun notifyBlogDeleted(notices: List<CanceledCoffeeChatNotice>)
+}

@@ -17,4 +17,5 @@ interface CoffeeChatSessionRepository : Repository<CoffeeChatSession, UUID> {
         afterId: UUID,
     ): List<CoffeeChatSession>
     fun findAllOpenOrUnreadCandidates(accountId: UUID): List<CoffeeChatSession>
+    fun existsByBlogIdAndStatus(blogId: UUID, status: CoffeeChatStatus): Boolean
 }

@@ -1,4 +1,4 @@
-import { getMyBlogs } from '@/features/publishing/api/blogs';
+import { getActiveBlog } from '@/features/publishing/api/blogs';
 import { getMyPosts } from '@/features/publishing/api/posts';
 import { postColumns } from '@/features/publishing/components/dashboard/postColumns';
 import CustomPagination from '@/shared/components/CustomPagination';
@@ -27,12 +27,12 @@ export default async function PostsPage({ searchParams }: PostPageProps) {
     notFound();
   }
 
-  const blogs = await getMyBlogs();
-  if (blogs.length === 0) {
+  const { activeBlog } = await getActiveBlog();
+  if (!activeBlog) {
     redirect('/dashboard/welcome');
   }
 
-  const postsPage = await getMyPosts(blogs[0].slug, currentPage);
+  const postsPage = await getMyPosts(activeBlog.slug, currentPage);
   if (currentPage >= postsPage.totalPages && postsPage.totalPages > 0) {
     notFound();
   }
@@ -41,7 +41,12 @@ export default async function PostsPage({ searchParams }: PostPageProps) {
     <div className="space-y-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-gray-900">글 관리</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold tracking-tight text-gray-900">글 관리</h1>
+            <span className="rounded-md bg-gray-100 px-2 py-0.5 font-mono text-xs font-medium text-gray-600">
+              @{activeBlog.slug}
+            </span>
+          </div>
           <p className="mt-1 text-sm text-gray-500">
             작성 중인 임시저장 글과 공개·비공개 상태의 글을 관리합니다.
           </p>

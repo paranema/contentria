@@ -477,7 +477,7 @@ export default function CoffeeChatWorkspace({
                               {badge.label}
                             </span>
                             <span className="truncate text-[11px] text-gray-400">
-                              @{item.blog.slug}
+                              {item.blog.slug ? `@${item.blog.slug}` : item.blog.title}
                             </span>
                           </div>
 
@@ -575,7 +575,7 @@ export default function CoffeeChatWorkspace({
                         {statusBadgeMeta(selectedSession.status).label}
                       </span>
                     </div>
-                    {selectedSession.blog.slug && (
+                    {selectedSession.blog.slug ? (
                       <Link
                         href={`/@${selectedSession.blog.slug}`}
                         className="inline-flex items-center gap-1 text-xs text-gray-500 transition-colors hover:text-indigo-600"
@@ -585,6 +585,8 @@ export default function CoffeeChatWorkspace({
                         </span>
                         <ExternalLink className="h-3 w-3" />
                       </Link>
+                    ) : (
+                      <span className="text-xs text-gray-400">{selectedSession.blog.title}</span>
                     )}
                   </div>
                 </div>

@@ -12,6 +12,7 @@ interface SubscriptionRepository : Repository<Subscription, UUID> {
     fun save(subscription: Subscription): Subscription
     fun existsBySubscriberIdAndBlogId(subscriberId: UUID, blogId: UUID): Boolean
     fun deleteBySubscriberIdAndBlogId(subscriberId: UUID, blogId: UUID)
+    fun deleteByBlogId(blogId: UUID)
     fun findBySubscriberIdOrderByCreatedAtDesc(subscriberId: UUID): List<Subscription>
 
     /** [Subscription]에 정의된 동명의 네임드 쿼리를 실행하며, 구독자가 없는 블로그는 결과에서 생략됩니다. */

@@ -1,5 +1,7 @@
 // 퍼블리싱 컨텍스트 백엔드 API의 요청·응답 모델입니다. (docs/contexts/publishing/02-implementation.md)
 
+export const MAX_BLOGS_PER_MEMBER = 3;
+
 export interface BlogView {
   blogId: string;
   ownerId: string;

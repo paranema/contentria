@@ -30,7 +30,7 @@
 | `member`       | 없음                                  | 없음                                          |
 | `publishing`   | `member`, `media`                     | 없음                                          |
 | `interaction`  | `member`, `publishing`                | `publishing`                                  |
-| `coffeechat`   | `member`, `publishing`, `interaction` | 없음                                          |
+| `coffeechat`   | `member`, `publishing`, `interaction` | `publishing`                                  |
 | `media`        | 없음                                  | 없음                                          |
 | `analytics`    | `publishing`                          | 없음                                          |
 | `notification` | `interaction`, `publishing`, `member` | `publishing`, `interaction`, `coffeechat`     |

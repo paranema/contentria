@@ -9,6 +9,7 @@ interface LikeRepository : Repository<Like, UUID> {
     fun existsByAccountIdAndPostId(accountId: UUID, postId: UUID): Boolean
     fun deleteByAccountIdAndPostId(accountId: UUID, postId: UUID)
     fun deleteByPostId(postId: UUID)
+    fun deleteByPostIdIn(postIds: Collection<UUID>)
 
     /** [Like]에 정의된 동명의 네임드 쿼리를 실행합니다. */
     fun countByPosts(postIds: Collection<UUID>): List<CountRow>

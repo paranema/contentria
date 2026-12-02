@@ -397,7 +397,7 @@ export default function CoffeeChatHeaderButton({ currentAccountId }: CoffeeChatH
                                   {badge.label}
                                 </span>
                                 <span className="truncate text-[10px] text-gray-400">
-                                  @{item.blog.slug}
+                                  {item.blog.slug ? `@${item.blog.slug}` : item.blog.title}
                                 </span>
                               </div>
                               <div className="mt-1 flex items-center justify-between gap-2">
@@ -459,7 +459,9 @@ export default function CoffeeChatHeaderButton({ currentAccountId }: CoffeeChatH
                       </span>
                     </div>
                     <p className="truncate text-[10px] text-gray-400">
-                      @{selectedSession.blog.slug}
+                      {selectedSession.blog.slug
+                        ? `@${selectedSession.blog.slug}`
+                        : selectedSession.blog.title}
                     </p>
                   </div>
                 </div>

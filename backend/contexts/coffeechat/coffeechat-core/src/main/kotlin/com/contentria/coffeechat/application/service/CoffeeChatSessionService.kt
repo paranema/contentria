@@ -4,9 +4,12 @@ import com.contentria.coffeechat.api.CoffeeChatListFilter
 import com.contentria.coffeechat.api.CoffeeChatSessionPage
 import com.contentria.coffeechat.api.CoffeeChatSessionSummary
 import com.contentria.coffeechat.api.GetMyCoffeeChatsQuery
+import com.contentria.coffeechat.api.HasActiveBlogCoffeeChatsQuery
 import com.contentria.coffeechat.api.event.CoffeeChatAccepted
 import com.contentria.coffeechat.api.event.CoffeeChatDeclined
 import com.contentria.coffeechat.api.event.CoffeeChatRequested
+import com.contentria.coffeechat.application.provided.CanceledCoffeeChatNotice
+import com.contentria.coffeechat.application.provided.CleanUpDeletedBlogCoffeeChatUseCase
 import com.contentria.coffeechat.application.provided.CoffeeChatUseCaseException
 import com.contentria.coffeechat.application.provided.ExpirePendingCoffeeChatsUseCase
 import com.contentria.coffeechat.application.provided.GetCoffeeChatUnreadCountQuery
@@ -15,6 +18,7 @@ import com.contentria.coffeechat.application.provided.RequestCoffeeChatCommand
 import com.contentria.coffeechat.application.provided.RequestCoffeeChatUseCase
 import com.contentria.coffeechat.application.required.BlogCoffeeChatSettingRepository
 import com.contentria.coffeechat.application.required.CoffeeChatAccountPort
+import com.contentria.coffeechat.application.required.CoffeeChatBlogCleanupWriter
 import com.contentria.coffeechat.application.required.CoffeeChatBlogPort
 import com.contentria.coffeechat.application.required.CoffeeChatEventsPort
 import com.contentria.coffeechat.application.required.CoffeeChatExpirationWriter
@@ -41,6 +45,7 @@ class CoffeeChatSessionService(
     private val sessions: CoffeeChatSessionRepository,
     private val messages: CoffeeChatMessageRepository,
     private val expirationWriter: CoffeeChatExpirationWriter,
+    private val blogCleanupWriter: CoffeeChatBlogCleanupWriter,
     private val accounts: CoffeeChatAccountPort,
     private val blogs: CoffeeChatBlogPort,
     private val subscriptions: CoffeeChatSubscriptionPort,
@@ -52,6 +57,8 @@ class CoffeeChatSessionService(
     ManageCoffeeChatSessionUseCase,
     GetCoffeeChatUnreadCountQuery,
     ExpirePendingCoffeeChatsUseCase,
+    CleanUpDeletedBlogCoffeeChatUseCase,
+    HasActiveBlogCoffeeChatsQuery,
     GetMyCoffeeChatsQuery {
 
     override fun request(command: RequestCoffeeChatCommand): CoffeeChatSessionSummary {
@@ -260,6 +267,26 @@ class CoffeeChatSessionService(
     @Transactional(readOnly = true)
     override fun findOpenSessionId(guestId: UUID, blogId: UUID): UUID? =
         sessions.findOpenByBlogAndGuest(blogId, guestId)?.id
+
+    @Transactional(readOnly = true)
+    override fun hasActiveSessionsForBlog(blogId: UUID): Boolean =
+        sessions.existsByBlogIdAndStatus(blogId, CoffeeChatStatus.ACTIVE)
+
+    @Transactional
+    override fun cleanUpDeletedBlog(blogId: UUID): List<CanceledCoffeeChatNotice> =
+        blogCleanupWriter.cleanUpForDeletedBlog(blogId, clock.instant()).map {
+            CanceledCoffeeChatNotice(sessionId = it.sessionId, recipients = setOf(it.hostId, it.guestId))
+        }
+
+    override fun notifyBlogDeleted(notices: List<CanceledCoffeeChatNotice>) {
+        notices.forEach { notice ->
+            realtime.publishSessionUpdated(
+                recipients = notice.recipients,
+                sessionId = notice.sessionId,
+                status = CoffeeChatStatus.CANCELED.name,
+            )
+        }
+    }
 
     private fun findParticipantSession(accountId: UUID, sessionId: UUID): CoffeeChatSession =
         sessions.findById(sessionId)?.takeIf { it.isParticipant(accountId) }

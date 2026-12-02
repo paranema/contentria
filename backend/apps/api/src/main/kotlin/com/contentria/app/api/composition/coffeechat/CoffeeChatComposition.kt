@@ -80,7 +80,7 @@ class CoffeeChatComposition(
                 blog = CoffeeChatBlogView(
                     blogId = item.blogId,
                     slug = blog?.slug ?: "",
-                    title = blog?.title?.takeIf { it.isNotBlank() } ?: blog?.slug?.let { "@$it" } ?: "블로그",
+                    title = blog?.title?.takeIf { it.isNotBlank() } ?: blog?.slug?.let { "@$it" } ?: "삭제된 블로그",
                 ),
                 originPost = post?.let {
                     CoffeeChatPostView(
