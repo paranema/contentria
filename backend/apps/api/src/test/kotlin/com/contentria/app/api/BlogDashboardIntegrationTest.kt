@@ -127,9 +127,9 @@ class BlogDashboardIntegrationTest : ApiIntegrationTest() {
         return UUID.fromString(id)
     }
 
-    /** [userAgent]로 구분되는 비로그인 독자의 방문을 기록합니다. */
+    /** 동일 IP에서 [userAgent]로 구분되는 비로그인 독자의 방문을 기록합니다. */
     private fun visit(blogId: UUID, postId: UUID?, userAgent: String) {
-        val response = TestBrowser(port).post(
+        val response = TestBrowser(port, clientIp = "203.0.113.10").post(
             "/analytics/visits",
             """{"blogId":"$blogId","postId":${postId?.let { "\"$it\"" } ?: "null"}}""",
             mapOf("User-Agent" to userAgent),

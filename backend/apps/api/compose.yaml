@@ -26,7 +26,7 @@ services:
   # 작업 중인 소스의 마이그레이션 파일을 직접 마운트해 컨테이너를 띄울 때마다 신규 마이그레이션을 반영합니다.
   # 이미지 버전은 Spring Boot가 관리하는 flyway-core 버전에 맞춥니다.
   migrate:
-    image: flyway/flyway:12.4.0
+    image: flyway/flyway:12.11.0
     depends_on:
       postgres:
         condition: service_healthy
