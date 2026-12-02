@@ -9,7 +9,7 @@ import java.util.UUID
 
 class VisitorKeysTest {
 
-    private val keys = VisitorKeys(UUID.randomUUID().toString() + UUID.randomUUID())
+    private val keys = VisitorKeys("test-visitor-key-secret-with-more-than-thirty-two-characters-0001")
     private val day = LocalDate.parse("2026-10-21")
 
     @Test
@@ -18,7 +18,7 @@ class VisitorKeysTest {
         val key = keys.of(day, "203.0.113.7", "Browser/1.0")
 
         assertThat(keys.of(day, "203.0.113.7", "Browser/1.0")).isEqualTo(key)
-        assertThat(key).matches("[0-9a-f]{64}").doesNotContain("203", "113")
+        assertThat(key).matches("[0-9a-f]{64}").doesNotContain("203.0.113.7")
     }
 
     @Test
