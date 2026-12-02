@@ -34,8 +34,7 @@ export default function GuestHomeSidebar() {
             <div className="space-y-0.5">
               <p className="font-semibold text-gray-900">주제별 멀티 블로그 운영</p>
               <p className="break-keep leading-relaxed text-gray-500">
-                계정 하나로 커리어·일상·사이드 프로젝트 등 독립된 블로그(
-                <span className="font-mono text-gray-700">/@slug</span>)를 분리해 운영합니다.
+                계정 하나로 일상·독서·여행 등 주제별 블로그를 최대 3개까지 분리해 운영합니다.
               </p>
             </div>
           </li>
@@ -45,8 +44,7 @@ export default function GuestHomeSidebar() {
       <div className="rounded-2xl border border-gray-200/80 bg-white p-5 shadow-sm">
         <h2 className="text-base font-bold tracking-tight text-gray-900">나만의 블로그 시작하기</h2>
         <p className="mt-1.5 break-keep text-xs leading-relaxed text-gray-600">
-          고유한 주소(<span className="font-mono text-indigo-600">/@slug</span>)로 블로그를 만들고
-          글과 영상, 1:1 커피챗으로 독자와 연결되어 보세요.
+          나만의 고유 주소로 블로그를 만들고 글과 영상, 1:1 커피챗으로 독자와 연결되어 보세요.
         </p>
 
         <div className="mt-4 flex flex-col gap-2">
