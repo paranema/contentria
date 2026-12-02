@@ -33,16 +33,17 @@ src/
 
 ## 기능 모듈
 
-`src/features/` 하위 모듈은 백엔드의 6개 바운디드 컨텍스트([backend/docs/strategic/03-bounded-contexts.md](../../../backend/docs/strategic/03-bounded-contexts.md))와 1:1로 대응합니다.
+`src/features/` 하위 모듈은 백엔드의 7개 바운디드 컨텍스트([backend/docs/strategic/03-bounded-contexts.md](../../../backend/docs/strategic/03-bounded-contexts.md))와 1:1로 대응합니다.
 
-| 기능 모듈      | 대응 컨텍스트  | 담당 범위                                                      |
-| -------------- | -------------- | -------------------------------------------------------------- |
-| `member`       | `member`       | 회원가입, 로그인, 세션, 프로필, 계정 설정                      |
-| `publishing`   | `publishing`   | 블로그 개설, 카테고리 트리, 게시글 에디터, 공개 블로그·글 조회 |
-| `interaction`  | `interaction`  | 블로그 구독, 게시글 좋아요, 댓글, 집계 수 조회                 |
-| `notification` | `notification` | 알림함 조회 및 읽음 처리                                       |
-| `media`        | `media`        | 이미지·영상 직접 업로드, HLS 영상 플레이어                     |
-| `analytics`    | `analytics`    | 방문 기록 전송, 통계 대시보드                                  |
+| 기능 모듈      | 대응 컨텍스트  | 담당 범위                                                          |
+| -------------- | -------------- | ------------------------------------------------------------------ |
+| `member`       | `member`       | 회원가입, 로그인, 세션, 프로필, 계정 설정                          |
+| `publishing`   | `publishing`   | 블로그 개설·전환·삭제, 카테고리 트리, 게시글 에디터, 공개 글 조회  |
+| `interaction`  | `interaction`  | 블로그 구독, 게시글 좋아요, 댓글, 집계 수 조회                     |
+| `notification` | `notification` | 알림함 조회 및 읽음 처리                                           |
+| `media`        | `media`        | 이미지·영상 직접 업로드, HLS 영상 플레이어                         |
+| `analytics`    | `analytics`    | 방문 기록 전송, 통계 대시보드                                      |
+| `coffeechat`   | `coffeechat`   | 블로그별 커피챗 설정, 1:1 신청·수락·거절·종료 관리, SSE 실시간 채팅 |
 
 ## 의존 규칙
 
