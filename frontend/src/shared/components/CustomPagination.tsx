@@ -13,12 +13,14 @@ import { usePathname, useSearchParams } from 'next/navigation';
 
 interface PaginationProps {
   totalPages: number;
+  basePath?: string;
 }
 
-export default function CustomPagination({ totalPages }: PaginationProps) {
+export default function CustomPagination({ totalPages, basePath }: PaginationProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const currentPage = Number(searchParams.get('page') || 1);
+  const resolvedPath = basePath ?? pathname;
 
   if (totalPages <= 1) {
     return null;
@@ -26,8 +28,13 @@ export default function CustomPagination({ totalPages }: PaginationProps) {
 
   const createPageUrl = (pageNumber: number | string) => {
     const params = new URLSearchParams(searchParams);
-    params.set('page', pageNumber.toString());
-    return `${pathname}?${params.toString()}`;
+    if (Number(pageNumber) <= 1) {
+      params.delete('page');
+    } else {
+      params.set('page', pageNumber.toString());
+    }
+    const query = params.toString();
+    return query ? `${resolvedPath}?${query}` : resolvedPath;
   };
 
   const renderPageNumbers = () => {

@@ -85,7 +85,7 @@ export interface PostListItem {
   authorId: string;
 }
 
-/** 20개 단위로 조회되는 게시글 목록 페이지 응답이며, page는 0부터 시작합니다. */
+/** 공개 블로그 목록(10개) 및 대시보드·최신 글(20개)에서 사용하는 게시글 목록 페이지 응답이며, page는 0부터 시작합니다. */
 export interface PostPage {
   items: PostListItem[];
   page: number;

@@ -261,7 +261,7 @@ export default async function BlogPage({ params, searchParams }: UserBlogPagePro
 
         {totalPages > 1 && (
           <div className="mt-10">
-            <CustomPagination totalPages={totalPages} />
+            <CustomPagination totalPages={totalPages} basePath={`/@${blogSlug}`} />
           </div>
         )}
       </div>
