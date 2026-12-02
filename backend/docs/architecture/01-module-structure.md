@@ -26,7 +26,8 @@ backend/
 │   ├── interaction/
 │   ├── media/
 │   ├── analytics/
-│   └── notification/
+│   ├── notification/
+│   └── coffeechat/
 ├── apps/                        실행 조립 모듈
 │   ├── api/
 │   ├── batch/
@@ -130,12 +131,12 @@ contexts/publishing/publishing-api/src/main/kotlin/com/contentria/publishing/api
 
 `apps/*` 모듈은 필요한 컨텍스트들을 조합해 실행 프로세스로 기동하는 역할을 맡습니다. 모듈을 나누는 기준은 인바운드 프로토콜의 종류가 아니라 **독립된 생명주기와 확장 전략을 가져야 하는 운영 프로세스 단위**입니다. 예를 들어 대량 데이터를 처리하는 배치 작업을 API 서버와 같은 프로세스에서 실행하면 메모리 사용량 급증이 API 응답 지연으로 이어지고 독립적인 스케일링도 불가능하므로 별도 프로세스로 분리합니다.
 
-| 모듈       | 실행 형태  | 포함하는 컨텍스트              | 주요 역할 및 운영 특성                                                          |
-| ---------- | ---------- | ------------------------------ | ------------------------------------------------------------------------------- |
-| `api`      | 상주 서버  | 전체 (6개 컨텍스트)            | HTTP API 제공, Kafka 이벤트 소비, Outbox 릴레이 실행 (무중단 배포 대상)         |
-| `batch`    | 일회성 Job | `member`, `media`, `analytics` | 지정된 배치 Job을 1회 실행 후 종료 코드 반환 (Kubernetes CronJob 등으로 실행)   |
-| `worker`   | 상주 워커  | `media`                        | Cloudflare Queues에서 업로드 이벤트를 Pull하여 FFmpeg 영상 변환 수행            |
-| `migrator` | 일회성 Job | 전체 (마이그레이션 SQL만)      | 배포 시 애플리케이션 기동 전에 컨텍스트별 DB 마이그레이션 수행 (ArgoCD PreSync) |
+| 모듈       | 실행 형태  | 포함하는 컨텍스트         | 주요 역할 및 운영 특성                                                          |
+| ---------- | ---------- | ------------------------- | ------------------------------------------------------------------------------- |
+| `api`      | 상주 서버  | 전체 (7개 컨텍스트)       | HTTP API 제공, Kafka 이벤트 소비, Outbox 릴레이 실행 (무중단 배포 대상)         |
+| `batch`    | 일회성 Job | `media`, `analytics`      | 지정된 배치 Job을 1회 실행 후 종료 코드 반환 (Kubernetes CronJob 등으로 실행)   |
+| `worker`   | 상주 워커  | `media`                   | Cloudflare Queues에서 업로드 이벤트를 Pull하여 FFmpeg 영상 변환 수행            |
+| `migrator` | 일회성 Job | 전체 (마이그레이션 SQL만) | 배포 시 애플리케이션 기동 전에 컨텍스트별 DB 마이그레이션 수행 (ArgoCD PreSync) |
 
 ### 컨텍스트 채널 조립
 

@@ -76,7 +76,7 @@ ALTER DEFAULT PRIVILEGES FOR ROLE publishing_migrator IN SCHEMA publishing
 
 ### 전용 실행 모듈 (`apps/migrator`)
 
-`apps/migrator`는 6개 `<컨텍스트>-core` 모듈을 `runtimeOnly`로 참조하여 마이그레이션 SQL 리소스만 클래스패스에 포함한 뒤, 컨텍스트마다 해당 `<컨텍스트>_migrator` 계정으로 Flyway를 순차 실행합니다. 불필요한 JPA 자동 설정이나 애플리케이션 빈이 함께 기동되지 않도록 Spring Boot 컨텍스트를 띄우지 않고 순수 Kotlin `main` 함수로만 동작합니다.
+`apps/migrator`는 7개 `<컨텍스트>-core` 모듈을 `runtimeOnly`로 참조하여 마이그레이션 SQL 리소스만 클래스패스에 포함한 뒤, 컨텍스트마다 해당 `<컨텍스트>_migrator` 계정으로 Flyway를 순차 실행합니다. 불필요한 JPA 자동 설정이나 애플리케이션 빈이 함께 기동되지 않도록 Spring Boot 컨텍스트를 띄우지 않고 순수 Kotlin `main` 함수로만 동작합니다.
 
 | 설정 항목            | 설명                                                                                                                                |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |

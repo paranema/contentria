@@ -55,7 +55,7 @@ flowchart TD
 | Wave  | Application                                                | 주요 리소스                                                                                          | 선행 조건                         |
 | ----- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------- |
 | **1** | `envoy-gateway`<br>`postgres-operator`<br>`kafka-operator` | Gateway API CRD, Envoy 컨트롤러<br>CloudNativePG Operator<br>Strimzi Kafka Operator                  | 클러스터 기본 환경                |
-| **2** | `cert-manager`<br>`postgres-cluster`<br>`kafka-cluster`    | cert-manager, ClusterIssuer<br>PostgreSQL(`contentria` DB, 6개 스키마, 9개 롤)<br>KRaft Kafka 브로커 | Wave 1의 CRD 및 Operator 준비     |
+| **2** | `cert-manager`<br>`postgres-cluster`<br>`kafka-cluster`    | cert-manager, ClusterIssuer<br>PostgreSQL(`contentria` DB, 7개 스키마, 10개 롤)<br>KRaft Kafka 브로커 | Wave 1의 CRD 및 Operator 준비     |
 | **3** | `contentria-backend-migrator`                              | 컨텍스트별 Flyway 스키마 마이그레이션 Job                                                            | Wave 2의 PostgreSQL 클러스터 준비 |
 | **4** | `services`                                                 | 백엔드 API, 영상 변환 워커, 배치 CronJob, 웹 프론트엔드 (ApplicationSet)                             | Wave 2~3 인프라 및 스키마 준비    |
 

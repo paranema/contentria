@@ -8,11 +8,12 @@
 | 컨텍스트                                                      | 아키텍처 패턴 | 담당 도메인                                                                   |
 | ------------------------------------------------------------- | ------------- | ----------------------------------------------------------------------------- |
 | [member](docs/contexts/member/README.md) (회원)               | 헥사고날      | 회원가입, 로그인(이메일 인증 코드, 비밀번호, Google OAuth), 세션 관리, 프로필 |
-| [publishing](docs/contexts/publishing/README.md) (출판)       | 헥사고날      | 블로그 개설, 카테고리 관리, 게시글 작성·발행 및 공개 조회                     |
+| [publishing](docs/contexts/publishing/README.md) (출판)       | 헥사고날      | 블로그 개설·삭제, 카테고리 관리, 게시글 작성·발행 및 공개 조회                |
 | [interaction](docs/contexts/interaction/README.md) (상호작용) | 레이어드      | 블로그 구독, 게시글 좋아요 및 댓글                                            |
-| [notification](docs/contexts/notification/README.md) (알림)   | 레이어드      | 새 글·새 댓글 알림 생성 및 알림함 조회                                        |
+| [notification](docs/contexts/notification/README.md) (알림)   | 레이어드      | 새 글·새 댓글·커피챗 알림 생성, 메일 발송 및 알림함 조회                      |
 | [media](docs/contexts/media/README.md) (미디어)               | 헥사고날      | 이미지·영상 업로드, 파일 검증, HLS 변환, 게시글 연결 및 미사용 파일 정리      |
 | [analytics](docs/contexts/analytics/README.md) (분석)         | 레이어드      | 방문 기록 수집, 일별 통계 집계, 조회수 관리                                   |
+| [coffeechat](docs/contexts/coffeechat/README.md) (커피챗)     | 헥사고날      | 블로그별 커피챗 설정, 1:1 신청·수락·거절·종료 관리 및 실시간 메시지 대화      |
 
 컨텍스트 경계를 나눈 기준은 [docs/strategic/03-bounded-contexts.md](docs/strategic/03-bounded-contexts.md)에서, 컨텍스트별 내부 아키텍처 선정 이유는 [docs/architecture/02-context-architecture.md](docs/architecture/02-context-architecture.md)에서 확인할 수 있습니다.
 
@@ -51,13 +52,14 @@ backend/
 | `contexts:member:member-core`             | 라이브러리                   | `member-api`                                                         |
 | `contexts:publishing:publishing-core`     | 라이브러리                   | `publishing-api`, `member-api`, `media-api`, `messaging`             |
 | `contexts:interaction:interaction-core`   | 라이브러리                   | `interaction-api`, `member-api`, `publishing-api`, `messaging`       |
-| `contexts:notification:notification-core` | 라이브러리                   | `notification-api`, `interaction-api`, `publishing-api`, `messaging` |
-| `contexts:media:media-core`               | 라이브러리                   | `media-api`                                                          |
-| `contexts:analytics:analytics-core`       | 라이브러리                   | `analytics-api`, `publishing-api`                                    |
-| `apps:api`                                | 실행 모듈 (API 서버)         | 6개 컨텍스트의 `-core`, `messaging`                                  |
-| `apps:batch`                              | 실행 모듈 (배치)             | `media-core`, `analytics-core`                                       |
-| `apps:worker`                             | 실행 모듈 (상주 워커)        | `media-core`                                                         |
-| `apps:migrator`                           | 실행 모듈 (마이그레이션 Job) | 6개 컨텍스트의 `-core` (마이그레이션 SQL만 참조, `runtimeOnly`)      |
+| `contexts:notification:notification-core` | 라이브러리                   | `notification-api`, `member-api`, `publishing-api`, `interaction-api`, `coffeechat-api`, `messaging` |
+| `contexts:media:media-core`               | 라이브러리                   | `media-api`                                                                                          |
+| `contexts:analytics:analytics-core`       | 라이브러리                   | `analytics-api`, `publishing-api`                                                                    |
+| `contexts:coffeechat:coffeechat-core`     | 라이브러리                   | `coffeechat-api`, `member-api`, `publishing-api`, `interaction-api`, `messaging`                     |
+| `apps:api`                                | 실행 모듈 (API 서버)         | 7개 컨텍스트의 `-core`, `messaging`                                                                  |
+| `apps:batch`                              | 실행 모듈 (배치)             | `media-core`, `analytics-core`                                                                       |
+| `apps:worker`                             | 실행 모듈 (상주 워커)        | `media-core`                                                                                         |
+| `apps:migrator`                           | 실행 모듈 (마이그레이션 Job) | 7개 컨텍스트의 `-core` (마이그레이션 SQL만 참조, `runtimeOnly`)                                      |
 
 - 모든 `-core` 모듈은 `shared-kernel`을 기본으로 의존합니다.
 - `-core` 모듈끼리는 직접 의존할 수 없으며, 다른 컨텍스트를 참조할 때는 반드시 상대 컨텍스트의 `-api` 모듈만 의존해야 합니다. 이 규칙은 빌드 시 ArchUnit 테스트로 검증합니다.
@@ -81,44 +83,13 @@ backend/
 | `apps/worker`   | Cloudflare Queues에서 R2 업로드 이벤트 알림을 가져와(Pull) 영상을 HLS로 변환                 | `worker_app`           | PostgreSQL, Cloudflare R2, Cloudflare Queues, FFmpeg·FFprobe |
 | `apps/migrator` | 컨텍스트별 마이그레이션 전용 계정으로 Flyway 스키마 마이그레이션 실행                        | `<컨텍스트>_migrator`  | PostgreSQL                                                   |
 
-`apps/batch`는 여러 배치 Job을 포함하고 있으므로, 실행할 Job 이름을 인자로 지정해야 기동됩니다.
+`apps/api`는 로컬 구동 시 [apps/api/compose.yaml](apps/api/compose.yaml)의 인프라 컨테이너(PostgreSQL, Flyway, Kafka)를 자동으로 기동하며, `apps/batch`는 실행할 Job 이름을 인자로 전달해 기동합니다. 로컬 Compose 포트 구성, 개발용 R2·CORS 설정, 프로세스별 실행 절차는 [docs/operations/local-development.md](docs/operations/local-development.md)를 참고해 주세요.
 
 ```bash
-./gradlew :apps:batch:bootRun --args='--spring.batch.job.name=mediaImageCleanup'
-```
-
-### 로컬에서 API 서버 실행하기
-
-`apps/api`는 `spring-boot-docker-compose`(`developmentOnly`)를 사용하여 로컬 인프라 컨테이너를 자동으로 관리합니다. `bootRun`을 실행하면 [apps/api/compose.yaml](apps/api/compose.yaml)을 기반으로 `docker compose up --wait`가 수행되고, 애플리케이션 종료 시 컨테이너도 함께 중지됩니다. 이 의존성은 실행 JAR나 테스트 클래스패스에는 포함되지 않으며, 로컬 실행 시 Docker가 필요합니다.
-
-| 서비스     | 호스트 포트 | 역할                                                                                                                                                                                     |
-| ---------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `postgres` | `15432`     | 최초 기동 시 `infra/database` 스크립트로 운영 환경과 동일한 DB 계정(Role)과 스키마를 생성합니다. 로컬에서는 비밀번호 없이(`trust`) 접속하며 권한 구조는 운영과 동일합니다. |
-| `migrate`  | -           | 기동할 때마다 현재 소스 코드의 마이그레이션을 컨텍스트별 계정으로 적용합니다. 마이그레이션이 완료되어야 API 서버가 기동됩니다.                                                           |
-| `kafka`    | `19092`     | 단일 노드 브로커로 동작합니다.                                                                                                                                                           |
-| `kafka-ui` | `18080`     | 브라우저에서 토픽, 메시지, 컨슈머 그룹을 조회합니다 (별도 로그인 없음).                                                                                                                  |
-
-- **포트 및 네트워크 격리**: 로컬 PC의 다른 PostgreSQL·Kafka와 충돌하지 않도록 기본 포트에 `10000`을 더한 포트를 사용하며, `127.0.0.1`에만 바인딩하여 외부 접근을 차단합니다.
-- **접속 설정**: Spring Boot는 컨테이너 기동과 종료만 담당합니다. PostgreSQL 자동 연결 기능을 켜면 슈퍼유저 계정으로 접속하여 `api_app` 계정의 권한 제약을 우회하게 되므로 자동 연결을 비활성화했습니다. 애플리케이션은 [apps/api/.env.sample](apps/api/.env.sample)에 정의된 환경 변수로 접속 정보를 주입받습니다.
-- **미디어 스토리지(Cloudflare R2)**: R2 이벤트 알림이 Cloudflare Queues로 전달되는 파이프라인은 로컬 컨테이너(MinIO 등)로 재현할 수 없으므로, 로컬 개발 환경에서도 개발 전용 R2 버킷(예: `contentria-media-dev`)을 분리해 사용합니다.
-
-| 개발용 R2 버킷 설정 항목                                                        | 목적                                                                                                                                                       |
-| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 해당 버킷에만 Object Read & Write 권한이 부여된 R2 API 토큰                     | 로컬 `.env` 토큰이 유출되더라도 운영 버킷에 영향을 주지 않도록 격리합니다.                                                                                 |
-| 공개 접근 허용 (`r2.dev` 도메인 또는 커스텀 도메인)                             | `MEDIA_PUBLIC_BASE_URL`을 통해 이미지와 변환된 영상을 조회합니다.                                                                                          |
-| CORS 설정 (Origin `http://localhost:3000`, Method `PUT`, Header `Content-Type`) | 브라우저에서 Presigned URL로 파일을 직접 업로드할 수 있도록 허용합니다.                                                                                    |
-| 개발용 Cloudflare Queue 및 R2 이벤트 알림 연결                                  | 로컬 업로드 이벤트를 운영 워커가 가져가지 않도록 개발 전용 큐로 분리합니다 ([cloudflare-video-pipeline.md](docs/operations/cloudflare-video-pipeline.md)). |
-
-단, 자동화된 통합 테스트는 외부 네트워크나 Cloudflare 계정 없이 독립적으로 실행되어야 하므로 Testcontainers 기반의 MinIO 컨테이너를 사용합니다.
-
-```bash
-cp apps/api/.env.sample apps/api/.env   # 비어 있는 시크릿 값을 채웁니다
 set -a; . apps/api/.env; set +a
 ./gradlew :apps:api:bootRun
+./gradlew :apps:batch:bootRun --args='--spring.batch.job.name=mediaImageCleanup'
 ```
-
-- `docker compose up`으로 컨테이너를 직접 띄워 둔 상태라면 Spring Boot는 기존 컨테이너를 그대로 사용하며, 애플리케이션을 종료해도 컨테이너를 멈추지 않습니다.
-- 컨테이너가 중지되어도 데이터는 Docker 볼륨에 유지됩니다. 데이터베이스와 볼륨을 초기화하려면 `docker compose -f apps/api/compose.yaml down -v`를 실행합니다.
 
 ### 설정
 
@@ -137,13 +108,13 @@ set -a; . apps/api/.env; set +a
 
 ## 빌드 및 테스트
 
-JDK 버전은 저장소 루트의 `mise.toml` 설정을 따릅니다.
+JDK 버전은 [mise.toml](mise.toml) 설정(`temurin-25`)을 따릅니다.
 
 ```bash
 ./gradlew build
 ```
 
-통합 테스트는 Testcontainers를 통해 실제 인프라 컨테이너를 기동하므로 Docker가 실행 중이어야 합니다.
+통합 테스트는 Testcontainers를 통해 실제 인프라 컨테이너를 기동하므로 Docker가 실행 중이어야 합니다(Colima 환경 소켓 설정은 [local-development.md](docs/operations/local-development.md#colima-환경의-testcontainers-소켓-설정) 참고).
 
 | 컨테이너 이미지                     | 테스트 대상                                                                  |
 | ----------------------------------- | ---------------------------------------------------------------------------- |
@@ -151,12 +122,6 @@ JDK 버전은 저장소 루트의 `mise.toml` 설정을 따릅니다.
 | `apache/kafka:4.1.0`                | `apps/api`의 이벤트 발행·소비 흐름                                           |
 | `cgr.dev/chainguard/minio:latest`   | 스토리지 어댑터, 파일 업로드, 미사용 파일 정리 배치, 영상 변환 (S3 호환 API) |
 | `jrottenberg/ffmpeg:7.1-ubuntu2404` | `apps/worker`의 실제 영상 인코딩 및 썸네일 추출                              |
-
-Colima 환경에서는 Testcontainers가 Docker 소켓을 인식할 수 있도록 아래 환경 변수를 설정해야 합니다.
-
-```bash
-export DOCKER_HOST=unix://$HOME/.colima/default/docker.sock TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock
-```
 
 ## 데이터베이스
 
