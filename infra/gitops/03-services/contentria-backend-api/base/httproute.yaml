@@ -4,7 +4,9 @@ metadata:
   name: contentria-backend-api
 spec:
   parentRefs:
-    - name: public
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: public
       namespace: envoy-gateway-system
       sectionName: https
   # hostnames는 환경별 overlay에서 지정한다.
@@ -17,12 +19,18 @@ spec:
       timeouts:
         request: 0s
       backendRefs:
-        - name: contentria-backend-api
+        - group: ""
+          kind: Service
+          name: contentria-backend-api
           port: 8080
+          weight: 1
     - matches:
         - path:
             type: PathPrefix
             value: /api
       backendRefs:
-        - name: contentria-backend-api
+        - group: ""
+          kind: Service
+          name: contentria-backend-api
           port: 8080
+          weight: 1

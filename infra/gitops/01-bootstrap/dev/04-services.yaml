@@ -21,6 +21,8 @@ spec:
   template:
     metadata:
       name: '{{ index .path.segments 3 }}'
+      annotations:
+        argocd.argoproj.io/compare-options: ServerSideDiff=true
     spec:
       project: default
       source:

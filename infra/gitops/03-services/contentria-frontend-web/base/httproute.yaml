@@ -4,7 +4,9 @@ metadata:
   name: contentria-frontend-web
 spec:
   parentRefs:
-    - name: public
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: public
       namespace: envoy-gateway-system
       sectionName: https
   # hostnames는 환경별 overlay에서 지정한다.
@@ -14,5 +16,8 @@ spec:
             type: PathPrefix
             value: /
       backendRefs:
-        - name: contentria-frontend-web
+        - group: ""
+          kind: Service
+          name: contentria-frontend-web
           port: 80
+          weight: 1
