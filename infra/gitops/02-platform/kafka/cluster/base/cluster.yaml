@@ -23,7 +23,6 @@ spec:
         type: persistent-claim
         size: 20Gi
         deleteClaim: false
-  kraftMetadata: shared
 ---
 # 컨텍스트 간 비동기 이벤트 브로커. 클러스터 내부 주소는 kafka-kafka-bootstrap.kafka.svc.cluster.local:9092 이다.
 apiVersion: kafka.strimzi.io/v1
