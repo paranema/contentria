@@ -25,7 +25,7 @@ flowchart TD
 | 디렉터리        | 담당 역할                                  | 포함 리소스                                                                                                                                 |
 | --------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `01-bootstrap/` | 환경별 부트스트랩 진입점 및 배포 순서 정의 | Root App이 감시하는 Application, ApplicationSet                                                                                             |
-| `02-platform/`  | 클러스터 공용 인프라 미들웨어              | Envoy Gateway, PostgreSQL (CloudNativePG), Kafka (Strimzi), cert-manager                                                                    |
+| `02-platform/`  | 클러스터 공용 인프라 미들웨어              | local-path-provisioner, Envoy Gateway, PostgreSQL (CloudNativePG), Kafka (Strimzi), cert-manager                                            |
 | `03-services/`  | Contentria 비즈니스 애플리케이션           | `contentria-backend-migrator`, `contentria-backend-api`, `contentria-backend-worker`, `contentria-backend-batch`, `contentria-frontend-web` |
 
 ## 패키징 구성
@@ -39,8 +39,8 @@ flowchart TD
 | 컨트롤러 설치 | 외부 컨트롤러, CRD, Webhook                         | Helm        | `values.yaml`, `values-<env>.yaml` |
 | 커스텀 리소스 | Gateway, ClusterIssuer, DB 클러스터, Kafka 클러스터 | Kustomize   | `base/`, `overlays/<env>/`         |
 
-- **통합 배포 (`cert-manager`, `envoy-gateway`)**: 하나의 Application 안에서 Multi-Source로 Helm 차트와 Kustomize 매니페스트를 함께 배포합니다.
-- **분리 배포 (`postgres`, `kafka`)**: 클러스터 기동 완료 상태를 명확히 확인한 뒤 후속 단계로 넘어가기 위해 Operator 설치와 Cluster 생성을 별도 Application으로 분리합니다.
+- **통합 배포 (`cert-manager`)**: 하나의 Application 안에서 Multi-Source로 Helm 차트와 Kustomize 매니페스트(`ClusterIssuer`)를 함께 배포합니다.
+- **분리 배포 (`envoy-gateway`, `postgres`, `kafka`)**: 컨트롤러·CRD 준비(및 인증서 발급자 기동) 완료 후 커스텀 리소스를 생성하도록 컨트롤러 설치와 리소스 생성을 별도 Application으로 분리합니다.
 
 ### 비즈니스 서비스
 
@@ -52,12 +52,12 @@ flowchart TD
 
 `01-bootstrap/<env>/`의 매니페스트에 `argocd.argoproj.io/sync-wave` 어노테이션을 지정해 기동 순서를 제어합니다. 파일명 숫자 접두사는 wave 번호와 일치시키며, 선행 wave의 모든 Application이 `Healthy` 상태에 도달한 뒤 다음 wave가 실행됩니다.
 
-| Wave  | Application                                                | 주요 리소스                                                                                          | 선행 조건                         |
-| ----- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------- |
-| **1** | `envoy-gateway`<br>`postgres-operator`<br>`kafka-operator` | Gateway API CRD, Envoy 컨트롤러<br>CloudNativePG Operator<br>Strimzi Kafka Operator                  | 클러스터 기본 환경                |
-| **2** | `cert-manager`<br>`postgres-cluster`<br>`kafka-cluster`    | cert-manager, ClusterIssuer<br>PostgreSQL(`contentria` DB, 7개 스키마, 10개 롤)<br>KRaft Kafka 브로커 | Wave 1의 CRD 및 Operator 준비     |
-| **3** | `contentria-backend-migrator`                              | 컨텍스트별 Flyway 스키마 마이그레이션 Job                                                            | Wave 2의 PostgreSQL 클러스터 준비 |
-| **4** | `services`                                                 | 백엔드 API, 영상 변환 워커, 배치 CronJob, 웹 프론트엔드 (ApplicationSet)                             | Wave 2~3 인프라 및 스키마 준비    |
+| Wave  | Application                                                                           | 주요 리소스                                                                                                     | 선행 조건                           |
+| ----- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| **1** | `local-path-provisioner`<br>`envoy-gateway`<br>`postgres-operator`<br>`kafka-operator` | 기본 `local-path` StorageClass<br>Gateway API CRD, Envoy 컨트롤러<br>CloudNativePG Operator<br>Strimzi Operator | 클러스터 기본 환경                  |
+| **2** | `cert-manager`<br>`postgres-cluster`<br>`kafka-cluster`                               | cert-manager, ClusterIssuer<br>PostgreSQL(`contentria` DB, 7개 스키마, 10개 롤)<br>KRaft Kafka 브로커           | Wave 1의 StorageClass, CRD, Operator |
+| **3** | `envoy-gateway-public`<br>`contentria-backend-migrator`                               | 단일 노드 `hostPort` `EnvoyProxy`, `Gateway`, 리다이렉트 규칙<br>컨텍스트별 Flyway 스키마 마이그레이션 Job      | Wave 2의 cert-manager 및 DB 준비    |
+| **4** | `services`                                                                            | 백엔드 API, 영상 변환 워커, 배치 CronJob, 웹 프론트엔드 (ApplicationSet)                                        | Wave 2~3 인프라, 게이트웨이, 스키마 |
 
 동일한 wave 내 Application들은 병렬 배포됩니다. Wave 4에 속한 개별 서비스 간에는 배포 순서를 강제하지 않으며 API 하위 호환성으로 런타임 의존성을 처리합니다.
 

@@ -1,0 +1,30 @@
+# 외부 진입점(EnvoyProxy, GatewayClass, Gateway, HTTPRoute). 컨트롤러(wave 1)와 cert-manager(wave 2) 준비 후 적용된다.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: envoy-gateway-public
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/paranema/contentria.git
+    targetRevision: main
+    path: infra/gitops/02-platform/envoy-gateway/overlays/prod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: envoy-gateway-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m

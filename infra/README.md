@@ -57,6 +57,7 @@ flowchart LR
 | ---------------- | -------------------------------- | -------------------------------------------------------------------------- |
 | `ENV`            | `dev`                            | 대상 Terraform Workspace 및 변수 파일(`terraform.<ENV>.tfvars`) 환경       |
 | `PLATFORM`       | `aws`                            | Ansible 실행 대상 플랫폼 인벤토리 선택 (`aws` 또는 `bare-metal`)           |
+| `GITOPS_ENV`     | (플랫폼 기본값)                  | `ansible-gitops` 실행 시 배포할 GitOps 환경 재정의 (`dev` 또는 `prod`)     |
 | `AWS_PROFILE`    | `contentria`                     | Terraform 실행에 사용할 로컬 AWS CLI 프로필                                |
 | `SSH_DIR`        | `~/.ssh/contentria`              | Ansible 컨테이너에 마운트할 SSH 개인키(`id_ed25519`) 및 `known_hosts` 경로 |
 | `RUNNER_TMP_DIR` | `~/.cache/ansible-navigator/tmp` | `ansible-navigator` 실행 시 호스트와 컨테이너가 공유할 임시 디렉터리       |
@@ -110,6 +111,6 @@ make ansible-prepare
 make ansible-cluster
 make ansible-argocd
 
-# 4. 필수 시크릿 및 StorageClass 수동 준비 후 GitOps 부트스트랩
+# 4. 필수 시크릿 수동 주입 후 GitOps 부트스트랩
 make ansible-gitops
 ```

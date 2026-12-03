@@ -9,6 +9,7 @@ required_secrets:
   - {namespace: database, name: postgres-notification-migrator}
   - {namespace: database, name: postgres-media-migrator}
   - {namespace: database, name: postgres-analytics-migrator}
+  - {namespace: database, name: postgres-coffeechat-migrator}
   - {namespace: database, name: postgres-api-app}
   - {namespace: database, name: postgres-batch-app}
   - {namespace: database, name: postgres-worker-app}

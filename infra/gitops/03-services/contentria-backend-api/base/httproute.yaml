@@ -9,6 +9,16 @@ spec:
       sectionName: https
   # hostnames는 환경별 overlay에서 지정한다.
   rules:
+    # 커피챗 실시간 SSE 스트림은 장기 연결이므로 기본 15초 요청 타임아웃을 비활성화한다.
+    - matches:
+        - path:
+            type: Exact
+            value: /api/me/coffee-chats/stream
+      timeouts:
+        request: 0s
+      backendRefs:
+        - name: contentria-backend-api
+          port: 8080
     - matches:
         - path:
             type: PathPrefix
