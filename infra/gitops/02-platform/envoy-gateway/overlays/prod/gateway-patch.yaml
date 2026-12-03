@@ -13,7 +13,9 @@
     tls:
       mode: Terminate
       certificateRefs:
-        - name: contentria-root-tls
+        - group: ""
+          kind: Secret
+          name: contentria-root-tls
     allowedRoutes:
       namespaces:
         from: Same
