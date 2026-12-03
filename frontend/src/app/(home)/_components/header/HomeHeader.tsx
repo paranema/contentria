@@ -16,7 +16,7 @@ export default function HomeHeader() {
   const { data: user } = useMyProfile();
 
   return (
-    <header className="sticky top-0 z-30 border-b border-gray-200/80 bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-gray-200/80 bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
         <Link href={PATHS.HOME} className="flex items-center gap-2.5">
           <Image

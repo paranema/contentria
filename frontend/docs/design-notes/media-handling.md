@@ -27,5 +27,5 @@
 게시글 상세 화면의 `VideoPlayer`(`features/media/components/VideoPlayer.tsx`)는 백엔드의 변환 상태(`video.state`)와 브라우저 환경에 따라 다르게 동작합니다.
 
 - **상태별 표시**: 변환이 진행 중이면 안내 문구와 로딩 표시를 렌더링하고, `FAILED` 상태이면 오류 안내를 표시합니다. `COMPLETED` 상태이면서 마스터 플레이리스트(`masterUrl`)가 준비된 경우에만 `<video>` 플레이어를 렌더링합니다.
-- **브라우저별 HLS 재생**: Safari와 iOS처럼 네이티브 HLS(`application/vnd.apple.mpegurl`)를 지원하는 환경에서는 `<video src>`에 마스터 URL을 직접 연결합니다. 그 외 브라우저(Chrome, Firefox, Edge)에서는 `hls.js`가 Media Source Extensions(MSE)를 통해 세그먼트를 공급합니다.
+- **브라우저별 HLS 재생**: MSE(`ManagedMediaSource` 포함)를 지원하는 데스크톱·모바일 브라우저는 수동 화질 선택을 위해 `hls.js`를 우선 사용하며, MSE를 지원하지 않는 구형 iOS 환경만 `<video src>` 네이티브 HLS로 폴백합니다.
 - **화질 선택**: `hls.js` 경로에서는 네트워크 상태에 맞춰 화질을 자동 조절하는 적응형 스트리밍(ABR, 기본값 `자동`)을 사용하며, 매니페스트에 복수 해상도(예: `720p`, `480p`)가 있으면 사용자가 수동으로 화질을 고정할 수 있는 선택 UI를 노출합니다.

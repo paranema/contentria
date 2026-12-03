@@ -45,7 +45,7 @@ const HERO_SLIDES: HeroSlide[] = [
     leadAfter: '를 함께 전하세요.',
     description:
       '직접 담은 풍경과 일상의 순간을 글 상단에 바로 올려 현장감과 여운을 함께 전달합니다.',
-    durationMs: 6200,
+    durationMs: 6800,
   },
   {
     id: 'coffeechat',
@@ -73,8 +73,9 @@ export default function GuestPlatformBanner() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-  const [videoTime, setVideoTime] = useState(0);
+  const [videoSecond, setVideoSecond] = useState(0);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const progressBarRef = useRef<HTMLDivElement | null>(null);
 
   const advanceSlide = useCallback(() => {
     setActiveIndex((prev) => (prev + 1) % HERO_SLIDES.length);
@@ -88,23 +89,55 @@ export default function GuestPlatformBanner() {
     return () => mediaQuery.removeEventListener('change', handleChange);
   }, []);
 
-  // 동영상 카드가 전면(index 1)에 오면 처음부터 자동 재생하고, 뒤로 물러나면 일시정지합니다.
+  // 동영상 카드가 전면(index 1)에 오면 처음부터 재생하고, 모니터 주사율(rAF)에 맞춰 진행 바를 매끄럽게 갱신합니다.
   useEffect(() => {
     const video = videoRef.current;
+    const setBarScale = (ratio: number) => {
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${ratio})`;
+      }
+    };
+
     if (!video) return;
 
-    if (activeIndex === 1 && !prefersReducedMotion) {
-      video.currentTime = 0;
-      setVideoTime(0);
-      const playPromise = video.play();
-      if (playPromise !== undefined) {
-        playPromise.catch(() => {
-          // 브라우저 정책으로 자동 재생이 제한된 경우 타이머가 다음 카드로 넘깁니다.
-        });
-      }
-    } else {
+    if (activeIndex !== 1 || prefersReducedMotion) {
       video.pause();
+      setBarScale(0);
+      setVideoSecond(0);
+      return;
     }
+
+    video.currentTime = 0;
+    setBarScale(0);
+    setVideoSecond(0);
+
+    const playPromise = video.play();
+    if (playPromise !== undefined) {
+      playPromise.catch(() => {
+        // 브라우저 정책으로 자동 재생이 제한된 경우 슬라이드 타이머가 다음 카드로 넘깁니다.
+      });
+    }
+
+    let rafId = 0;
+    const syncProgress = () => {
+      const duration =
+        Number.isFinite(video.duration) && video.duration > 0
+          ? video.duration
+          : VIDEO_TOTAL_SECONDS;
+      const ratio = Math.min(1, Math.max(0, video.currentTime / duration));
+      setBarScale(ratio);
+
+      const sec = Math.min(VIDEO_TOTAL_SECONDS, Math.floor(video.currentTime));
+      setVideoSecond((prev) => (prev === sec ? prev : sec));
+
+      rafId = window.requestAnimationFrame(syncProgress);
+    };
+
+    rafId = window.requestAnimationFrame(syncProgress);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+    };
   }, [activeIndex, prefersReducedMotion]);
 
   // 활성 슬라이드 유지 시간마다 다음 카드로 자동 순환합니다.
@@ -134,8 +167,6 @@ export default function GuestPlatformBanner() {
     }
   };
 
-  const videoProgressPercent = Math.min(100, Math.max(0, (videoTime / VIDEO_TOTAL_SECONDS) * 100));
-
   return (
     <section
       aria-label="Contentria 소개 배너"
@@ -143,7 +174,7 @@ export default function GuestPlatformBanner() {
       onMouseLeave={() => setIsPaused(false)}
       onFocusCapture={() => setIsPaused(true)}
       onBlurCapture={() => setIsPaused(false)}
-      className="relative mb-9 overflow-hidden rounded-3xl border border-indigo-500/30 bg-gradient-to-br from-indigo-600 via-[#4940DF] to-indigo-700 px-6 py-7 text-white shadow-md shadow-indigo-950/10 sm:px-9 sm:py-8 lg:px-11 lg:py-9"
+      className="relative isolate mb-9 overflow-hidden rounded-3xl border border-indigo-500/30 bg-gradient-to-br from-indigo-600 via-[#4940DF] to-indigo-700 px-6 py-7 text-white shadow-md shadow-indigo-950/10 sm:px-9 sm:py-8 lg:px-11 lg:py-9"
     >
       {/* 시그니처 인디고 톤 안에서 입체감만 더하는 단일 계열 광원 장식 */}
       <div
@@ -262,14 +293,23 @@ export default function GuestPlatformBanner() {
             <div className="relative aspect-video w-full overflow-hidden bg-slate-900">
               <video
                 ref={videoRef}
-                src="/videos/hero-vlog-preview.mp4"
+                src="/videos/hero-vlog-preview.mp4?v=2"
                 poster="/images/hero-vlog-poster.jpg"
                 muted
                 playsInline
                 preload="metadata"
-                onTimeUpdate={(event) => setVideoTime(event.currentTarget.currentTime)}
-                onEnded={() => {
-                  if (!isPaused) advanceSlide();
+                onEnded={(event) => {
+                  if (progressBarRef.current) {
+                    progressBarRef.current.style.transform = 'scaleX(1)';
+                  }
+                  setVideoSecond(VIDEO_TOTAL_SECONDS);
+                  if (!isPaused) {
+                    advanceSlide();
+                  } else {
+                    // 마우스를 올려 배너 순환을 멈춘 상태에서는 영상을 처음부터 자연스럽게 반복 재생합니다.
+                    event.currentTarget.currentTime = 0;
+                    event.currentTarget.play().catch(() => {});
+                  }
                 }}
                 className="h-full w-full object-cover"
               />
@@ -298,13 +338,14 @@ export default function GuestPlatformBanner() {
               )}
 
               <span className="absolute bottom-2 right-2.5 rounded bg-black/75 px-1.5 py-0.5 font-mono text-[10px] font-medium text-white">
-                {formatShortTime(videoTime)} / 0:06
+                {formatShortTime(videoSecond)} / 0:06
               </span>
 
-              <div className="absolute inset-x-0 bottom-0 h-0.5 bg-white/25">
+              <div className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-white/25">
                 <div
-                  className="h-full bg-white transition-[width] duration-150"
-                  style={{ width: `${activeIndex === 1 ? videoProgressPercent : 0}%` }}
+                  ref={progressBarRef}
+                  className="h-full w-full origin-left bg-white will-change-transform"
+                  style={{ transform: 'scaleX(0)' }}
                 />
               </div>
             </div>
