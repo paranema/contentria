@@ -1,13 +1,48 @@
-# Envoy Gateway 차트(CRD, 컨트롤러)가 먼저 설치된 뒤 적용한다.
+# 단일 노드(AWS 리허설 및 홈 서버) 환경에서 외부 LoadBalancer 없이 호스트 80·443 포트를 직접 수신한다.
+# non-root Envoy 컨테이너의 내부 리스너 포트(10080, 10443)를 노드의 hostPort(80, 443)에 연결하며,
+# 단일 노드에서 포트 충돌 없이 파드를 교체할 수 있도록 배포 전략은 Recreate를 사용한다.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: single-node-hostport
+  namespace: envoy-gateway-system
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        type: ClusterIP
+      envoyDeployment:
+        replicas: 1
+        strategy:
+          type: Recreate
+        patch:
+          type: StrategicMerge
+          value:
+            spec:
+              template:
+                spec:
+                  containers:
+                    - name: envoy
+                      ports:
+                        - containerPort: 10080
+                          protocol: TCP
+                          hostPort: 80
+                        - containerPort: 10443
+                          protocol: TCP
+                          hostPort: 443
+---
 apiVersion: gateway.networking.k8s.io/v1
 kind: GatewayClass
 metadata:
   name: eg
-  annotations:
-    argocd.argoproj.io/sync-wave: "1"
-    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   controllerName: gateway.envoyproxy.io/gatewayclass-controller
+  parametersRef:
+    group: gateway.envoyproxy.io
+    kind: EnvoyProxy
+    name: single-node-hostport
+    namespace: envoy-gateway-system
 ---
 # 외부 진입점. 서비스의 HTTPRoute가 이 Gateway에 연결된다.
 apiVersion: gateway.networking.k8s.io/v1
@@ -15,9 +50,7 @@ kind: Gateway
 metadata:
   name: public
   annotations:
-    argocd.argoproj.io/sync-wave: "1"
-    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
-    # cert-manager가 https 리스너의 hostname으로 인증서를 발급해 contentria-tls에 저장한다.
+    # cert-manager가 https 리스너의 hostname으로 인증서를 발급해 시크릿에 저장한다.
     cert-manager.io/cluster-issuer: letsencrypt
 spec:
   gatewayClassName: eg
@@ -46,9 +79,6 @@ apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: https-redirect
-  annotations:
-    argocd.argoproj.io/sync-wave: "1"
-    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   parentRefs:
     - name: public

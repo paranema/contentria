@@ -35,6 +35,10 @@ run "two_nodes" {
     condition     = aws_vpc_security_group_ingress_rule.ssh["203.0.113.10/32"].cidr_ipv4 == "203.0.113.10/32" && aws_vpc_security_group_ingress_rule.api["203.0.113.10/32"].from_port == 6443
     error_message = "SSH와 API는 지정한 관리자 대역에만 열려야 합니다."
   }
+  assert {
+    condition     = aws_vpc_security_group_ingress_rule.http.from_port == 80 && aws_vpc_security_group_ingress_rule.https.from_port == 443
+    error_message = "웹 진입 및 인증서 발급을 위해 80, 443 포트가 열려야 합니다."
+  }
 }
 
 run "reject_public_admin_access" {

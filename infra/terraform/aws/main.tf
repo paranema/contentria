@@ -104,6 +104,23 @@ resource "aws_vpc_security_group_ingress_rule" "api" {
   to_port           = 6443
 }
 
+# 웹 서비스 접속 및 Let's Encrypt HTTP-01 인증서 검증을 허용합니다.
+resource "aws_vpc_security_group_ingress_rule" "http" {
+  security_group_id = aws_security_group.nodes.id
+  cidr_ipv4         = "0.0.0.0/0"
+  ip_protocol       = "tcp"
+  from_port         = 80
+  to_port           = 80
+}
+
+resource "aws_vpc_security_group_ingress_rule" "https" {
+  security_group_id = aws_security_group.nodes.id
+  cidr_ipv4         = "0.0.0.0/0"
+  ip_protocol       = "tcp"
+  from_port         = 443
+  to_port           = 443
+}
+
 resource "aws_vpc_security_group_egress_rule" "outbound" {
   security_group_id = aws_security_group.nodes.id
   cidr_ipv4         = "0.0.0.0/0"

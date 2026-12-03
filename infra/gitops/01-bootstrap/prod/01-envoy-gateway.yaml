@@ -1,4 +1,4 @@
-# Gateway API CRD와 Envoy Gateway 컨트롤러, 외부 진입점(Gateway)
+# Gateway API CRD와 Envoy Gateway 컨트롤러. 외부 진입점(Gateway)은 cert-manager(wave 2) 기동 후 wave 3에서 생성한다.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -20,9 +20,6 @@ spec:
     - repoURL: https://github.com/paranema/contentria.git
       targetRevision: main
       ref: values
-    - repoURL: https://github.com/paranema/contentria.git
-      targetRevision: main
-      path: infra/gitops/02-platform/envoy-gateway/overlays/prod
   destination:
     server: https://kubernetes.default.svc
     namespace: envoy-gateway-system

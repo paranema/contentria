@@ -4,6 +4,7 @@ SHELL := /bin/bash
 # --- 기본 변수 정의 ---
 ENV ?= dev
 PLATFORM ?= aws
+GITOPS_ENV ?=
 AWS_PROFILE ?= contentria
 TF_AWS_DIR := terraform/aws
 ANSIBLE_DIR := ansible
@@ -129,10 +130,11 @@ ansible-argocd: _check-ansible-inventory ## 3단계: Argo CD 설치 및 초기 �
 		--private-key /run/contentria-ssh/id_ed25519 \
 		--ssh-common-args='-o UserKnownHostsFile=/run/contentria-ssh/known_hosts'
 
-ansible-gitops: _check-ansible-inventory ## 4단계: GitOps Root Application 등록 및 배포
+ansible-gitops: _check-ansible-inventory ## 4단계: GitOps Root Application 등록 및 배포 (예: GITOPS_ENV=prod)
 	@mkdir -p "$(RUNNER_TMP_DIR)"
 	cd $(ANSIBLE_DIR) && TMPDIR="$(RUNNER_TMP_DIR)" ansible-navigator run playbooks/40-gitops.yml \
 		-i inventories/common.yml -i inventories/$(PLATFORM)/hosts.yml \
+		$(if $(GITOPS_ENV),-e gitops_env=$(GITOPS_ENV),) \
 		--eev "$(SSH_DIR):/run/contentria-ssh:ro" \
 		--private-key /run/contentria-ssh/id_ed25519 \
 		--ssh-common-args='-o UserKnownHostsFile=/run/contentria-ssh/known_hosts'
