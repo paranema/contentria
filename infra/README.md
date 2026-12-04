@@ -34,16 +34,20 @@ flowchart LR
 | **2. 클러스터 구축**     | Ansible   | Kubespray 기반 K8s 클러스터 설치, Argo CD 배포 및 Root App 등록         | 실행 중인 Kubernetes 및 Argo CD       |
 | **3. 선언적 배포**       | Argo CD   | Git 저장소 매니페스트를 감시하여 플랫폼 인프라 및 마이크로서비스 동기화 | 동작 중인 플랫폼 및 컨테이너 서비스   |
 
-## 디렉터리 구성
+## 디렉터리 구조
 
 인프라 저장소는 각 도구의 책임 경계에 따라 독립된 하위 디렉터리로 분리되어 있습니다.
 
-| 디렉터리                   | 담당 영역                                             | 상세 문서                                   |
-| -------------------------- | ----------------------------------------------------- | ------------------------------------------- |
-| [`terraform/`](terraform/) | 클라우드(AWS) 가상 리소스 프로비저닝                  | [Terraform 가이드](terraform/aws/README.md) |
-| [`ansible/`](ansible/)     | 노드 OS 설정, Kubespray 클러스터 구축 및 Argo CD 설치 | [Ansible 가이드](ansible/README.md)         |
-| [`gitops/`](gitops/)       | Argo CD 선언적 배포 매니페스트 (플랫폼 및 서비스)     | [GitOps 가이드](gitops/README.md)           |
-| [`secrets/`](secrets/)     | 보안 자격 증명 템플릿 및 수동 배포 매니페스트         | [Secrets 가이드](secrets/README.md)         |
+```text
+infra/
+├── terraform/   클라우드(AWS) 가상 리소스 프로비저닝
+├── ansible/     노드 OS 설정, Kubespray 클러스터 구축 및 Argo CD 설치
+├── gitops/      Argo CD 선언적 배포 매니페스트 (플랫폼 및 서비스)
+├── secrets/     보안 자격 증명 템플릿 및 수동 배포 매니페스트
+└── database/    PostgreSQL 초기 DB·롤·스키마·권한 생성 SQL (슈퍼유저 1회 실행)
+```
+
+상세 가이드는 [Terraform](terraform/aws/README.md), [Ansible](ansible/README.md), [GitOps](gitops/README.md), [Secrets](secrets/README.md) 문서를 참고합니다.
 
 ## 자동화 명령어
 

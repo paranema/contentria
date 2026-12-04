@@ -6,7 +6,7 @@ Kubernetes 클러스터에 배포되는 플랫폼 인프라와 비즈니스 서�
 
 ### 관리 구조
 
-하나의 Root Application이 하위 Application들을 계층적으로 관리하는 App of Apps 구조를 따릅니다. Root Application이 환경별 진입점(`01-bootstrap/<env>/`)을 감시하면, 하위 Application들이 플랫폼 컴포넌트와 비즈니스 서비스를 클러스터에 배포합니다.
+하나의 Root Application이 하위 Application들을 계층적으로 관리하는 App of Apps 구조를 따릅니다. Root Application이 환경별 진입점(`01-bootstrap/<env>/`)을 감시하면, 하위 Application들이 플랫폼 컴포넌트와 비즈니스 서비스를 클러스터에 배포합니다. 데이터베이스 암호와 API 키 등 민감정보는 GitOps 저장소에 포함하지 않으며, 동기화 전에 [secrets/README.md](../secrets/README.md)에 따라 클러스터에 별도 주입합니다.
 
 ```mermaid
 flowchart TD
@@ -18,29 +18,57 @@ flowchart TD
     s --> s1["Migrator -> ApplicationSet (API / Worker / Batch / Web)"]
 ```
 
-데이터베이스 암호와 API 키 등 민감정보는 GitOps 저장소에 포함하지 않으며, 동기화 전에 [Secrets 가이드](../secrets/README.md)에 따라 클러스터에 별도 주입합니다.
+### 디렉터리 구조
 
-### 디렉터리 구성
-
-| 디렉터리        | 담당 역할                                  | 포함 리소스                                                                                                                                 |
-| --------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `01-bootstrap/` | 환경별 부트스트랩 진입점 및 배포 순서 정의 | Root App이 감시하는 Application, ApplicationSet                                                                                             |
-| `02-platform/`  | 클러스터 공용 인프라 미들웨어              | local-path-provisioner, Envoy Gateway, PostgreSQL (CloudNativePG), Kafka (Strimzi), cert-manager                                            |
-| `03-services/`  | Contentria 비즈니스 애플리케이션           | `contentria-backend-migrator`, `contentria-backend-api`, `contentria-backend-worker`, `contentria-backend-batch`, `contentria-frontend-web` |
+```text
+gitops/
+├── 01-bootstrap/                       # 환경별 Argo CD Application·ApplicationSet 진입점
+│   ├── dev/
+│   │   ├── 01-envoy-gateway.yaml
+│   │   ├── 01-kafka-operator.yaml
+│   │   ├── 01-local-path-provisioner.yaml
+│   │   ├── 01-postgres-operator.yaml
+│   │   ├── 02-cert-manager.yaml
+│   │   ├── 02-kafka-cluster.yaml
+│   │   ├── 02-postgres-cluster.yaml
+│   │   ├── 03-envoy-gateway-public.yaml
+│   │   ├── 03-migrator.yaml
+│   │   └── 04-services.yaml
+│   └── prod/                           # dev/와 동일한 파일 구성
+│
+├── 02-platform/                        # 클러스터 공용 인프라 미들웨어
+│   ├── cert-manager/                   # Helm + Kustomize
+│   ├── envoy-gateway/                  # Helm + Kustomize
+│   ├── kafka/
+│   │   ├── cluster/                    # Kustomize
+│   │   └── operator/                   # Helm
+│   ├── local-path-provisioner/         # Kustomize
+│   └── postgres/
+│       ├── cluster/                    # Kustomize
+│       └── operator/                   # Helm
+│
+└── 03-services/                        # 비즈니스 애플리케이션 (모두 Kustomize 구조, api만 예시로 전개)
+    ├── contentria-backend-api/
+    │   ├── base/
+    │   └── overlays/
+    │       ├── dev/
+    │       └── prod/
+    ├── contentria-backend-batch/
+    ├── contentria-backend-migrator/
+    ├── contentria-backend-worker/
+    └── contentria-frontend-web/
+```
 
 ## 패키징 구성
 
 ### 플랫폼 컴포넌트
 
-플랫폼 미들웨어는 외부 공급자의 Helm 차트와 자체 커스텀 리소스를 구분하여 구성합니다.
+플랫폼 미들웨어는 외부 공급자의 Helm 차트와 자체 커스텀 리소스를 구분하여 구성합니다. `cert-manager`는 하나의 Multi-Source Application에서 Helm 차트와 Kustomize 매니페스트(`ClusterIssuer`)를 함께 배포하며, `envoy-gateway`, `postgres`, `kafka`는 컨트롤러와 CRD가 먼저 준비된 뒤 커스텀 리소스를 생성하도록 두 개의 Application으로 분리합니다.
 
 | 구분          | 관리 리소스                                         | 패키징 방식 | 관리 파일                          |
 | ------------- | --------------------------------------------------- | ----------- | ---------------------------------- |
 | 컨트롤러 설치 | 외부 컨트롤러, CRD, Webhook                         | Helm        | `values.yaml`, `values-<env>.yaml` |
 | 커스텀 리소스 | Gateway, ClusterIssuer, DB 클러스터, Kafka 클러스터 | Kustomize   | `base/`, `overlays/<env>/`         |
-
-- **통합 배포 (`cert-manager`)**: 하나의 Application 안에서 Multi-Source로 Helm 차트와 Kustomize 매니페스트(`ClusterIssuer`)를 함께 배포합니다.
-- **분리 배포 (`envoy-gateway`, `postgres`, `kafka`)**: 컨트롤러·CRD 준비(및 인증서 발급자 기동) 완료 후 커스텀 리소스를 생성하도록 컨트롤러 설치와 리소스 생성을 별도 Application으로 분리합니다.
 
 ### 비즈니스 서비스
 
@@ -52,12 +80,12 @@ flowchart TD
 
 `01-bootstrap/<env>/`의 매니페스트에 `argocd.argoproj.io/sync-wave` 어노테이션을 지정해 기동 순서를 제어합니다. 파일명 숫자 접두사는 wave 번호와 일치시키며, 선행 wave의 모든 Application이 `Healthy` 상태에 도달한 뒤 다음 wave가 실행됩니다.
 
-| Wave  | Application                                                                           | 주요 리소스                                                                                                     | 선행 조건                           |
-| ----- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| **1** | `local-path-provisioner`<br>`envoy-gateway`<br>`postgres-operator`<br>`kafka-operator` | 기본 `local-path` StorageClass<br>Gateway API CRD, Envoy 컨트롤러<br>CloudNativePG Operator<br>Strimzi Operator | 클러스터 기본 환경                  |
-| **2** | `cert-manager`<br>`postgres-cluster`<br>`kafka-cluster`                               | cert-manager, ClusterIssuer<br>PostgreSQL(`contentria` DB, 7개 스키마, 10개 롤)<br>KRaft Kafka 브로커           | Wave 1의 StorageClass, CRD, Operator |
-| **3** | `envoy-gateway-public`<br>`contentria-backend-migrator`                               | 단일 노드 `hostPort` `EnvoyProxy`, `Gateway`, 리다이렉트 규칙<br>컨텍스트별 Flyway 스키마 마이그레이션 Job      | Wave 2의 cert-manager 및 DB 준비    |
-| **4** | `services`                                                                            | 백엔드 API, 영상 변환 워커, 배치 CronJob, 웹 프론트엔드 (ApplicationSet)                                        | Wave 2~3 인프라, 게이트웨이, 스키마 |
+| Wave  | Application                                                                            | 주요 리소스                                                                                                     | 선행 조건                            |
+| ----- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| **1** | `local-path-provisioner`<br>`envoy-gateway`<br>`postgres-operator`<br>`kafka-operator` | 기본 `local-path` StorageClass<br>Gateway API CRD, Envoy 컨트롤러<br>CloudNativePG Operator<br>Strimzi Operator | 클러스터 기본 환경                   |
+| **2** | `cert-manager`<br>`postgres-cluster`<br>`kafka-cluster`                                | cert-manager, ClusterIssuer<br>PostgreSQL(`contentria` DB, 7개 스키마, 10개 롤)<br>KRaft Kafka 브로커           | Wave 1의 StorageClass, CRD, Operator |
+| **3** | `envoy-gateway-public`<br>`contentria-backend-migrator`                                | 단일 노드 `hostPort` `EnvoyProxy`, `Gateway`, 리다이렉트 규칙<br>컨텍스트별 Flyway 스키마 마이그레이션 Job      | Wave 2의 cert-manager 및 DB 준비     |
+| **4** | `services`                                                                             | 백엔드 API, 영상 변환 워커, 배치 CronJob, 웹 프론트엔드 (ApplicationSet)                                        | Wave 2~3 인프라, 게이트웨이, 스키마  |
 
 동일한 wave 내 Application들은 병렬 배포됩니다. Wave 4에 속한 개별 서비스 간에는 배포 순서를 강제하지 않으며 API 하위 호환성으로 런타임 의존성을 처리합니다.
 
@@ -83,10 +111,12 @@ flowchart TD
 
 저장소에는 테스트용 `dev` 환경과 실서비스용 `prod` 환경이 구성되어 있습니다.
 
-| 환경   | 진입점               | 대상 플랫폼          | 웹 도메인                                              | 미디어 도메인 / 버킷                              |
-| ------ | -------------------- | -------------------- | ------------------------------------------------------ | ------------------------------------------------- |
-| `dev`  | `01-bootstrap/dev/`  | AWS (`aws`)          | `dev.contentria.com`                                   | `images-dev.contentria.com` (`contentria-media-dev`) |
-| `prod` | `01-bootstrap/prod/` | 홈 서버 (`bare-metal`) | `www.contentria.com` (`contentria.com` → `www` 301 이동) | `images.contentria.com` (`contentria-media`)      |
+| 환경   | 진입점               | 대상 플랫폼            | 웹 도메인                                                | 미디어 도메인 / 버킷                                 |
+| ------ | -------------------- | ---------------------- | -------------------------------------------------------- | ---------------------------------------------------- |
+| `dev`  | `01-bootstrap/dev/`  | AWS (`aws`)            | `dev.contentria.com`                                     | `images-dev.contentria.com` (`contentria-media-dev`) |
+| `prod` | `01-bootstrap/prod/` | 홈 서버 (`bare-metal`) | `www.contentria.com` (`contentria.com` → `www` 301 이동) | `images.contentria.com` (`contentria-media`)         |
+
+### 신규 환경 추가
 
 신규 환경을 추가로 구성할 때는 아래 순서를 따릅니다.
 

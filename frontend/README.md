@@ -37,7 +37,7 @@ Next.js App Router 기반의 Contentria 웹 프론트엔드입니다. 공개 블
 | `analytics`    | 방문 기록 수집, 통계 대시보드                                                             |
 | `coffeechat`   | 블로그별 커피챗 설정, 1:1 신청·수락·거절·종료 관리, SSE 실시간 채팅                       |
 
-### 디렉터리 구성
+### 디렉터리 구조
 
 ```text
 frontend/

@@ -1,10 +1,12 @@
 # Ansible Execution Environment
 
-로컬 머신에 Ansible과 Python 의존성을 설치하지 않고, 고정된 버전의 실행 환경에서 플레이북과 Kubespray를 구동하기 위한 컨테이너 이미지 정의입니다.
+로컬에 Ansible과 Python 의존성을 설치하지 않고, 고정된 버전의 실행 환경에서 플레이북과 Kubespray를 구동하기 위한 컨테이너 이미지 정의입니다.
 
 ## 개요
 
 ### 버전 구성
+
+컨트롤러 컨테이너의 OS(Rocky Linux 9)는 원격 관리 대상 노드의 OS(Rocky Linux 10)와 동일할 필요가 없습니다. Colima 및 Docker 볼륨 마운트 경로에 실행 산출물을 기록할 수 있도록 컨테이너 내부 사용자는 `root`(`0`)로 설정되어 있습니다.
 
 | 구성 요소         | 기준 버전                                                         |
 | ----------------- | ----------------------------------------------------------------- |
@@ -13,38 +15,33 @@
 | Kubespray         | `v2.31.0` (`1c9add48975060f45396b34d8e022c30d7f80dab`)            |
 | Kubernetes 기본값 | `1.35.4` (containerd, Calico 버전은 Kubespray 릴리스를 따름)      |
 
-컨트롤러 컨테이너의 OS(Rocky Linux 9)는 원격 관리 대상 노드의 OS(Rocky Linux 10)와 동일할 필요가 없습니다. Colima 및 Docker 볼륨 마운트 경로에 실행 산출물을 기록할 수 있도록 컨테이너 내부 사용자는 `root`(`0`)로 설정되어 있습니다.
+### 디렉터리 구조
 
-### 파일 구성
+이미지 빌드 정의 파일만 포함하며, SSH 개인키와 실제 호스트 인벤토리는 이미지에 넣지 않고 런타임에 외부 볼륨과 인자로 주입합니다.
 
-| 파일                        | 역할                                                                               |
-| --------------------------- | ---------------------------------------------------------------------------------- |
-| `execution-environment.yml` | `ansible-builder`용 이미지 빌드 명세 및 Kubespray 커밋 검증                        |
-| `requirements.txt`          | Kubespray `v2.31.0` 호환 Python 패키지 목록                                        |
-| `bindep.txt`                | 컨테이너 내부 필수 RPM 시스템 패키지(`git`, `openssh-clients`, `rsync`, `sshpass`) |
-
-SSH 개인키와 실제 호스트 인벤토리는 이미지에 포함하지 않으며, 런타임에 외부 볼륨과 인자로 주입합니다.
+```text
+ee/
+├── execution-environment.yml   ansible-builder용 이미지 빌드 명세 및 Kubespray 커밋 검증
+├── requirements.txt            Kubespray v2.31.0 호환 Python 패키지 목록
+└── bindep.txt                  컨테이너 내부 필수 RPM 시스템 패키지 (git, openssh-clients, rsync, sshpass)
+```
 
 ## 빌드 절차
 
 ### 사전 요구사항
 
-- Docker(또는 Podman) 실행 상태
+- Docker 실행 상태
 - `ansible-builder` 설치
 
 ### 이미지 빌드
 
-`infra/` 디렉터리에서 `Makefile`을 사용하거나 `ee/` 디렉터리에서 직접 빌드합니다.
+`ansible-builder`는 Docker와 Podman 중 하나를 컨테이너 런타임으로 사용할 수 있습니다. 이 프로젝트는 Docker 환경만 대상으로 `infra/Makefile`에 빌드 명령을 정의해 두었으며, `infra/` 디렉터리에서 아래 명령으로 이미지를 빌드합니다.
 
 ```bash
-# 방법 1. Makefile 사용 (infra/ 디렉터리)
 make ansible-ee
-
-# 방법 2. 직접 실행 (infra/ansible/ee/ 디렉터리)
-ansible-builder build --container-runtime docker --tag contentria-ansible:ks2.31.0-1
 ```
 
-Podman을 사용하는 경우 `ansible-builder`의 `--container-runtime`과 상위 `ansible-navigator.yml`의 `container-engine` 값을 함께 변경합니다.
+Podman을 사용해야 하는 경우에는 `infra/Makefile`의 `--container-runtime`과 상위 `ansible-navigator.yml`의 `container-engine` 값을 함께 변경해야 합니다.
 
 ## 관리 기준
 
