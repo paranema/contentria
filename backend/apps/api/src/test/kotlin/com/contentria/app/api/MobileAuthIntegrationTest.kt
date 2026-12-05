@@ -107,11 +107,12 @@ class MobileAuthIntegrationTest : ApiIntegrationTest() {
         val redirectUri = "contentria://auth/callback"
         val callback = signInWithGoogleMobile(browser, identity, redirectUri)
 
-        assertThat(callback.statusCode()).isEqualTo(302)
+        assertThat(callback.statusCode()).isEqualTo(200)
         assertThat(browser.cookie("accessToken")).isNull()
-        assertThat(callback.location()).startsWith("$redirectUri?code=")
+        val deepLink = Regex("""href="([^"]+)"""").find(callback.body())?.groupValues?.get(1)
+        assertThat(deepLink).isNotNull().startsWith("$redirectUri?code=")
 
-        val code = URLDecoder.decode(callback.location().substringAfter("code="), Charsets.UTF_8)
+        val code = URLDecoder.decode(deepLink!!.substringAfter("code="), Charsets.UTF_8)
         val exchanged = postJson("/auth/mobile/social/exchange", """{"code":"$code"}""")
         assertThat(exchanged.statusCode()).isEqualTo(200)
         assertThat(exchanged.headers().allValues("Set-Cookie")).isEmpty()

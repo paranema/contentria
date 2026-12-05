@@ -12,6 +12,7 @@ import com.contentria.shared.exception.DomainException
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.http.HttpHeaders
 import org.springframework.security.core.Authentication
 import org.springframework.security.core.AuthenticationException
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken
@@ -20,6 +21,7 @@ import org.springframework.security.oauth2.core.oidc.user.OidcUser
 import org.springframework.security.web.authentication.AuthenticationFailureHandler
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler
 import org.springframework.stereotype.Component
+import org.springframework.web.util.HtmlUtils
 import org.springframework.web.util.UriComponentsBuilder
 
 /**
@@ -74,7 +76,11 @@ class SocialLoginSuccessHandler(
                 redirects.failed(intent, FAILED)
             }
         }
-        response.sendRedirect(target)
+        if (mobileRedirectUri != null) {
+            redirects.writeMobileBridgePage(response, target)
+        } else {
+            response.sendRedirect(target)
+        }
     }
 
     /** `userinfo` 응답을 호출하지 않고 ID 토큰의 클레임만 사용하며, 공급자 실명(`name`)은 읽지 않습니다 (`docs/contexts/member/01-rules.md`, 흐름 2·5). */
@@ -121,7 +127,11 @@ class SocialLoginFailureHandler(private val redirects: SocialLoginRedirects) : A
         } else {
             redirects.failed(intent, "SOCIAL_LOGIN_FAILED")
         }
-        response.sendRedirect(target)
+        if (mobileRedirectUri != null) {
+            redirects.writeMobileBridgePage(response, target)
+        } else {
+            response.sendRedirect(target)
+        }
     }
 }
 
@@ -134,6 +144,50 @@ class SocialLoginRedirects(private val properties: MemberProperties) {
     fun mobileSucceeded(redirectUri: String, code: String): String = withQuery(redirectUri, "code", code)
 
     fun mobileFailed(redirectUri: String, code: String): String = withQuery(redirectUri, "error", code)
+
+    /**
+     * Android Chrome Custom Tabs는 사용자 제스처 없는 서버 302 커스텀 스킴 리다이렉트(`exp://`, `contentria://`)를
+     * 차단하고 빈 화면에 머무를 수 있으므로, 자동 이동 스크립트와 수동 복귀 버튼을 함께 담은 HTML 브리지 페이지를 반환합니다.
+     */
+    fun writeMobileBridgePage(response: HttpServletResponse, targetUrl: String) {
+        val htmlUrl = HtmlUtils.htmlEscape(targetUrl)
+        val jsUrl = targetUrl
+            .replace("\\", "\\\\")
+            .replace("\"", "\\\"")
+            .replace("<", "\\u003c")
+            .replace(">", "\\u003e")
+
+        response.status = HttpServletResponse.SC_OK
+        response.contentType = "text/html; charset=UTF-8"
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store")
+        response.writer.write(
+            """
+            <!doctype html>
+            <html lang="ko">
+            <head>
+              <meta charset="utf-8" />
+              <meta name="viewport" content="width=device-width, initial-scale=1" />
+              <title>Contentria 로그인</title>
+              <style>
+                body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #f9fafb; color: #111827; display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; }
+                .card { width: 100%; max-width: 360px; background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 28px 24px; text-align: center; box-shadow: 0 4px 16px rgba(17, 24, 39, 0.06); }
+                h1 { margin: 0 0 8px; font-size: 18px; font-weight: 800; }
+                p { margin: 0 0 20px; font-size: 14px; line-height: 1.5; color: #6b7280; }
+                a { display: block; background: #4f46e5; color: #fff; text-decoration: none; font-weight: 700; font-size: 15px; padding: 13px 16px; border-radius: 10px; }
+              </style>
+            </head>
+            <body>
+              <div class="card">
+                <h1>Contentria 앱으로 이동 중</h1>
+                <p>자동으로 앱으로 돌아가지 않으면 아래 버튼을 눌러주세요.</p>
+                <a id="return-link" href="$htmlUrl">Contentria 앱으로 돌아가기</a>
+              </div>
+              <script>window.location.replace("$jsUrl");</script>
+            </body>
+            </html>
+            """.trimIndent(),
+        )
+    }
 
     fun linked(): String = withQuery(properties.social.linkResultUrl, "linked", "true")
 
