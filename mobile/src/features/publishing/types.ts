@@ -42,3 +42,10 @@ export interface PostPage {
   totalItems: number;
   totalPages: number;
 }
+
+export interface PublishedTitle {
+  postId: string;
+  blogSlug: string;
+  title: string;
+  slug: string;
+}

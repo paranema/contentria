@@ -1,3 +1,8 @@
+import { CoffeeChatRequestModal } from '@/features/coffeechat/components/CoffeeChatRequestModal';
+import {
+  useBlogCoffeeChatSetting,
+  useRequestCoffeeChat,
+} from '@/features/coffeechat/hooks/useCoffeeChats';
 import { useInteractionCounts } from '@/features/interaction/hooks/useInteractionCounts';
 import { useBlogSubscription } from '@/features/interaction/hooks/useInteractions';
 import { usePostMediaPreviews } from '@/features/media/hooks/usePostMediaPreviews';
@@ -44,6 +49,9 @@ export default function BlogHomeScreen() {
   const categoriesQuery = useCategoryTree(blogSlug);
   const postsQuery = useBlogPosts(blogSlug, selectedCategory);
   const subscription = useBlogSubscription(blogSlug, isAuthenticated);
+  const coffeeChatSettingQuery = useBlogCoffeeChatSetting(blogSlug);
+  const requestCoffeeChatMutation = useRequestCoffeeChat(blogSlug);
+  const [coffeeChatModalOpen, setCoffeeChatModalOpen] = useState(false);
 
   const posts = useMemo<PostListItem[]>(
     () => postsQuery.data?.pages.flatMap((page) => page.items) ?? [],
@@ -107,6 +115,26 @@ export default function BlogHomeScreen() {
     } catch (e) {
       Alert.alert('오류', e instanceof Error ? e.message : '구독 처리에 실패했습니다.');
     }
+  };
+
+  const coffeeChatSetting = coffeeChatSettingQuery.data;
+
+  const handlePressCoffeeChat = () => {
+    if (!isAuthenticated) {
+      Alert.alert('로그인 필요', '커피챗을 신청하려면 로그인해주세요.', [
+        { text: '취소', style: 'cancel' },
+        { text: '로그인', onPress: () => router.push('/auth/login') },
+      ]);
+      return;
+    }
+    if (coffeeChatSetting?.openSessionId) {
+      router.push({
+        pathname: '/coffeechats/[sessionId]',
+        params: { sessionId: coffeeChatSetting.openSessionId },
+      });
+      return;
+    }
+    setCoffeeChatModalOpen(true);
   };
 
   if (blogQuery.isLoading && postsQuery.isLoading) {
@@ -175,25 +203,38 @@ export default function BlogHomeScreen() {
                     <Text style={styles.blogSlug}>@{blog.slug}</Text>
                   </View>
                   {!isOwnBlog && (
-                    <Pressable
-                      onPress={() => {
-                        void handleToggleSubscribe();
-                      }}
-                      disabled={subscription.isPending}
-                      style={[
-                        styles.subscribeButton,
-                        subscription.isSubscribed && styles.subscribeButtonActive,
-                      ]}
-                    >
-                      <Text
+                    <View style={styles.headerActions}>
+                      {coffeeChatSetting?.enabled && (
+                        <Pressable
+                          onPress={handlePressCoffeeChat}
+                          style={styles.coffeeChatButton}
+                        >
+                          <Ionicons name="cafe-outline" size={14} color={colors.primary} />
+                          <Text style={styles.coffeeChatButtonText}>
+                            {coffeeChatSetting.openSessionId ? '대화 보기' : '커피챗'}
+                          </Text>
+                        </Pressable>
+                      )}
+                      <Pressable
+                        onPress={() => {
+                          void handleToggleSubscribe();
+                        }}
+                        disabled={subscription.isPending}
                         style={[
-                          styles.subscribeButtonText,
-                          subscription.isSubscribed && styles.subscribeButtonTextActive,
+                          styles.subscribeButton,
+                          subscription.isSubscribed && styles.subscribeButtonActive,
                         ]}
                       >
-                        {subscription.isSubscribed ? '구독 중' : '구독'}
-                      </Text>
-                    </Pressable>
+                        <Text
+                          style={[
+                            styles.subscribeButtonText,
+                            subscription.isSubscribed && styles.subscribeButtonTextActive,
+                          ]}
+                        >
+                          {subscription.isSubscribed ? '구독 중' : '구독'}
+                        </Text>
+                      </Pressable>
+                    </View>
                   )}
                 </View>
 
@@ -294,6 +335,24 @@ export default function BlogHomeScreen() {
           );
         }}
       />
+
+      {blog && coffeeChatSetting?.enabled && (
+        <CoffeeChatRequestModal
+          visible={coffeeChatModalOpen}
+          blogTitle={blog.title}
+          setting={coffeeChatSetting}
+          isSubmitting={requestCoffeeChatMutation.isPending}
+          onClose={() => setCoffeeChatModalOpen(false)}
+          onSubmit={async (applicationMessage) => {
+            const created = await requestCoffeeChatMutation.mutateAsync({ applicationMessage });
+            setCoffeeChatModalOpen(false);
+            router.push({
+              pathname: '/coffeechats/[sessionId]',
+              params: { sessionId: created.sessionId },
+            });
+          }}
+        />
+      )}
     </View>
   );
 }
@@ -349,6 +408,27 @@ const styles = StyleSheet.create({
   blogSlug: {
     fontSize: 13,
     color: colors.textMuted,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  coffeeChatButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    backgroundColor: colors.surface,
+  },
+  coffeeChatButtonText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.primary,
   },
   subscribeButton: {
     paddingHorizontal: 14,

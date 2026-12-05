@@ -1,11 +1,23 @@
+import { useCoffeeChatUnreadCount } from '@/features/coffeechat/hooks/useCoffeeChats';
+import { useAuth } from '@/features/member/providers/AuthProvider';
+import { useUnreadNotificationCount } from '@/features/notification/hooks/useNotifications';
 import { colors } from '@/shared/theme/tokens';
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+function formatBadge(count: number | undefined): number | string | undefined {
+  if (!count || count <= 0) return undefined;
+  return count > 99 ? '99+' : count;
+}
+
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const bottomPadding = Math.max(insets.bottom, 8);
+  const { isAuthenticated } = useAuth();
+
+  const unreadNotifications = useUnreadNotificationCount(isAuthenticated);
+  const unreadCoffeeChats = useCoffeeChatUnreadCount(isAuthenticated);
 
   return (
     <Tabs
@@ -67,6 +79,7 @@ export default function TabsLayout() {
         options={{
           title: '커피챗',
           tabBarLabel: '커피챗',
+          tabBarBadge: formatBadge(unreadCoffeeChats.data),
           tabBarIcon: ({ size, focused }) => (
             <Ionicons
               name={focused ? 'cafe' : 'cafe-outline'}
@@ -81,6 +94,7 @@ export default function TabsLayout() {
         options={{
           title: '알림',
           tabBarLabel: '알림',
+          tabBarBadge: formatBadge(unreadNotifications.data),
           tabBarIcon: ({ size, focused }) => (
             <Ionicons
               name={focused ? 'notifications' : 'notifications-outline'}
