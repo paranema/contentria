@@ -77,7 +77,7 @@ class SocialLoginSuccessHandler(
             }
         }
         if (mobileRedirectUri != null) {
-            redirects.writeMobileBridgePage(response, target)
+            redirects.writeMobileBridgePage(request, response, target)
         } else {
             response.sendRedirect(target)
         }
@@ -128,7 +128,7 @@ class SocialLoginFailureHandler(private val redirects: SocialLoginRedirects) : A
             redirects.failed(intent, "SOCIAL_LOGIN_FAILED")
         }
         if (mobileRedirectUri != null) {
-            redirects.writeMobileBridgePage(response, target)
+            redirects.writeMobileBridgePage(request, response, target)
         } else {
             response.sendRedirect(target)
         }
@@ -146,12 +146,14 @@ class SocialLoginRedirects(private val properties: MemberProperties) {
     fun mobileFailed(redirectUri: String, code: String): String = withQuery(redirectUri, "error", code)
 
     /**
-     * Android Chrome Custom Tabs는 사용자 제스처 없는 서버 302 커스텀 스킴 리다이렉트(`exp://`, `contentria://`)를
-     * 차단하고 빈 화면에 머무를 수 있으므로, 자동 이동 스크립트와 수동 복귀 버튼을 함께 담은 HTML 브리지 페이지를 반환합니다.
+     * Android Chrome Custom Tabs는 커스텀 스킴(`exp://`, `contentria://`)에 대해
+     * Android Intent URI(`intent://...#Intent;scheme=...;package=...;end`) 형식이어야 앱으로 안정적으로 복귀합니다.
+     * 자동 이동 스크립트와 수동 복귀 버튼을 함께 담은 HTML 브리지 페이지를 반환합니다.
      */
-    fun writeMobileBridgePage(response: HttpServletResponse, targetUrl: String) {
-        val htmlUrl = HtmlUtils.htmlEscape(targetUrl)
-        val jsUrl = targetUrl
+    fun writeMobileBridgePage(request: HttpServletRequest, response: HttpServletResponse, targetUrl: String) {
+        val launchUrl = mobileLaunchUrl(request, targetUrl)
+        val htmlUrl = HtmlUtils.htmlEscape(launchUrl)
+        val jsUrl = launchUrl
             .replace("\\", "\\\\")
             .replace("\"", "\\\"")
             .replace("<", "\\u003c")
@@ -187,6 +189,20 @@ class SocialLoginRedirects(private val properties: MemberProperties) {
             </html>
             """.trimIndent(),
         )
+    }
+
+    private fun mobileLaunchUrl(request: HttpServletRequest, targetUrl: String): String {
+        val userAgent = request.getHeader(HttpHeaders.USER_AGENT).orEmpty()
+        if (!userAgent.contains("Android", ignoreCase = true)) {
+            return targetUrl
+        }
+        return when {
+            targetUrl.startsWith("exp://") ->
+                "intent://${targetUrl.removePrefix("exp://")}#Intent;scheme=exp;package=host.exp.exponent;end"
+            targetUrl.startsWith("contentria://") ->
+                "intent://${targetUrl.removePrefix("contentria://")}#Intent;scheme=contentria;package=com.contentria.app;end"
+            else -> targetUrl
+        }
     }
 
     fun linked(): String = withQuery(properties.social.linkResultUrl, "linked", "true")
