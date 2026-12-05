@@ -1,4 +1,4 @@
-import { apiGet, apiPost } from '@/shared/api/client';
+import { apiGet, apiPatch, apiPost } from '@/shared/api/client';
 import { CodeSentResponse, MobileSession, MyProfile, PublicProfile } from '../types';
 
 export function mobileLogin(email: string, password: string): Promise<MobileSession> {
@@ -47,6 +47,10 @@ export function mobileExchangeSocialCode(code: string): Promise<MobileSession> {
 
 export function fetchMyProfile(): Promise<MyProfile> {
   return apiGet<MyProfile>('/api/me/profile');
+}
+
+export function renameMyProfile(displayName: string): Promise<MyProfile> {
+  return apiPatch<MyProfile>('/api/me/profile', { displayName });
 }
 
 export function fetchPublicProfiles(ids: string[]): Promise<PublicProfile[]> {
