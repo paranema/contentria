@@ -1,15 +1,62 @@
-import { AuthProvider } from '@/features/member/providers/AuthProvider';
+import { AuthProvider, useAuth } from '@/features/member/providers/AuthProvider';
+import { registerPushToken } from '@/features/notification/api/notificationApi';
+import {
+  acquireExpoPushToken,
+  subscribeToNotificationResponses,
+} from '@/features/notification/lib/pushNotifications';
 import { QueryProvider } from '@/shared/providers/QueryProvider';
 import { colors } from '@/shared/theme/tokens';
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+function PushNotificationBridge() {
+  const router = useRouter();
+  const { isAuthenticated } = useAuth();
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let cancelled = false;
+
+    async function syncToken() {
+      const result = await acquireExpoPushToken();
+      if (!result || cancelled) return;
+      try {
+        await registerPushToken(result.token, result.platform);
+      } catch {
+        // 푸시 토큰 등록 실패가 앱 이용을 방해하지 않도록 무시합니다.
+      }
+    }
+
+    void syncToken();
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    return subscribeToNotificationResponses((target) => {
+      if (target.coffeeChatId) {
+        router.push({
+          pathname: '/coffeechats/[sessionId]',
+          params: { sessionId: target.coffeeChatId },
+        });
+        return;
+      }
+      router.push('/(tabs)/notifications');
+    });
+  }, [router]);
+
+  return null;
+}
 
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <QueryProvider>
         <AuthProvider>
+          <PushNotificationBridge />
           <StatusBar style="dark" />
           <Stack
             screenOptions={{

@@ -13,6 +13,7 @@ import java.util.UUID
 class CoffeeChatNotifier(
     private val writer: NotificationWriter,
     private val mailClient: CoffeeChatMailClient,
+    private val pushNotifications: PushNotificationService,
     private val clock: Clock,
 ) {
 
@@ -24,20 +25,20 @@ class CoffeeChatNotifier(
         guestId: UUID,
         originPostId: UUID?,
     ) {
-        writer.insertAll(
-            listOf(
-                Notification.aboutCoffeeChat(
-                    recipientId = hostId,
-                    kind = NotificationKind.COFFEE_CHAT_REQUESTED,
-                    coffeeChatId = sessionId,
-                    blogId = blogId,
-                    postId = originPostId,
-                    actorId = guestId,
-                    sourceEventId = eventId,
-                    at = clock.instant(),
-                ),
+        val notifications = listOf(
+            Notification.aboutCoffeeChat(
+                recipientId = hostId,
+                kind = NotificationKind.COFFEE_CHAT_REQUESTED,
+                coffeeChatId = sessionId,
+                blogId = blogId,
+                postId = originPostId,
+                actorId = guestId,
+                sourceEventId = eventId,
+                at = clock.instant(),
             ),
         )
+        writer.insertAll(notifications)
+        pushNotifications.scheduleFor(notifications)
     }
 
     fun sendRequestedMail(
@@ -59,20 +60,20 @@ class CoffeeChatNotifier(
         guestId: UUID,
         originPostId: UUID?,
     ) {
-        writer.insertAll(
-            listOf(
-                Notification.aboutCoffeeChat(
-                    recipientId = guestId,
-                    kind = NotificationKind.COFFEE_CHAT_ACCEPTED,
-                    coffeeChatId = sessionId,
-                    blogId = blogId,
-                    postId = originPostId,
-                    actorId = hostId,
-                    sourceEventId = eventId,
-                    at = clock.instant(),
-                ),
+        val notifications = listOf(
+            Notification.aboutCoffeeChat(
+                recipientId = guestId,
+                kind = NotificationKind.COFFEE_CHAT_ACCEPTED,
+                coffeeChatId = sessionId,
+                blogId = blogId,
+                postId = originPostId,
+                actorId = hostId,
+                sourceEventId = eventId,
+                at = clock.instant(),
             ),
         )
+        writer.insertAll(notifications)
+        pushNotifications.scheduleFor(notifications)
     }
 
     fun sendAcceptedMail(sessionId: UUID, blogId: UUID, hostId: UUID, guestId: UUID) {
@@ -87,19 +88,19 @@ class CoffeeChatNotifier(
         guestId: UUID,
         originPostId: UUID?,
     ) {
-        writer.insertAll(
-            listOf(
-                Notification.aboutCoffeeChat(
-                    recipientId = guestId,
-                    kind = NotificationKind.COFFEE_CHAT_DECLINED,
-                    coffeeChatId = sessionId,
-                    blogId = blogId,
-                    postId = originPostId,
-                    actorId = hostId,
-                    sourceEventId = eventId,
-                    at = clock.instant(),
-                ),
+        val notifications = listOf(
+            Notification.aboutCoffeeChat(
+                recipientId = guestId,
+                kind = NotificationKind.COFFEE_CHAT_DECLINED,
+                coffeeChatId = sessionId,
+                blogId = blogId,
+                postId = originPostId,
+                actorId = hostId,
+                sourceEventId = eventId,
+                at = clock.instant(),
             ),
         )
+        writer.insertAll(notifications)
+        pushNotifications.scheduleFor(notifications)
     }
 }

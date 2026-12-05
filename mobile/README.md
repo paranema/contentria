@@ -68,5 +68,5 @@ npm run lint
 
 - **Phase 1 (완료)**: 읽기 전용 MVP (하단 탭, 홈 피드, 블로그 홈, 게시글 상세 WebView)
 - **Phase 2 (완료)**: 이메일 로그인/회원가입(Bearer 토큰 + SecureStore), 좋아요/댓글/구독, 구독 목록, 내 정보
-- **Phase 3 (진행 중)**: 알림함·커피챗(완료), Google 소셜 로그인(완료), Expo 푸시 알림
+- **Phase 3 (완료)**: 알림함·커피챗, Google 소셜 로그인, Expo 푸시 알림
 - **Phase 4**: 딥링크, 앱 아이콘·스플래시, EAS Build 스토어 배포
