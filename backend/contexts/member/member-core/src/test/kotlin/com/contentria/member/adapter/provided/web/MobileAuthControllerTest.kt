@@ -1,5 +1,6 @@
 package com.contentria.member.adapter.provided.web
 
+import com.contentria.member.adapter.provided.web.social.MobileSocialCodeCodec
 import com.contentria.member.application.provided.CompleteEmailSignUpCommand
 import com.contentria.member.application.provided.CompleteEmailSignUpUseCase
 import com.contentria.member.application.provided.IssuedSession
@@ -7,12 +8,16 @@ import com.contentria.member.application.provided.LoginWithPasswordUseCase
 import com.contentria.member.application.provided.LogoutUseCase
 import com.contentria.member.application.provided.RefreshSessionUseCase
 import com.contentria.member.application.provided.StartEmailSignUpUseCase
+import com.contentria.member.config.MemberProperties
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpStatus
 import org.springframework.mock.web.MockHttpServletRequest
+import java.time.Clock
 import java.time.Instant
+import java.time.ZoneOffset
+import java.util.Base64
 import java.util.UUID
 
 class MobileAuthControllerTest {
@@ -33,6 +38,11 @@ class MobileAuthControllerTest {
         var capturedLoginEmail: String? = null
         var capturedRefreshToken: String? = null
         var capturedLogoutToken: String? = null
+
+        val socialCodes = MobileSocialCodeCodec(
+            MemberProperties(accessToken = MemberProperties.AccessToken(Base64.getEncoder().encodeToString(ByteArray(32) { 7 }))),
+            Clock.fixed(Instant.parse("2026-12-05T11:00:00Z"), ZoneOffset.UTC),
+        )
 
         val controller = MobileAuthController(
             startSignUp = object : StartEmailSignUpUseCase {
@@ -64,6 +74,7 @@ class MobileAuthControllerTest {
                     capturedLogoutToken = refreshToken
                 }
             },
+            mobileSocialCodes = socialCodes,
         )
 
         val servletRequest = MockHttpServletRequest().apply { remoteAddr = "198.18.0.10" }
@@ -96,5 +107,11 @@ class MobileAuthControllerTest {
         val logoutRes = controller.logout(MobileLogoutRequest("new-refresh"))
         assertThat(logoutRes.statusCode).isEqualTo(HttpStatus.NO_CONTENT)
         assertThat(capturedLogoutToken).isEqualTo("new-refresh")
+
+        val code = socialCodes.issue(sampleSession("social-access", "social-refresh"))
+        val exchangeRes = controller.exchangeSocialCode(MobileSocialExchangeRequest(code))
+        assertThat(exchangeRes.statusCode).isEqualTo(HttpStatus.OK)
+        assertThat(exchangeRes.body?.accessToken).isEqualTo("social-access")
+        assertThat(exchangeRes.body?.refreshToken).isEqualTo("social-refresh")
     }
 }

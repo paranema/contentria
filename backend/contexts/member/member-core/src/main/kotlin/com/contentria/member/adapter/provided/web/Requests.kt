@@ -91,6 +91,10 @@ data class MobileLogoutRequest(
     val refreshToken: String? = null,
 )
 
+data class MobileSocialExchangeRequest(
+    @field:NotBlank val code: String,
+)
+
 /** 네이티브 모바일 클라이언트에 액세스·리프레시 토큰 쌍을 JSON으로 전달하는 응답입니다. */
 data class MobileSessionResponse(
     val accountId: UUID,

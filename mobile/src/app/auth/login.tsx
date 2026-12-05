@@ -1,5 +1,6 @@
 import { useAuth } from '@/features/member/providers/AuthProvider';
 import { colors, radius, spacing } from '@/shared/theme/tokens';
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -16,28 +17,49 @@ import {
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { login } = useAuth();
+  const { login, loginWithGoogle } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const navigateAfterLogin = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/');
+    }
+  };
+
   const handleSubmit = async () => {
-    if (!email.trim() || !password || submitting) return;
+    if (!email.trim() || !password || submitting || googleLoading) return;
     setErrorMessage(null);
     setSubmitting(true);
     try {
       await login(email.trim(), password);
-      if (router.canGoBack()) {
-        router.back();
-      } else {
-        router.replace('/');
-      }
+      navigateAfterLogin();
     } catch (e) {
       setErrorMessage(e instanceof Error ? e.message : '로그인에 실패했습니다.');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    if (submitting || googleLoading) return;
+    setErrorMessage(null);
+    setGoogleLoading(true);
+    try {
+      const signedIn = await loginWithGoogle();
+      if (signedIn) {
+        navigateAfterLogin();
+      }
+    } catch (e) {
+      setErrorMessage(e instanceof Error ? e.message : 'Google 로그인에 실패했습니다.');
+    } finally {
+      setGoogleLoading(false);
     }
   };
 
@@ -53,8 +75,35 @@ export default function LoginScreen() {
         <View style={styles.card}>
           <Text style={styles.heading}>Contentria 로그인</Text>
           <Text style={styles.subheading}>
-            이메일 계정으로 로그인하면 구독, 좋아요, 댓글을 이용할 수 있습니다.
+            Google 또는 이메일 계정으로 로그인하면 구독, 좋아요, 댓글, 커피챗을 이용할 수 있습니다.
           </Text>
+
+          <Pressable
+            onPress={() => {
+              void handleGoogleLogin();
+            }}
+            disabled={submitting || googleLoading}
+            style={({ pressed }) => [
+              styles.googleButton,
+              pressed && styles.googleButtonPressed,
+              (submitting || googleLoading) && styles.submitButtonDisabled,
+            ]}
+          >
+            {googleLoading ? (
+              <ActivityIndicator size="small" color={colors.textPrimary} />
+            ) : (
+              <>
+                <Ionicons name="logo-google" size={18} color={colors.textPrimary} />
+                <Text style={styles.googleButtonText}>Google로 계속하기</Text>
+              </>
+            )}
+          </Pressable>
+
+          <View style={styles.dividerRow}>
+            <View style={styles.dividerLine} />
+            <Text style={styles.dividerText}>또는 이메일로 로그인</Text>
+            <View style={styles.dividerLine} />
+          </View>
 
           <View style={styles.field}>
             <Text style={styles.label}>이메일</Text>
@@ -150,6 +199,39 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     color: colors.textMuted,
     marginTop: -8,
+  },
+  googleButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingVertical: 13,
+  },
+  googleButtonPressed: {
+    backgroundColor: colors.borderSubtle,
+  },
+  googleButtonText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  dividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: colors.borderSubtle,
+  },
+  dividerText: {
+    fontSize: 12,
+    color: colors.textPlaceholder,
   },
   field: {
     gap: 6,

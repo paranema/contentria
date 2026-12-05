@@ -1,6 +1,9 @@
 import { onSessionExpired } from '@/shared/api/client';
 import { clearTokens, getTokens, saveTokens } from '@/shared/api/tokenStore';
+import { API_BASE_URL } from '@/shared/config/env';
 import { useQueryClient } from '@tanstack/react-query';
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
 import {
   createContext,
   PropsWithChildren,
@@ -13,16 +16,33 @@ import {
 import {
   fetchMyProfile,
   mobileCompleteSignUp,
+  mobileExchangeSocialCode,
   mobileLogin,
   mobileLogout,
 } from '../api/memberApi';
 import { MobileSession, MyProfile } from '../types';
+
+WebBrowser.maybeCompleteAuthSession();
+
+function socialErrorMessage(code: string): string {
+  switch (code) {
+    case 'SOCIAL_EMAIL_MISSING':
+      return 'Google 계정에서 이메일 정보를 확인할 수 없습니다.';
+    case 'SOCIAL_EMAIL_NOT_VERIFIED':
+      return '이메일 인증이 완료된 Google 계정만 로그인할 수 있습니다.';
+    case 'ACCOUNT_NOT_ACTIVE':
+      return '현재 이용할 수 없는 계정 상태입니다.';
+    default:
+      return 'Google 로그인에 실패했습니다. 잠시 후 다시 시도해주세요.';
+  }
+}
 
 interface AuthContextValue {
   user: MyProfile | null;
   isAuthenticated: boolean;
   isInitializing: boolean;
   login: (email: string, password: string) => Promise<void>;
+  loginWithGoogle: () => Promise<boolean>;
   completeSignUp: (attemptId: string, code: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -94,6 +114,31 @@ export function AuthProvider({ children }: PropsWithChildren) {
     [applySession]
   );
 
+  const loginWithGoogle = useCallback(async (): Promise<boolean> => {
+    const redirectUri = Linking.createURL('auth/callback');
+    const authUrl = `${API_BASE_URL}/api/oauth2/authorization/google?redirect_uri=${encodeURIComponent(redirectUri)}`;
+    const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectUri);
+
+    if (result.type !== 'success' || !result.url) {
+      return false;
+    }
+
+    const parsed = Linking.parse(result.url);
+    const errorParam = parsed.queryParams?.error;
+    if (typeof errorParam === 'string' && errorParam.length > 0) {
+      throw new Error(socialErrorMessage(errorParam));
+    }
+
+    const codeParam = parsed.queryParams?.code;
+    if (typeof codeParam !== 'string' || codeParam.length === 0) {
+      throw new Error('Google 로그인 응답에 인증 코드가 없습니다.');
+    }
+
+    const session = await mobileExchangeSocialCode(codeParam);
+    await applySession(session);
+    return true;
+  }, [applySession]);
+
   const completeSignUp = useCallback(
     async (attemptId: string, code: string, password: string) => {
       const session = await mobileCompleteSignUp(attemptId, code.trim(), password);
@@ -126,11 +171,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
       isAuthenticated: Boolean(user),
       isInitializing,
       login,
+      loginWithGoogle,
       completeSignUp,
       logout,
       refreshProfile,
     }),
-    [user, isInitializing, login, completeSignUp, logout, refreshProfile]
+    [user, isInitializing, login, loginWithGoogle, completeSignUp, logout, refreshProfile]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

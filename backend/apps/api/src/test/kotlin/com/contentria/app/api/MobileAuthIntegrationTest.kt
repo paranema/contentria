@@ -1,11 +1,14 @@
 package com.contentria.app.api
 
+import com.contentria.app.api.FakeOidcProvider.Identity
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.web.server.LocalServerPort
 import java.net.URI
+import java.net.URLDecoder
+import java.net.URLEncoder
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
@@ -88,6 +91,73 @@ class MobileAuthIntegrationTest : ApiIntegrationTest() {
 
         val refreshAfterLogout = postJson("/auth/mobile/refresh", """{"refreshToken":"$refreshToken"}""")
         assertThat(refreshAfterLogout.statusCode()).isEqualTo(401)
+    }
+
+    @Test
+    @DisplayName("모바일 Google 소셜 로그인은 일회용 교환 코드를 딥링크로 전달하고, 교환한 Bearer 토큰으로 보호 API에 접근할 수 있다")
+    fun `mobile google login exchanges one-time code for bearer tokens`() {
+        val email = "mobile-google-${UUID.randomUUID()}@example.com"
+        val identity = Identity(
+            subject = "sub-${UUID.randomUUID()}",
+            email = email,
+            emailVerified = true,
+            picture = "https://lh3.googleusercontent.com/a/mobile=s96-c",
+        )
+        val browser = TestBrowser(port)
+        val redirectUri = "contentria://auth/callback"
+        val callback = signInWithGoogleMobile(browser, identity, redirectUri)
+
+        assertThat(callback.statusCode()).isEqualTo(302)
+        assertThat(browser.cookie("accessToken")).isNull()
+        assertThat(callback.location()).startsWith("$redirectUri?code=")
+
+        val code = URLDecoder.decode(callback.location().substringAfter("code="), Charsets.UTF_8)
+        val exchanged = postJson("/auth/mobile/social/exchange", """{"code":"$code"}""")
+        assertThat(exchanged.statusCode()).isEqualTo(200)
+        assertThat(exchanged.headers().allValues("Set-Cookie")).isEmpty()
+
+        val accessToken = exchanged.field("accessToken")
+        val profile = getWithBearer("/me/profile", accessToken)
+        assertThat(profile.statusCode()).isEqualTo(200)
+        assertThat(profile.field("email")).isEqualTo(email)
+
+        // 일회용 코드는 재사용할 수 없습니다.
+        val replayed = postJson("/auth/mobile/social/exchange", """{"code":"$code"}""")
+        assertThat(replayed.statusCode()).isEqualTo(401)
+    }
+
+    @Test
+    @DisplayName("허용되지 않은 스킴의 redirect_uri는 무시하고 기본 웹 로그인 성공 주소로 이동한다")
+    fun `disallowed mobile redirect uri is ignored`() {
+        val identity = Identity(
+            subject = "sub-${UUID.randomUUID()}",
+            email = "mobile-evil-${UUID.randomUUID()}@example.com",
+            emailVerified = true,
+        )
+        val browser = TestBrowser(port)
+        val callback = signInWithGoogleMobile(browser, identity, "https://evil.example.com/steal")
+
+        assertThat(callback.statusCode()).isEqualTo(302)
+        assertThat(callback.location()).isEqualTo(ApiTestEnvironment.LOGIN_SUCCESS_URL)
+    }
+
+    private fun signInWithGoogleMobile(
+        browser: TestBrowser,
+        identity: Identity,
+        mobileRedirectUri: String,
+    ): HttpResponse<String> {
+        val google = ApiTestEnvironment.google
+        val encoded = URLEncoder.encode(mobileRedirectUri, Charsets.UTF_8)
+        val start = browser.get("/oauth2/authorization/google?redirect_uri=$encoded")
+        assertThat(start.statusCode()).isEqualTo(302)
+
+        val authorize = URI.create(start.location())
+        val query = authorize.rawQuery.split('&').associate {
+            it.substringBefore('=') to URLDecoder.decode(it.substringAfter('='), Charsets.UTF_8)
+        }
+        val code = google.issueCode(identity, nonce = query.getValue("nonce"))
+        val state = URLEncoder.encode(query.getValue("state"), Charsets.UTF_8)
+        return browser.getAbsolute("${query.getValue("redirect_uri")}?code=$code&state=$state")
     }
 
     private fun signUpMobile(email: String): HttpResponse<String> {

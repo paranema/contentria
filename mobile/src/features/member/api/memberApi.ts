@@ -37,6 +37,14 @@ export function mobileLogout(refreshToken?: string | null): Promise<void> {
   );
 }
 
+export function mobileExchangeSocialCode(code: string): Promise<MobileSession> {
+  return apiPost<MobileSession>(
+    '/api/auth/mobile/social/exchange',
+    { code },
+    { skipAuth: true }
+  );
+}
+
 export function fetchMyProfile(): Promise<MyProfile> {
   return apiGet<MyProfile>('/api/me/profile');
 }
