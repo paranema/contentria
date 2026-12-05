@@ -2,6 +2,7 @@ import { onSessionExpired } from '@/shared/api/client';
 import { clearTokens, getTokens, saveTokens } from '@/shared/api/tokenStore';
 import { API_BASE_URL } from '@/shared/config/env';
 import { useQueryClient } from '@tanstack/react-query';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import {
@@ -24,6 +25,17 @@ import {
 import { MobileSession, MyProfile } from '../types';
 
 WebBrowser.maybeCompleteAuthSession();
+
+function buildGoogleRedirectUri(): string {
+  const hostUri = Constants.expoConfig?.hostUri;
+  const isExpoGo =
+    Constants.executionEnvironment === ExecutionEnvironment.StoreClient ||
+    Boolean(Constants.expoGoConfig);
+  if (isExpoGo && hostUri) {
+    return `exp://${hostUri}/--/auth/callback`;
+  }
+  return Linking.createURL('auth/callback');
+}
 
 function socialErrorMessage(code: string): string {
   switch (code) {
@@ -117,7 +129,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   );
 
   const loginWithGoogle = useCallback(async (): Promise<boolean> => {
-    const redirectUri = Linking.createURL('auth/callback');
+    const redirectUri = buildGoogleRedirectUri();
     const authUrl = `${API_BASE_URL}/api/oauth2/authorization/google?redirect_uri=${encodeURIComponent(redirectUri)}`;
     const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectUri);
 
