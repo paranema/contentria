@@ -37,6 +37,7 @@ interface PostRepository : Repository<Post, UUID> {
     fun findById(id: UUID): Post?
     fun delete(post: Post)
     fun existsByCategoryIdIn(categoryIds: Collection<UUID>): Boolean
+    fun countByCategoriesInBlog(blogId: UUID): List<CategoryPostCountRow>
 
 
     /** 동명의 [Post] 네임드 쿼리입니다. [pattern]은 LIKE 패턴이며, [exceptPostId]로 대상 게시글 자신의 슬러그는 제외합니다. */

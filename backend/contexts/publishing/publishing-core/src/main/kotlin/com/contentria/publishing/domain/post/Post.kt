@@ -121,6 +121,11 @@ import java.util.UUID
         "from Post p where p.blogId in ?1 group by p.blogId",
 )
 @NamedQuery(
+    name = "Post.countByCategoriesInBlog",
+    query = "select p.categoryId as categoryId, count(p) as postCount " +
+        "from Post p where p.blogId = ?1 and p.categoryId is not null group by p.categoryId",
+)
+@NamedQuery(
     name = "Post.findForAdmin",
     query = "select p.id as postId, b.id as blogId, b.slug as blogSlug, b.title as blogTitle, " +
         "b.ownerId as authorId, p.title as title, p.summary as summary, p.slug as slug, " +

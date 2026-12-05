@@ -7,15 +7,17 @@ export interface EditableCategory {
   slug: string;
   parentId: string | null;
   level: number;
+  postCount: number;
 }
 
 /** 상위와 하위 카테고리가 편집기 표시 순서대로 정렬된 API 응답을 편집용 목록으로 변환합니다. */
 export function toEditable(categories: CategoryView[]): EditableCategory[] {
-  return categories.map(({ id, name, slug, parentId }) => ({
+  return categories.map(({ id, name, slug, parentId, postCount }) => ({
     id,
     name,
     slug,
     parentId,
     level: parentId ? 1 : 0,
+    postCount: postCount ?? 0,
   }));
 }

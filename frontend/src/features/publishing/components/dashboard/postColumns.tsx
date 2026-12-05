@@ -33,7 +33,7 @@ import {
   Trash,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import {
   deletePostAction,
   hidePostAction,
@@ -73,6 +73,15 @@ function PostActions({ post }: { post: PostListItem }) {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  // 삭제 성공으로 행이 언마운트될 때 Radix Dialog가 body에 남긴 pointer-events: none이 고착되지 않도록 정리합니다.
+  useEffect(() => {
+    return () => {
+      if (document.body.style.pointerEvents === 'none') {
+        document.body.style.pointerEvents = '';
+      }
+    };
+  }, []);
+
   const run = (action: () => Promise<ActionResult<unknown>>, onDone?: () => void) => {
     startTransition(async () => {
       const result = await action();
@@ -107,7 +116,7 @@ function PostActions({ post }: { post: PostListItem }) {
           </Button>
         )}
 
-        <DropdownMenu>
+        <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="h-8 w-8 p-0 text-gray-500" disabled={isPending}>
               <span className="sr-only">작업 메뉴 열기</span>
@@ -171,7 +180,7 @@ function PostActions({ post }: { post: PostListItem }) {
 
             <DropdownMenuItem
               className="cursor-pointer text-red-600 focus:bg-red-50 focus:text-red-600"
-              onClick={() => setIsDeleteOpen(true)}
+              onSelect={() => setIsDeleteOpen(true)}
             >
               <Trash className="mr-2 h-4 w-4" />
               삭제

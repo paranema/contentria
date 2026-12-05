@@ -66,9 +66,14 @@ class CategoryTreeService(
         return blog.id
     }
 
-    private fun CategoryTree.view() = CategoryTreeView(
-        blogId = blogId,
-        version = checkNotNull(version) { "A stored tree has a version" },
-        categories = categories.map { CategoryView(it.id, it.name, it.slug, it.parentId, it.displayOrder) },
-    )
+    private fun CategoryTree.view(): CategoryTreeView {
+        val postCounts = posts.countByCategoriesInBlog(blogId).associate { it.categoryId to it.postCount }
+        return CategoryTreeView(
+            blogId = blogId,
+            version = checkNotNull(version) { "A stored tree has a version" },
+            categories = categories.map {
+                CategoryView(it.id, it.name, it.slug, it.parentId, it.displayOrder, postCounts[it.id] ?: 0L)
+            },
+        )
+    }
 }

@@ -35,6 +35,11 @@ interface BlogPostCountRow {
     val privateCount: Long
 }
 
+interface CategoryPostCountRow {
+    val categoryId: UUID
+    val postCount: Long
+}
+
 interface AdminPostRow {
     val postId: UUID
     val blogId: UUID

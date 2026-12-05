@@ -556,6 +556,12 @@ body {
   justify-content: flex-end;
 }
 
+/* 마크다운 소스모드에서 빈 문서일 때도 넓은 영역을 클릭해 바로 입력할 수 있도록 최소 높이를 확보합니다. */
+.mdxeditor .mdxeditor-source-editor .cm-editor,
+.mdxeditor .mdxeditor-source-editor .cm-content {
+  min-height: 420px;
+}
+
 /* Edge·IE의 기본 비밀번호 표시 및 지우기 아이콘을 숨깁니다. */
 input::-ms-reveal,
 input::-ms-clear {
