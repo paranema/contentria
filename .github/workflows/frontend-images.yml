@@ -114,3 +114,68 @@ jobs:
         env:
           IMAGE: ${{ steps.image.outputs.name }}:${{ steps.image.outputs.version }}
         run: printf -- "- \`%s\` (linux/amd64, linux/arm64)\n" "$IMAGE" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-pr:
+    name: Open GitOps deploy PR (frontend)
+    needs: image
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check out main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - name: Update GitOps image tag and open PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: deploy/frontend-image
+        run: |
+          set -euo pipefail
+          VERSION="sha-${GITHUB_SHA:0:12}"
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/contentria-frontend:${VERSION}"
+          FILES=(
+            "infra/gitops/03-services/contentria-frontend-web/overlays/dev/kustomization.yaml"
+            "infra/gitops/03-services/contentria-frontend-web/overlays/prod/kustomization.yaml"
+          )
+
+          for f in "${FILES[@]}"; do
+            sed -i -E "s|^([[:space:]]*newTag:[[:space:]]*).*|\1${VERSION}|" "$f"
+          done
+
+          if git diff --quiet -- "${FILES[@]}"; then
+            echo "GitOps 매니페스트가 이미 ${VERSION}입니다."
+            exit 0
+          fi
+
+          git checkout -B "$BRANCH"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "${FILES[@]}"
+          git commit -m "chore(gitops): frontend 이미지 태그를 ${VERSION}로 갱신"
+          git push --force origin "$BRANCH"
+
+          TITLE="chore(gitops): frontend 이미지 태그를 ${VERSION}로 갱신"
+          BODY=$(cat <<EOF
+          ## 요약
+          \`main\` 커밋(\`${GITHUB_SHA:0:12}\`)에서 빌드된 새 프론트엔드 이미지를 GitOps \`dev\`·\`prod\` 오버레이에 반영합니다.
+
+          ## 반영 이미지
+          - \`${IMAGE}\`
+
+          ## 수정 파일
+          - \`infra/gitops/03-services/contentria-frontend-web/overlays/dev/kustomization.yaml\`
+          - \`infra/gitops/03-services/contentria-frontend-web/overlays/prod/kustomization.yaml\`
+          EOF
+          )
+
+          PR_NUM=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
+          if [ -n "$PR_NUM" ]; then
+            gh pr edit "$PR_NUM" --title "$TITLE" --body "$BODY"
+          else
+            gh pr create --base main --head "$BRANCH" --title "$TITLE" --body "$BODY"
+          fi
