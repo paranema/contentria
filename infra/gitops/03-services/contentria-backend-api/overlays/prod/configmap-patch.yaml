@@ -10,4 +10,4 @@ data:
   MEMBER_SOCIAL_LINK_RESULT_URL: "https://www.contentria.com/dashboard/settings"
   NOTIFICATION_COFFEE_CHAT_URL: "https://www.contentria.com/dashboard/coffee-chats"
   MEDIA_PUBLIC_BASE_URL: "https://images.contentria.com"
-  R2_BUCKET_NAME: "contentria-media"
+  CLOUDFLARE_R2_BUCKET_NAME: "contentria-media"

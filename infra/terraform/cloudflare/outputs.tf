@@ -1,5 +1,5 @@
 output "media_bucket_name" {
-  description = "R2 미디어 버킷 이름입니다(R2_BUCKET_NAME)."
+  description = "R2 미디어 버킷 이름입니다(CLOUDFLARE_R2_BUCKET_NAME)."
   value       = cloudflare_r2_bucket.media.name
 }
 
@@ -9,7 +9,7 @@ output "media_public_base_url" {
 }
 
 output "video_queue_id" {
-  description = "영상 변환 작업 큐 ID입니다(contentria-backend-worker 시크릿의 CF_QUEUE_ID에 반영)."
+  description = "영상 변환 작업 큐 ID입니다(contentria-backend-worker 시크릿의 CLOUDFLARE_QUEUE_ID에 반영)."
   value       = cloudflare_queue.video_transcode.queue_id
 }
 

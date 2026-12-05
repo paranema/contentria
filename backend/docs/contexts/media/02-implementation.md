@@ -96,7 +96,7 @@
 | 프로퍼티                                                                    | 환경 변수                                              | 기본값                                    |
 | --------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------- |
 | `poll-interval`                                                             | `WORKER_POLL_INTERVAL`                                 | `5s`                                      |
-| `queue.account-id`, `queue.queue-id`, `queue.api-token`                     | `CLOUDFLARE_ACCOUNT_ID`, `CF_QUEUE_ID`, `CF_API_TOKEN` | 없음 (Queues 편집 권한 토큰 사용)         |
+| `queue.account-id`, `queue.queue-id`, `queue.api-token`                     | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_QUEUE_ID`, `CLOUDFLARE_QUEUE_API_TOKEN` | 없음 (Queues 편집 권한 토큰 사용)         |
 | `queue.visibility-timeout`, `queue.batch-size`                              | -                                                      | `30m`, `1` (최대 변환 시간보다 길게 설정) |
 | `transcode.ffmpeg-path`, `transcode.ffprobe-path`                           | `FFMPEG_PATH`, `FFPROBE_PATH`                          | `ffmpeg`, `ffprobe`                       |
 | `transcode.max-duration`, `transcode.process-timeout`, `transcode.work-dir` | -                                                      | `5m`, `20m`, JVM 임시 디렉터리            |
