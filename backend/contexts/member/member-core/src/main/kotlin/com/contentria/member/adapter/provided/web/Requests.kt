@@ -1,5 +1,6 @@
 package com.contentria.member.adapter.provided.web
 
+import com.contentria.member.application.provided.IssuedSession
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Pattern
@@ -81,6 +82,33 @@ data class RenameProfileRequest(
 
 /** 토큰 원문은 쿠키로만 전달하며, 응답 본문에는 로그인한 계정 ID와 액세스 토큰 만료 시각만 담습니다. */
 data class SessionResponse(val accountId: UUID, val accessTokenExpiresAt: Instant)
+
+data class MobileRefreshRequest(
+    @field:NotBlank val refreshToken: String,
+)
+
+data class MobileLogoutRequest(
+    val refreshToken: String? = null,
+)
+
+/** 네이티브 모바일 클라이언트에 액세스·리프레시 토큰 쌍을 JSON으로 전달하는 응답입니다. */
+data class MobileSessionResponse(
+    val accountId: UUID,
+    val accessToken: String,
+    val accessTokenExpiresAt: Instant,
+    val refreshToken: String,
+    val refreshTokenExpiresAt: Instant,
+) {
+    companion object {
+        fun from(session: IssuedSession): MobileSessionResponse = MobileSessionResponse(
+            accountId = session.accountId,
+            accessToken = session.accessToken,
+            accessTokenExpiresAt = session.accessTokenExpiresAt,
+            refreshToken = session.refreshToken,
+            refreshTokenExpiresAt = session.refreshTokenExpiresAt,
+        )
+    }
+}
 
 data class MyCredentialsResponse(val providers: List<String>)
 
