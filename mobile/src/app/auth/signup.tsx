@@ -1,6 +1,7 @@
 import { mobileStartSignUp } from '@/features/member/api/memberApi';
 import { useAuth } from '@/features/member/providers/AuthProvider';
 import { colors, radius, spacing } from '@/shared/theme/tokens';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -14,6 +15,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
+
+const CONTENTRIA_LOGO = require('../../../assets/images/icon.png');
 
 export default function SignUpScreen() {
   const router = useRouter();
@@ -67,8 +70,12 @@ export default function SignUpScreen() {
         contentContainerStyle={styles.container}
         keyboardShouldPersistTaps="handled"
       >
+        <View style={styles.brandHeader}>
+          <Image source={CONTENTRIA_LOGO} style={styles.logo} contentFit="contain" />
+          <Text style={styles.pageTitle}>회원가입</Text>
+        </View>
+
         <View style={styles.card}>
-          <Text style={styles.heading}>이메일 회원가입</Text>
           <Text style={styles.subheading}>
             {attemptId
               ? `${email.trim()} 주소로 6자리 인증 코드를 보냈습니다.`
@@ -195,6 +202,20 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     justifyContent: 'center',
   },
+  brandHeader: {
+    alignItems: 'center',
+    marginBottom: spacing.xl,
+    gap: spacing.md,
+  },
+  logo: {
+    width: 72,
+    height: 72,
+  },
+  pageTitle: {
+    fontSize: 26,
+    fontWeight: '800',
+    color: colors.textPrimary,
+  },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
@@ -203,16 +224,10 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
     gap: spacing.lg,
   },
-  heading: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: colors.textPrimary,
-  },
   subheading: {
     fontSize: 13,
     lineHeight: 19,
     color: colors.textMuted,
-    marginTop: -8,
   },
   field: {
     gap: 6,
