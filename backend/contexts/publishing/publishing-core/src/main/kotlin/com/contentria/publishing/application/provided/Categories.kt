@@ -23,4 +23,11 @@ data class EditCategoryTreeCommand(
 /** 표시 순서에 따라 각 상위 카테고리와 그 하위 카테고리를 이어서 나열한 트리 뷰입니다. */
 data class CategoryTreeView(val blogId: UUID, val version: Long, val categories: List<CategoryView>)
 
-data class CategoryView(val id: UUID, val name: String, val slug: String, val parentId: UUID?, val displayOrder: Int)
+data class CategoryView(
+    val id: UUID,
+    val name: String,
+    val slug: String,
+    val parentId: UUID?,
+    val displayOrder: Int,
+    val postCount: Long = 0,
+)

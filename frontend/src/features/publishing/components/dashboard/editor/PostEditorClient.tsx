@@ -216,6 +216,22 @@ export function PostEditorClient({
       return;
     }
 
+    const editorContainer = (target.closest('.mdxeditor') ??
+      e.currentTarget.querySelector('.mdxeditor')) as HTMLElement | null;
+
+    // 소스모드(CodeMirror)가 활성화되어 있으면 숨겨진 리치텍스트 에디터로 포커스를 빼앗지 않습니다.
+    const sourceEditor = editorContainer?.querySelector(
+      '.mdxeditor-source-editor'
+    ) as HTMLElement | null;
+    if (sourceEditor) {
+      if (target.closest('.cm-content')) {
+        return;
+      }
+      const cmContent = sourceEditor.querySelector('.cm-content') as HTMLElement | null;
+      cmContent?.focus();
+      return;
+    }
+
     if (
       target.getAttribute('contenteditable') === 'true' ||
       target.closest('[contenteditable="true"]')
@@ -226,8 +242,12 @@ export function PostEditorClient({
     editorRef.current?.focus();
 
     setTimeout(() => {
-      const editorContainer = target.closest('.mdxeditor') as HTMLElement;
-      const editableEl = editorContainer?.querySelector('[contenteditable="true"]') as HTMLElement;
+      const richTextContainer = editorContainer?.querySelector(
+        '.mdxeditor-rich-text-editor'
+      ) as HTMLElement | null;
+      const editableEl = (richTextContainer ?? editorContainer)?.querySelector(
+        '[contenteditable="true"]'
+      ) as HTMLElement | null;
 
       if (editableEl) {
         const clickY = e.clientY;

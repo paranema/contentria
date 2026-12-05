@@ -34,6 +34,7 @@ export interface CategoryView {
   slug: string;
   parentId: string | null;
   displayOrder: number;
+  postCount?: number;
 }
 
 /** 편집기가 불러온 버전과 함께 전송하는 전체 카테고리 트리 수정 요청입니다. */
