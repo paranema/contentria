@@ -19,6 +19,7 @@ import {
   mobileExchangeSocialCode,
   mobileLogin,
   mobileLogout,
+  renameMyProfile,
 } from '../api/memberApi';
 import { MobileSession, MyProfile } from '../types';
 
@@ -46,6 +47,7 @@ interface AuthContextValue {
   completeSignUp: (attemptId: string, code: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+  renameProfile: (displayName: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -165,6 +167,15 @@ export function AuthProvider({ children }: PropsWithChildren) {
     setUser(profile);
   }, []);
 
+  const renameProfile = useCallback(
+    async (displayName: string) => {
+      const updated = await renameMyProfile(displayName.trim());
+      setUser(updated);
+      void queryClient.invalidateQueries({ queryKey: ['member', 'publicProfiles'] });
+    },
+    [queryClient]
+  );
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
@@ -175,8 +186,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
       completeSignUp,
       logout,
       refreshProfile,
+      renameProfile,
     }),
-    [user, isInitializing, login, loginWithGoogle, completeSignUp, logout, refreshProfile]
+    [user, isInitializing, login, loginWithGoogle, completeSignUp, logout, refreshProfile, renameProfile]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
