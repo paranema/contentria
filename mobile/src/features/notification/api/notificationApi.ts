@@ -1,5 +1,5 @@
-import { apiGet, apiPost } from '@/shared/api/client';
-import { NotificationPage, UnreadCount } from '../types';
+import { apiDelete, apiGet, apiPost, apiPut } from '@/shared/api/client';
+import { NotificationPage, PushPlatform, UnreadCount } from '../types';
 
 export function fetchNotifications(cursor?: string | null): Promise<NotificationPage> {
   const params = new URLSearchParams();
@@ -18,4 +18,13 @@ export function markNotificationRead(notificationId: string): Promise<void> {
 
 export function markAllNotificationsRead(): Promise<void> {
   return apiPost<void>('/api/me/notifications/read-all');
+}
+
+export function registerPushToken(token: string, platform: PushPlatform): Promise<void> {
+  return apiPut<void>('/api/me/notifications/push-tokens', { token, platform });
+}
+
+export function unregisterPushToken(token: string): Promise<void> {
+  const params = new URLSearchParams({ token });
+  return apiDelete<void>(`/api/me/notifications/push-tokens?${params.toString()}`);
 }

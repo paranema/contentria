@@ -16,6 +16,7 @@ import java.util.UUID
 class NewPostNotifier(
     private val interaction: InteractionClient,
     private val writer: NotificationWriter,
+    private val pushNotifications: PushNotificationService,
     private val clock: Clock,
 ) {
 
@@ -26,6 +27,8 @@ class NewPostNotifier(
     @Transactional
     fun notify(eventId: UUID, postId: UUID, blogId: UUID, subscribers: List<UUID>) {
         val at = clock.instant()
-        writer.insertAll(subscribers.map { Notification.newPost(it, postId, blogId, eventId, at) })
+        val notifications = subscribers.map { Notification.newPost(it, postId, blogId, eventId, at) }
+        writer.insertAll(notifications)
+        pushNotifications.scheduleFor(notifications)
     }
 }

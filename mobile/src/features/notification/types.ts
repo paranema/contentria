@@ -26,3 +26,5 @@ export interface NotificationPage {
 export interface UnreadCount {
   count: number;
 }
+
+export type PushPlatform = 'IOS' | 'ANDROID';

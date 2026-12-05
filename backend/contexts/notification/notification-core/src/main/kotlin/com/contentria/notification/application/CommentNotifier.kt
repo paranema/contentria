@@ -12,6 +12,7 @@ import java.util.UUID
 @Service
 class CommentNotifier(
     private val writer: NotificationWriter,
+    private val pushNotifications: PushNotificationService,
     private val clock: Clock,
 ) {
 
@@ -26,10 +27,10 @@ class CommentNotifier(
         parentCommenterId: UUID?,
     ) {
         val at = clock.instant()
-        writer.insertAll(
-            CommentRecipients.of(commenterId, blogOwnerId, parentCommenterId).map { recipient ->
-                Notification.aboutComment(recipient, postId, blogId, commentId, commenterId, eventId, at)
-            },
-        )
+        val notifications = CommentRecipients.of(commenterId, blogOwnerId, parentCommenterId).map { recipient ->
+            Notification.aboutComment(recipient, postId, blogId, commentId, commenterId, eventId, at)
+        }
+        writer.insertAll(notifications)
+        pushNotifications.scheduleFor(notifications)
     }
 }

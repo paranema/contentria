@@ -15,6 +15,7 @@ class NotificationWebExceptionHandler {
     fun handle(e: NotificationException): ResponseEntity<ErrorResponse> = when (e) {
         is NotificationException.NotFound -> error(HttpStatus.NOT_FOUND, "NOTIFICATION_NOT_FOUND", "No such notification.")
         is NotificationException.InvalidCursor -> error(HttpStatus.BAD_REQUEST, "INVALID_CURSOR", "The page cursor is not valid.")
+        is NotificationException.InvalidPushToken -> error(HttpStatus.BAD_REQUEST, "INVALID_PUSH_TOKEN", "The Expo push token is not valid.")
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException::class)

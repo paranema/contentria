@@ -10,4 +10,7 @@ sealed class NotificationException(message: String) : DomainException(message) {
 
     class InvalidCursor :
         NotificationException("Not a page cursor")
+
+    class InvalidPushToken :
+        NotificationException("Not a valid Expo push token")
 }
