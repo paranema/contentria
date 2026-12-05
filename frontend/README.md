@@ -21,7 +21,7 @@ Next.js App Router 기반의 Contentria 웹 프론트엔드입니다. 공개 블
 
 ## 프로젝트 구조
 
-단방향 계층(`app → features → shared`)과 도메인 단위 모듈 격리를 결합한 **기능 기반 아키텍처(Feature-based Architecture)**를 따르며, 브라우저가 백엔드 REST API를 직접 호출하지 않고 Next.js 서버(Server Component·Server Action)를 경유하는 **BFF(Backend For Frontend)** 패턴으로 동작합니다.
+단방향 계층(`app → features → shared`)과 도메인 단위 모듈 격리를 결합한 **기능 기반 아키텍처**(Feature-based Architecture)를 따르며, 브라우저가 백엔드 REST API를 직접 호출하지 않고 Next.js 서버(Server Component·Server Action)를 경유하는 **BFF(Backend For Frontend)** 패턴으로 동작합니다.
 
 ### 기능 모듈
 
