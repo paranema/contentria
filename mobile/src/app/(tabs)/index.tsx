@@ -130,6 +130,7 @@ export default function HomeFeedScreen() {
                   params: {
                     blogSlug: item.blogSlug,
                     postSlug: item.slug,
+                    postId: item.postId,
                     title: item.title,
                   },
                 })
