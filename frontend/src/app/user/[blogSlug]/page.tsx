@@ -14,6 +14,9 @@ import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import VisitTracker from '@/features/analytics/components/VisitTracker';
 
+// rewrites(/@:blogSlug) 경로에서 쿼리 스트링(?category=) 전환 시 캐시된 이전 목록이 재사용되지 않도록 동적 렌더링합니다.
+export const dynamic = 'force-dynamic';
+
 interface UserBlogPageProps {
   params: Promise<{
     blogSlug: string;
@@ -105,6 +108,7 @@ export default async function BlogPage({ params, searchParams }: UserBlogPagePro
                 <div className="mb-1 flex flex-wrap items-center gap-1.5 text-xs text-gray-500">
                   <Link
                     href={`/@${blogSlug}`}
+                    prefetch={false}
                     className="font-medium transition-colors hover:text-indigo-600"
                   >
                     전체 글
@@ -114,6 +118,7 @@ export default async function BlogPage({ params, searchParams }: UserBlogPagePro
                       <span className="text-gray-300">/</span>
                       <Link
                         href={`/@${blogSlug}?category=${encodeURIComponent(activeTopCategory.slug)}`}
+                        prefetch={false}
                         className="font-medium transition-colors hover:text-indigo-600"
                       >
                         {activeTopCategory.name}
@@ -140,6 +145,7 @@ export default async function BlogPage({ params, searchParams }: UserBlogPagePro
               <div className="flex flex-wrap items-center gap-2">
                 <Link
                   href={`/@${blogSlug}`}
+                  prefetch={false}
                   className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                     !activeCategory
                       ? 'bg-indigo-600 text-white shadow-sm'
@@ -154,6 +160,7 @@ export default async function BlogPage({ params, searchParams }: UserBlogPagePro
                     <Link
                       key={top.id}
                       href={`/@${blogSlug}?category=${encodeURIComponent(top.slug)}`}
+                      prefetch={false}
                       className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                         isSelected
                           ? 'bg-indigo-600 text-white shadow-sm'
@@ -170,6 +177,7 @@ export default async function BlogPage({ params, searchParams }: UserBlogPagePro
                 <div className="flex flex-wrap items-center gap-1.5 pl-0.5">
                   <Link
                     href={`/@${blogSlug}?category=${encodeURIComponent(activeTopCategory.slug)}`}
+                    prefetch={false}
                     className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
                       activeCategory?.id === activeTopCategory.id
                         ? 'bg-indigo-50 font-semibold text-indigo-700'
@@ -184,6 +192,7 @@ export default async function BlogPage({ params, searchParams }: UserBlogPagePro
                       <Link
                         key={sub.id}
                         href={`/@${blogSlug}?category=${encodeURIComponent(sub.slug)}`}
+                        prefetch={false}
                         className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
                           isSubActive
                             ? 'bg-indigo-50 font-semibold text-indigo-700'
