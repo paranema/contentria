@@ -102,20 +102,26 @@ export async function generateMetadata({ params }: PostDetailPageProps): Promise
     (): Record<string, PostMediaPreview> => ({})
   );
   const ogImage = previews[lookup.post.postId]?.thumbnailUrl ?? undefined;
+  const images = ogImage
+    ? [{ url: ogImage }]
+    : [{ url: '/opengraph-image', width: 1200, height: 630, alt: lookup.post.title }];
 
   return {
     title: lookup.post.title,
     description,
     openGraph: {
+      type: 'article',
+      siteName: 'Contentria',
+      locale: 'ko_KR',
       title: lookup.post.title,
       description,
-      ...(ogImage ? { images: [{ url: ogImage }] } : {}),
+      images,
     },
     twitter: {
-      card: ogImage ? 'summary_large_image' : 'summary',
+      card: 'summary_large_image',
       title: lookup.post.title,
       description,
-      ...(ogImage ? { images: [ogImage] } : {}),
+      images: [ogImage ?? '/opengraph-image'],
     },
   };
 }
