@@ -23,6 +23,7 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="blogs/[blogSlug]/index" options={{ title: '블로그' }} />
             <Stack.Screen name="blogs/[blogSlug]/[postSlug]" options={{ title: '게시글' }} />
+            <Stack.Screen name="coffeechats/[sessionId]" options={{ title: '커피챗' }} />
             <Stack.Screen name="auth/login" options={{ title: '로그인' }} />
             <Stack.Screen name="auth/signup" options={{ title: '회원가입' }} />
           </Stack>

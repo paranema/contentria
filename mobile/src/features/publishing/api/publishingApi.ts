@@ -1,5 +1,5 @@
 import { apiGet } from '@/shared/api/client';
-import { BlogView, CategoryTreeView, PostPage } from '../types';
+import { BlogView, CategoryTreeView, PostPage, PublishedTitle } from '../types';
 
 const enc = encodeURIComponent;
 
@@ -25,4 +25,11 @@ export function fetchBlogPosts(
   const params = new URLSearchParams({ page: String(page) });
   if (categorySlug) params.set('category', categorySlug);
   return apiGet<PostPage>(`/api/blogs/${enc(blogSlug)}/posts?${params.toString()}`);
+}
+
+export function fetchPostTitles(ids: string[]): Promise<PublishedTitle[]> {
+  if (ids.length === 0) return Promise.resolve([]);
+  const unique = Array.from(new Set(ids)).slice(0, 100);
+  const params = new URLSearchParams({ ids: unique.join(',') });
+  return apiGet<PublishedTitle[]>(`/api/posts/titles?${params.toString()}`);
 }
