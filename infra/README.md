@@ -40,14 +40,14 @@ flowchart LR
 
 ```text
 infra/
-├── terraform/   클라우드(AWS) 가상 리소스 프로비저닝
+├── terraform/   클라우드(AWS·Cloudflare) 리소스 프로비저닝
 ├── ansible/     노드 OS 설정, Kubespray 클러스터 구축 및 Argo CD 설치
 ├── gitops/      Argo CD 선언적 배포 매니페스트 (플랫폼 및 서비스)
 ├── secrets/     보안 자격 증명 템플릿 및 수동 배포 매니페스트
 └── database/    PostgreSQL 초기 DB·롤·스키마·권한 생성 SQL (슈퍼유저 1회 실행)
 ```
 
-상세 가이드는 [Terraform](terraform/aws/README.md), [Ansible](ansible/README.md), [GitOps](gitops/README.md), [Secrets](secrets/README.md) 문서를 참고합니다.
+상세 가이드는 [Terraform (AWS)](terraform/aws/README.md), [Terraform (Cloudflare)](terraform/cloudflare/README.md), [Ansible](ansible/README.md), [GitOps](gitops/README.md), [Secrets](secrets/README.md) 문서를 참고합니다.
 
 ## 자동화 명령어
 
@@ -80,6 +80,8 @@ infra/
 | `make tf-output`    | 배포된 노드의 공인·사설 IP 및 접속 정보 조회                       |
 | `make tf-inventory` | Terraform 출력에서 `ansible/inventories/aws/hosts.yml` 생성        |
 | `make tf-destroy`   | 지정된 `ENV` 환경의 AWS 리소스 삭제                                |
+
+Cloudflare 리소스(R2 버킷·커스텀 도메인·CORS·수명 규칙, Queues, 웹 DNS)는 동일한 패턴의 `make cf-*` 명령(`cf-init`, `cf-fmt`, `cf-validate`, `cf-test`, `cf-plan`, `cf-apply`, `cf-output`, `cf-destroy`)으로 관리합니다.
 
 ### Ansible 명령어
 

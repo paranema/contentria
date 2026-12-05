@@ -7,6 +7,7 @@ PLATFORM ?= aws
 GITOPS_ENV ?=
 AWS_PROFILE ?= contentria
 TF_AWS_DIR := terraform/aws
+TF_CF_DIR := terraform/cloudflare
 ANSIBLE_DIR := ansible
 SSH_DIR ?= $(HOME)/.ssh/contentria
 # Colima 등 Linux VM 기반 Docker가 macOS 기본 TMPDIR(/var/folders)을 마운트하지 못하므로 $HOME 하위를 사용합니다
@@ -22,6 +23,7 @@ RESET := \033[0m
 
 .PHONY: help \
 	tf-init tf-fmt tf-validate tf-test tf-workspace tf-plan tf-apply tf-destroy tf-output tf-inventory \
+	cf-init cf-fmt cf-validate cf-test cf-workspace cf-plan cf-apply cf-destroy cf-output \
 	_check-ansible-inventory ansible-ee ansible-verify ansible-prepare ansible-cluster ansible-argocd ansible-gitops ansible-all
 
 help: ## 사용 가능한 명령어 목록을 표시합니다
@@ -77,6 +79,51 @@ tf-output: tf-workspace ## 배포된 노드 접속 정보(공인/사설 IP 등)�
 tf-inventory: tf-workspace ## Terraform 배포 결과에서 Ansible hosts.yml 인벤토리를 생성합니다
 	@echo -e "인벤토리 추출: $(CYAN)$(ANSIBLE_DIR)/inventories/aws/hosts.yml$(RESET)"
 	@terraform -chdir=$(TF_AWS_DIR) output -raw ansible_inventory > $(ANSIBLE_DIR)/inventories/aws/hosts.yml
+
+# ==============================================================================
+# Terraform (Cloudflare)
+# ==============================================================================
+
+cf-init: ## Cloudflare Terraform 프로바이더를 초기화합니다
+	terraform -chdir=$(TF_CF_DIR) init
+
+cf-fmt: ## Cloudflare Terraform 코드 포맷을 검사합니다
+	terraform -chdir=$(TF_CF_DIR) fmt -check -recursive
+
+cf-validate: ## Cloudflare Terraform 구문 유효성을 검사합니다
+	terraform -chdir=$(TF_CF_DIR) validate
+
+cf-test: ## Cloudflare Terraform 단위 테스트(mock provider)를 실행합니다
+	terraform -chdir=$(TF_CF_DIR) test
+
+cf-workspace: ## Cloudflare 대상 Workspace($(ENV))를 선택하거나 신규 생성합니다
+	@echo -e "Cloudflare Terraform workspace: $(CYAN)$(ENV)$(RESET)"
+	@terraform -chdir=$(TF_CF_DIR) workspace select $(ENV) 2>/dev/null || terraform -chdir=$(TF_CF_DIR) workspace new $(ENV)
+
+cf-plan: cf-workspace ## Cloudflare 리소스 실행 계획을 수립합니다 (예: make cf-plan ENV=dev)
+	@if [ ! -f "$(TF_CF_DIR)/$(VAR_FILE)" ]; then \
+		echo -e "오류: 변수 파일 '$(TF_CF_DIR)/$(VAR_FILE)'이 존재하지 않습니다."; \
+		echo -e "  cp $(TF_CF_DIR)/terraform.example.tfvars $(TF_CF_DIR)/$(VAR_FILE)"; \
+		exit 1; \
+	fi
+	terraform -chdir=$(TF_CF_DIR) plan -var-file=$(VAR_FILE) -out=$(PLAN_FILE)
+
+cf-apply: cf-workspace ## Cloudflare 실행 계획을 적용합니다
+	@if [ ! -f "$(TF_CF_DIR)/$(PLAN_FILE)" ]; then \
+		echo -e "오류: 실행 계획 파일 '$(TF_CF_DIR)/$(PLAN_FILE)'이 없습니다. 먼저 'make cf-plan ENV=$(ENV)'를 실행하세요."; \
+		exit 1; \
+	fi
+	terraform -chdir=$(TF_CF_DIR) apply $(PLAN_FILE)
+
+cf-destroy: cf-workspace ## Cloudflare 리소스를 삭제합니다
+	@if [ ! -f "$(TF_CF_DIR)/$(VAR_FILE)" ]; then \
+		echo -e "오류: 변수 파일 '$(TF_CF_DIR)/$(VAR_FILE)'이 존재하지 않습니다."; \
+		exit 1; \
+	fi
+	terraform -chdir=$(TF_CF_DIR) destroy -var-file=$(VAR_FILE)
+
+cf-output: cf-workspace ## Cloudflare 리소스 출력값(버킷, 공개 URL, Queue ID 등)을 표시합니다
+	terraform -chdir=$(TF_CF_DIR) output
 
 # ==============================================================================
 # Ansible (Kubespray & Playbooks)
