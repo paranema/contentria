@@ -32,19 +32,26 @@ class SocialLoginSuccessHandler(
     private val login: LoginWithSocialProviderUseCase,
     private val link: LinkSocialProviderUseCase,
     private val cookies: SessionCookies,
+    private val mobileCodes: MobileSocialCodeCodec,
     private val redirects: SocialLoginRedirects,
 ) : AuthenticationSuccessHandler {
 
     override fun onAuthenticationSuccess(request: HttpServletRequest, response: HttpServletResponse, authentication: Authentication) {
         val authorizationRequest = SignedAuthorizationRequestRepository.completed(request)
         val intent = SocialLoginIntent.of(authorizationRequest)
+        val mobileRedirectUri = SocialLoginIntent.mobileRedirectUriOf(authorizationRequest)
 
         val target = try {
             val identity = identityOf(authentication as OAuth2AuthenticationToken)
             when (intent) {
                 SocialLoginIntent.LOGIN -> {
-                    cookies.write(response, login.login(identity))
-                    redirects.loginSucceeded()
+                    val session = login.login(identity)
+                    if (mobileRedirectUri != null) {
+                        redirects.mobileSucceeded(mobileRedirectUri, mobileCodes.issue(session))
+                    } else {
+                        cookies.write(response, session)
+                        redirects.loginSucceeded()
+                    }
                 }
                 SocialLoginIntent.LINK -> {
                     val accountId = SocialLoginIntent.linkingAccountOf(authorizationRequest)
@@ -54,10 +61,18 @@ class SocialLoginSuccessHandler(
                 }
             }
         } catch (e: DomainException) {
-            redirects.failed(intent, errorCodeOf(e))
+            if (mobileRedirectUri != null) {
+                redirects.mobileFailed(mobileRedirectUri, errorCodeOf(e))
+            } else {
+                redirects.failed(intent, errorCodeOf(e))
+            }
         } catch (e: DataIntegrityViolationException) {
             // 두 요청이 동시에 애플리케이션 검증을 통과해 DB 유일성 제약조건에 걸린 경우를 처리합니다.
-            redirects.failed(intent, FAILED)
+            if (mobileRedirectUri != null) {
+                redirects.mobileFailed(mobileRedirectUri, FAILED)
+            } else {
+                redirects.failed(intent, FAILED)
+            }
         }
         response.sendRedirect(target)
     }
@@ -98,8 +113,15 @@ class SocialLoginSuccessHandler(
 class SocialLoginFailureHandler(private val redirects: SocialLoginRedirects) : AuthenticationFailureHandler {
 
     override fun onAuthenticationFailure(request: HttpServletRequest, response: HttpServletResponse, exception: AuthenticationException) {
-        val intent = SocialLoginIntent.of(SignedAuthorizationRequestRepository.completed(request))
-        response.sendRedirect(redirects.failed(intent, "SOCIAL_LOGIN_FAILED"))
+        val authorizationRequest = SignedAuthorizationRequestRepository.completed(request)
+        val intent = SocialLoginIntent.of(authorizationRequest)
+        val mobileRedirectUri = SocialLoginIntent.mobileRedirectUriOf(authorizationRequest)
+        val target = if (mobileRedirectUri != null) {
+            redirects.mobileFailed(mobileRedirectUri, "SOCIAL_LOGIN_FAILED")
+        } else {
+            redirects.failed(intent, "SOCIAL_LOGIN_FAILED")
+        }
+        response.sendRedirect(target)
     }
 }
 
@@ -108,6 +130,10 @@ class SocialLoginFailureHandler(private val redirects: SocialLoginRedirects) : A
 class SocialLoginRedirects(private val properties: MemberProperties) {
 
     fun loginSucceeded(): String = properties.social.loginSuccessUrl
+
+    fun mobileSucceeded(redirectUri: String, code: String): String = withQuery(redirectUri, "code", code)
+
+    fun mobileFailed(redirectUri: String, code: String): String = withQuery(redirectUri, "error", code)
 
     fun linked(): String = withQuery(properties.social.linkResultUrl, "linked", "true")
 

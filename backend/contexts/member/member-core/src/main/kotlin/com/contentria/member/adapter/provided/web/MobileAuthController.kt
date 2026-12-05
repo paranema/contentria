@@ -1,5 +1,6 @@
 package com.contentria.member.adapter.provided.web
 
+import com.contentria.member.adapter.provided.web.social.MobileSocialCodeCodec
 import com.contentria.member.application.provided.CompleteEmailSignUpCommand
 import com.contentria.member.application.provided.CompleteEmailSignUpUseCase
 import com.contentria.member.application.provided.LoginWithPasswordUseCase
@@ -30,6 +31,7 @@ class MobileAuthController(
     private val loginWithPassword: LoginWithPasswordUseCase,
     private val refreshSession: RefreshSessionUseCase,
     private val logout: LogoutUseCase,
+    private val mobileSocialCodes: MobileSocialCodeCodec,
 ) {
 
     @PostMapping("/sign-up/start")
@@ -59,4 +61,8 @@ class MobileAuthController(
         logout.logout(request?.refreshToken)
         return ResponseEntity.noContent().build()
     }
+
+    @PostMapping("/social/exchange")
+    fun exchangeSocialCode(@Valid @RequestBody request: MobileSocialExchangeRequest): ResponseEntity<MobileSessionResponse> =
+        ResponseEntity.ok(MobileSessionResponse.from(mobileSocialCodes.consume(request.code)))
 }

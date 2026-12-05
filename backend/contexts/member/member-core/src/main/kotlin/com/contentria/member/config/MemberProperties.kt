@@ -62,6 +62,7 @@ data class MemberProperties(
         val loginSuccessUrl: String = "http://localhost:3000/login/callback",
         val loginFailureUrl: String = "http://localhost:3000/login",
         val linkResultUrl: String = "http://localhost:3000/dashboard/settings",
+        val allowedMobileRedirectPrefixes: List<String> = listOf("contentria://", "exp://"),
     )
 
     /**

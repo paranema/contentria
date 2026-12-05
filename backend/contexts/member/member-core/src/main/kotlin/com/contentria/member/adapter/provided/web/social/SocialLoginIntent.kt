@@ -13,8 +13,10 @@ enum class SocialLoginIntent {
 
     companion object {
         const val PARAMETER = "intent"
+        const val MOBILE_REDIRECT_PARAMETER = "redirect_uri"
         internal const val ATTRIBUTE = "contentria.intent"
         internal const val LINKING_ACCOUNT_ATTRIBUTE = "contentria.linking-account"
+        internal const val MOBILE_REDIRECT_ATTRIBUTE = "contentria.mobile-redirect-uri"
 
         fun of(request: OAuth2AuthorizationRequest?): SocialLoginIntent =
             request?.getAttribute<String>(ATTRIBUTE)?.let(::valueOf) ?: LOGIN
@@ -22,5 +24,9 @@ enum class SocialLoginIntent {
         /** 연동 시작 시점에 로그인되어 있던 계정 ID를 반환하며, 비로그인 상태였다면 `null`을 반환합니다. */
         fun linkingAccountOf(request: OAuth2AuthorizationRequest?): UUID? =
             request?.getAttribute<String>(LINKING_ACCOUNT_ATTRIBUTE)?.let(UUID::fromString)
+
+        /** 모바일 앱 소셜 로그인 시작 시 허용된 딥링크 콜백 주소를 반환하며, 웹 요청이면 `null`입니다. */
+        fun mobileRedirectUriOf(request: OAuth2AuthorizationRequest?): String? =
+            request?.getAttribute<String>(MOBILE_REDIRECT_ATTRIBUTE)
     }
 }
