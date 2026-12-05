@@ -4,4 +4,4 @@ metadata:
   name: contentria-backend-batch
 data:
   MEDIA_PUBLIC_BASE_URL: "https://images-dev.contentria.com"
-  R2_BUCKET_NAME: "contentria-media-dev"
+  CLOUDFLARE_R2_BUCKET_NAME: "contentria-media-dev"

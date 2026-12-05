@@ -52,7 +52,7 @@ wrangler queues create contentria-video-transcode
 wrangler queues create contentria-video-transcode-dlq
 ```
 
-작업 큐를 생성한 뒤 큐 ID를 기록합니다. 이 값은 [워커 설정](#워커-설정)의 `CF_QUEUE_ID`에 사용합니다.
+작업 큐를 생성한 뒤 큐 ID를 기록합니다. 이 값은 [워커 설정](#워커-설정)의 `CLOUDFLARE_QUEUE_ID`에 사용합니다.
 
 ### HTTP pull 소비자 연결
 
@@ -71,10 +71,10 @@ wrangler queues consumer http add contentria-video-transcode \
 
 ### R2 이벤트 알림 연결
 
-원본 경로인 `raw/`에 객체가 생성되면 작업 큐로 알림을 보내도록 설정합니다. `<R2_BUCKET_NAME>`은 준비한 버킷 이름으로 바꿉니다.
+원본 경로인 `raw/`에 객체가 생성되면 작업 큐로 알림을 보내도록 설정합니다. `<CLOUDFLARE_R2_BUCKET_NAME>`은 준비한 버킷 이름으로 바꿉니다.
 
 ```bash
-wrangler r2 bucket notification create <R2_BUCKET_NAME> \
+wrangler r2 bucket notification create <CLOUDFLARE_R2_BUCKET_NAME> \
   --event-type object-create \
   --prefix raw/ \
   --queue contentria-video-transcode
@@ -88,7 +88,7 @@ wrangler r2 bucket notification create <R2_BUCKET_NAME> \
 
 메시지 조회와 처리 완료 응답(ack)에 사용할 API 토큰을 발급합니다. 권한은 **Account → Queues → Edit**로 지정하고 대상 계정으로 범위를 제한합니다.
 
-이 토큰은 R2 객체 접근용 자격증명과 별개이며, 워커의 `CF_API_TOKEN`으로 전달합니다. 운영 환경에서는 Kubernetes Secret 등 비밀값 저장 수단으로 관리합니다.
+이 토큰은 R2 객체 접근용 자격증명과 별개이며, 워커의 `CLOUDFLARE_QUEUE_API_TOKEN`으로 전달합니다. 운영 환경에서는 Kubernetes Secret 등 비밀값 저장 수단으로 관리합니다.
 
 ### 워커 설정
 
@@ -97,8 +97,8 @@ wrangler r2 bucket notification create <R2_BUCKET_NAME> \
 | 환경 변수                     | 설정 내용                                  |
 | ----------------------------- | ------------------------------------------ |
 | `CLOUDFLARE_ACCOUNT_ID`       | 작업 큐가 속한 Cloudflare 계정 ID          |
-| `CF_QUEUE_ID`                 | 작업 큐 ID (큐 이름이나 DLQ ID가 아님)     |
-| `CF_API_TOKEN`                | Queues Edit 권한으로 발급한 API 토큰       |
+| `CLOUDFLARE_QUEUE_ID`                 | 작업 큐 ID (큐 이름이나 DLQ ID가 아님)     |
+| `CLOUDFLARE_QUEUE_API_TOKEN`                | Queues Edit 권한으로 발급한 API 토큰       |
 | `WORKER_POLL_INTERVAL`        | 메시지 조회 간격. 기본값 `5s`              |
 | `FFMPEG_PATH`, `FFPROBE_PATH` | 변환 도구 경로. 기본값 `ffmpeg`, `ffprobe` |
 

@@ -25,8 +25,8 @@ contentria:
   media:
     public-base-url: ${MEDIA_PUBLIC_BASE_URL}
     storage:
-      endpoint: ${R2_ENDPOINT}
-      bucket: ${R2_BUCKET_NAME}
+      endpoint: ${CLOUDFLARE_R2_ENDPOINT}
+      bucket: ${CLOUDFLARE_R2_BUCKET_NAME}
       region: auto
-      access-key-id: ${R2_ACCESS_KEY_ID}
-      secret-access-key: ${R2_SECRET_ACCESS_KEY}
+      access-key-id: ${CLOUDFLARE_R2_ACCESS_KEY_ID}
+      secret-access-key: ${CLOUDFLARE_R2_SECRET_ACCESS_KEY}

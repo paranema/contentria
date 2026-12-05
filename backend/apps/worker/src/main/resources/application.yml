@@ -23,18 +23,18 @@ contentria:
   media:
     public-base-url: ${MEDIA_PUBLIC_BASE_URL}
     storage:
-      endpoint: ${R2_ENDPOINT}
-      bucket: ${R2_BUCKET_NAME}
+      endpoint: ${CLOUDFLARE_R2_ENDPOINT}
+      bucket: ${CLOUDFLARE_R2_BUCKET_NAME}
       region: auto
-      access-key-id: ${R2_ACCESS_KEY_ID}
-      secret-access-key: ${R2_SECRET_ACCESS_KEY}
+      access-key-id: ${CLOUDFLARE_R2_ACCESS_KEY_ID}
+      secret-access-key: ${CLOUDFLARE_R2_SECRET_ACCESS_KEY}
     # 워커 세부 설정입니다(docs/operations/cloudflare-video-pipeline.md#워커-설정).
     worker:
       poll-interval: ${WORKER_POLL_INTERVAL:5s}
       queue:
         account-id: ${CLOUDFLARE_ACCOUNT_ID}
-        queue-id: ${CF_QUEUE_ID}
-        api-token: ${CF_API_TOKEN}
+        queue-id: ${CLOUDFLARE_QUEUE_ID}
+        api-token: ${CLOUDFLARE_QUEUE_API_TOKEN}
       transcode:
         ffmpeg-path: ${FFMPEG_PATH:ffmpeg}
         ffprobe-path: ${FFPROBE_PATH:ffprobe}

@@ -29,7 +29,7 @@ cloudflare/
 ├── versions.tf                 Terraform 버전 및 cloudflare/cloudflare v5 프로바이더 선언
 ├── variables.tf                환경별 입력 변수 및 형식 검증 규칙
 ├── main.tf                     R2, Queues, 이벤트 알림, 웹 DNS 리소스 정의
-├── outputs.tf                  버킷명, 공개 URL, 작업 큐 ID(CF_QUEUE_ID) 출력
+├── outputs.tf                  버킷명, 공개 URL, 작업 큐 ID(CLOUDFLARE_QUEUE_ID) 출력
 ├── terraform.example.tfvars    dev·prod 변수 파일 작성 예시
 └── tests/
     └── cloudflare.tftest.hcl   mock provider 기반 단위 테스트
@@ -101,7 +101,7 @@ make cf-apply ENV=dev
 
 ### 출력 확인
 
-배포가 끝나면 생성된 버킷명, 공개 URL, 작업 큐 ID를 조회합니다. 출력된 `video_queue_id`는 `infra/secrets/<환경>/contentria-backend-worker.yaml`의 `CF_QUEUE_ID`에 반영합니다.
+배포가 끝나면 생성된 버킷명, 공개 URL, 작업 큐 ID를 조회합니다. 출력된 `video_queue_id`는 `infra/secrets/<환경>/contentria-backend-worker.yaml`의 `CLOUDFLARE_QUEUE_ID`에 반영합니다.
 
 ```bash
 make cf-output ENV=dev

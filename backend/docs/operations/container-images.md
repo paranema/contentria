@@ -111,8 +111,8 @@ flowchart TD
   set -a; . backend/apps/batch/.env; set +a
   docker run --rm --read-only --tmpfs /tmp:rw,mode=1777 \
     -e DATABASE_URL -e DATABASE_USERNAME -e DATABASE_PASSWORD \
-    -e MEDIA_PUBLIC_BASE_URL -e R2_ENDPOINT -e R2_BUCKET_NAME \
-    -e R2_ACCESS_KEY_ID -e R2_SECRET_ACCESS_KEY \
+    -e MEDIA_PUBLIC_BASE_URL -e CLOUDFLARE_R2_ENDPOINT -e CLOUDFLARE_R2_BUCKET_NAME \
+    -e CLOUDFLARE_R2_ACCESS_KEY_ID -e CLOUDFLARE_R2_SECRET_ACCESS_KEY \
     contentria/batch:local \
     --spring.batch.job.name=analyticsDailyStatistics
 )
