@@ -47,7 +47,7 @@ export default function CategoryItem({ category, blogSlug }: CategoryItemProps) 
             : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'
         }`}
       >
-        <Link href={href} className="flex min-w-0 flex-1 items-center">
+        <Link href={href} prefetch={false} className="flex min-w-0 flex-1 items-center">
           <span className={`truncate ${isActive ? 'font-semibold' : 'font-medium'}`}>
             {category.name}
           </span>

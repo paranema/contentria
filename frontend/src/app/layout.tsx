@@ -18,11 +18,17 @@ const pretendard = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://www.contentria.com'),
   title: {
     template: '%s | Contentria',
     default: 'Contentria',
   },
-  description: 'Contentria is a blog platform',
+  description: '생각을 기록하고 지식을 나누는 블로그 플랫폼, Contentria',
+  openGraph: {
+    type: 'website',
+    siteName: 'Contentria',
+    locale: 'ko_KR',
+  },
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
