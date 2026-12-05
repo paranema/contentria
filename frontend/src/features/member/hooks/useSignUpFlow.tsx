@@ -12,10 +12,10 @@ import { DEFAULT_RESEND_COOLDOWN_SECONDS, useResendCooldown } from './useResendC
 import { useSignedIn } from './useSignedIn';
 
 /**
- * 이메일 입력(중복 확인 및 코드 발송), 비밀번호 입력, 인증 코드 확인으로 이어지는 회원가입 단계입니다. (docs/contexts/member/01-rules.md, 흐름 1)
+ * 이메일 입력, 비밀번호 입력(중복 확인 및 코드 발송), 인증 코드 확인으로 이어지는 회원가입 단계입니다. (docs/contexts/member/01-rules.md, 흐름 1)
  * 서버의 가입 시도에는 비밀번호를 저장하지 않고 브라우저 상태에만 보관했다가 인증 코드와 함께 최종 제출합니다.
  */
-export type SignUpStep = 'email' | 'recaptcha_v2_challenge' | 'password' | 'verify_code';
+export type SignUpStep = 'email' | 'password' | 'recaptcha_v2_challenge' | 'verify_code';
 
 type CodeRequestOrigin = 'start' | 'resend';
 
@@ -44,7 +44,7 @@ function useSignUpFlowLogic() {
     if (result.success) {
       setAttemptId(result.data.attemptId);
       setCode('');
-      setStep(origin === 'resend' ? 'verify_code' : 'password');
+      setStep('verify_code');
       startCooldown(DEFAULT_RESEND_COOLDOWN_SECONDS);
       if (origin === 'resend') {
         setResentNotice('새 인증 코드를 보냈습니다.');
@@ -56,17 +56,22 @@ function useSignUpFlowLogic() {
         startCooldown(result.error.retryAfterSeconds);
       }
       setError(result.error);
-      setStep(origin === 'resend' ? 'verify_code' : 'email');
+      if (result.error.code === 'EMAIL_ALREADY_REGISTERED') {
+        setStep('email');
+      } else {
+        setStep(origin === 'resend' ? 'verify_code' : 'password');
+      }
     }
   }
 
-  async function submitEmail(value: string) {
+  function submitEmail(value: string) {
+    if (value !== email) {
+      setAttemptId(null);
+    }
     setEmail(value);
-    await sendCode(
-      value,
-      { recaptchaV3Token: await invisibleToken(RECAPTCHA_ACTIONS.SIGN_UP) },
-      'start'
-    );
+    setError(null);
+    setResentNotice(null);
+    setStep('password');
   }
 
   async function submitRecaptchaV2(token: string) {
@@ -82,12 +87,14 @@ function useSignUpFlowLogic() {
     );
   }
 
-  function submitPassword(value: string) {
+  async function submitPassword(value: string) {
     setPassword(value);
     setCode('');
-    setError(null);
-    setResentNotice(null);
-    setStep('verify_code');
+    await sendCode(
+      email,
+      { recaptchaV3Token: await invisibleToken(RECAPTCHA_ACTIONS.SIGN_UP) },
+      'start'
+    );
   }
 
   async function changeCode(value: string) {
@@ -128,8 +135,8 @@ function useSignUpFlowLogic() {
     if (step === 'verify_code') {
       setCode('');
       setStep('password');
-    } else if (step === 'recaptcha_v2_challenge' && codeRequestOrigin === 'resend') {
-      setStep('verify_code');
+    } else if (step === 'recaptcha_v2_challenge') {
+      setStep(codeRequestOrigin === 'resend' ? 'verify_code' : 'password');
     } else {
       setStep('email');
     }
