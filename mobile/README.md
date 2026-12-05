@@ -21,19 +21,23 @@ mobile/
     │   ├── (tabs)/                   # 하단 탭 네비게이션
     │   │   ├── _layout.tsx
     │   │   ├── index.tsx             # 홈 피드
-    │   │   ├── subscriptions.tsx     # 구독 피드 (Phase 2)
-    │   │   ├── coffeechats.tsx       # 커피챗 (Phase 2)
-    │   │   ├── notifications.tsx     # 알림 (Phase 2)
-    │   │   └── profile.tsx           # 내 정보 (Phase 2)
+    │   │   ├── subscriptions.tsx     # 구독 중인 블로그 목록
+    │   │   ├── coffeechats.tsx       # 커피챗 (Phase 3)
+    │   │   ├── notifications.tsx     # 알림 (Phase 3)
+    │   │   └── profile.tsx           # 내 정보 및 로그아웃
+    │   ├── auth/
+    │   │   ├── login.tsx             # 이메일 로그인
+    │   │   └── signup.tsx            # 이메일 인증 회원가입
     │   └── blogs/
     │       └── [blogSlug]/
-    │           ├── index.tsx         # 블로그 홈 (카테고리 필터 + 글 목록)
-    │           └── [postSlug].tsx    # 게시글 상세 (WebView + 공유)
+    │           ├── index.tsx         # 블로그 홈 (구독 + 카테고리 필터 + 글 목록)
+    │           └── [postSlug].tsx    # 게시글 상세 (WebView + 좋아요/댓글 액션 바)
     ├── features/                     # 백엔드 컨텍스트와 1:1 대응하는 기능 모듈
+    │   ├── member/                   # 인증 세션(AuthProvider), 로그인/가입, 프로필
     │   ├── publishing/               # 게시글, 블로그, 카테고리
-    │   ├── interaction/              # 좋아요/댓글/구독자 수
+    │   ├── interaction/              # 좋아요/댓글/구독 및 댓글 모달
     │   └── media/                    # 썸네일 및 동영상 미리보기
-    └── shared/                       # 도메인 무관 공용 모듈 (api, config, theme, ui)
+    └── shared/                       # 도메인 무관 공용 모듈 (api, tokenStore, config, theme, ui)
 ```
 
 의존성 방향은 `app/ -> features/ -> shared/` 단방향을 유지하며, `features/` 간 직접 import 없이 화면(`app/`)에서 조합합니다.
@@ -58,7 +62,7 @@ npm run lint
 
 ## 단계별 로드맵
 
-- **Phase 1 (현재)**: 읽기 전용 MVP (하단 탭, 홈 피드, 블로그 홈, 게시글 상세 WebView)
-- **Phase 2**: 모바일 인증(Bearer 토큰 + SecureStore), 로그인/회원가입, 좋아요/댓글/구독, 구독 피드
-- **Phase 3**: 커피챗 요청/채팅, 알림 목록, Expo 푸시 알림
-- **Phase 4**: 프로필/구독 관리, 딥링크, EAS Build 스토어 배포
+- **Phase 1 (완료)**: 읽기 전용 MVP (하단 탭, 홈 피드, 블로그 홈, 게시글 상세 WebView)
+- **Phase 2 (현재)**: 이메일 로그인/회원가입(Bearer 토큰 + SecureStore), 좋아요/댓글/구독, 구독 목록, 내 정보
+- **Phase 3**: Google 소셜 로그인, 커피챗 요청/채팅, 알림 목록, Expo 푸시 알림
+- **Phase 4**: 딥링크, 앱 아이콘·스플래시, EAS Build 스토어 배포

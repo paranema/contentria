@@ -1,5 +1,7 @@
 import { useInteractionCounts } from '@/features/interaction/hooks/useInteractionCounts';
+import { useBlogSubscription } from '@/features/interaction/hooks/useInteractions';
 import { usePostMediaPreviews } from '@/features/media/hooks/usePostMediaPreviews';
+import { useAuth } from '@/features/member/providers/AuthProvider';
 import { CategoryChips } from '@/features/publishing/components/CategoryChips';
 import { PostCard } from '@/features/publishing/components/PostCard';
 import {
@@ -15,7 +17,9 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
+  Pressable,
   RefreshControl,
   StyleSheet,
   Text,
@@ -31,6 +35,7 @@ function firstParam(value: string | string[] | undefined): string {
 export default function BlogHomeScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { user, isAuthenticated } = useAuth();
   const params = useLocalSearchParams<{ blogSlug: string }>();
   const blogSlug = firstParam(params.blogSlug);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -38,6 +43,7 @@ export default function BlogHomeScreen() {
   const blogQuery = useBlog(blogSlug);
   const categoriesQuery = useCategoryTree(blogSlug);
   const postsQuery = useBlogPosts(blogSlug, selectedCategory);
+  const subscription = useBlogSubscription(blogSlug, isAuthenticated);
 
   const posts = useMemo<PostListItem[]>(
     () => postsQuery.data?.pages.flatMap((page) => page.items) ?? [],
@@ -86,6 +92,22 @@ export default function BlogHomeScreen() {
 
   const blog = blogQuery.data;
   const headerTitle = blog?.title ?? (blogSlug ? `@${blogSlug}` : '블로그');
+  const isOwnBlog = Boolean(user && blog && user.accountId === blog.ownerId);
+
+  const handleToggleSubscribe = async () => {
+    if (!isAuthenticated) {
+      Alert.alert('로그인 필요', '블로그를 구독하려면 로그인해주세요.', [
+        { text: '취소', style: 'cancel' },
+        { text: '로그인', onPress: () => router.push('/auth/login') },
+      ]);
+      return;
+    }
+    try {
+      await subscription.toggle();
+    } catch (e) {
+      Alert.alert('오류', e instanceof Error ? e.message : '구독 처리에 실패했습니다.');
+    }
+  };
 
   if (blogQuery.isLoading && postsQuery.isLoading) {
     return (
@@ -152,6 +174,27 @@ export default function BlogHomeScreen() {
                     </Text>
                     <Text style={styles.blogSlug}>@{blog.slug}</Text>
                   </View>
+                  {!isOwnBlog && (
+                    <Pressable
+                      onPress={() => {
+                        void handleToggleSubscribe();
+                      }}
+                      disabled={subscription.isPending}
+                      style={[
+                        styles.subscribeButton,
+                        subscription.isSubscribed && styles.subscribeButtonActive,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.subscribeButtonText,
+                          subscription.isSubscribed && styles.subscribeButtonTextActive,
+                        ]}
+                      >
+                        {subscription.isSubscribed ? '구독 중' : '구독'}
+                      </Text>
+                    </Pressable>
+                  )}
                 </View>
 
                 {blog.description ? (
@@ -242,6 +285,7 @@ export default function BlogHomeScreen() {
                   params: {
                     blogSlug: item.blogSlug,
                     postSlug: item.slug,
+                    postId: item.postId,
                     title: item.title,
                   },
                 })
@@ -305,6 +349,23 @@ const styles = StyleSheet.create({
   blogSlug: {
     fontSize: 13,
     color: colors.textMuted,
+  },
+  subscribeButton: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: radius.full,
+    backgroundColor: colors.primary,
+  },
+  subscribeButtonActive: {
+    backgroundColor: colors.primarySoft,
+  },
+  subscribeButtonText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.surface,
+  },
+  subscribeButtonTextActive: {
+    color: colors.primary,
   },
   blogDescription: {
     fontSize: 14,
