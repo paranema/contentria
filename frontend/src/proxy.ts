@@ -11,14 +11,32 @@ type RefreshedSession = ParsedCookie[];
 
 // 동일한 리프레시 토큰으로 동시에 들어온 갱신 요청을 단일 백엔드 호출로 병합합니다.
 // 병합 범위는 단일 Node.js 프로세스(파드 단위)이며, 파드 간 중복 방지는 인그레스 세션 고정(sticky session)과
-// 백엔드의 비관적 락 및 유예 캐시(grace cache)에 위임합니다.
+// 백엔드의 유예 구간(grace window)에 위임합니다.
 const inflightRefresh = new Map<string, Promise<RefreshedSession>>();
+
+/** 갱신 직후 브라우저가 새 쿠키를 반영하기 전에 도착한 후속 병렬 요청(폴링 등)을 흡수하는 짧은 유예 캐시입니다. */
+const REFRESH_GRACE_MS = 10_000;
+const recentRefresh = new Map<string, { session: RefreshedSession; expiresAt: number }>();
+
+function getRecentRefreshedSession(refreshToken: string): RefreshedSession | null {
+  const now = Date.now();
+  for (const [token, entry] of recentRefresh) {
+    if (entry.expiresAt <= now) {
+      recentRefresh.delete(token);
+    }
+  }
+  const hit = recentRefresh.get(refreshToken);
+  return hit && hit.expiresAt > now ? hit.session : null;
+}
 
 /**
  * 백엔드는 리프레시 토큰을 회전(rotation)한 뒤 응답 본문이 아닌 `Set-Cookie` 헤더로
  * 두 세션 쿠키를 내려줍니다(백엔드 `AuthController.refresh` 참조).
  */
 async function fetchRefreshedSession(refreshToken: string): Promise<RefreshedSession> {
+  const recent = getRecentRefreshedSession(refreshToken);
+  if (recent) return recent;
+
   const existing = inflightRefresh.get(refreshToken);
   if (existing) return existing;
 
@@ -40,6 +58,10 @@ async function fetchRefreshedSession(refreshToken: string): Promise<RefreshedSes
     if (cookies.length !== SESSION_COOKIES.length) {
       throw new Error('Refresh response is missing the session cookies');
     }
+    recentRefresh.set(refreshToken, {
+      session: cookies,
+      expiresAt: Date.now() + REFRESH_GRACE_MS,
+    });
     return cookies;
   })().finally(() => {
     inflightRefresh.delete(refreshToken);

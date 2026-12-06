@@ -26,7 +26,8 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories
 class MemberCoreConfiguration {
 
     @Bean
-    fun memberSessionPolicy(properties: MemberProperties) = SessionPolicy(properties.refreshTokenTtl)
+    fun memberSessionPolicy(properties: MemberProperties) =
+        SessionPolicy(properties.refreshTokenTtl, properties.refreshTokenGraceWindow)
 
     @Bean
     fun memberDisplayNameGenerator() = DisplayNameGenerator()

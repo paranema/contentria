@@ -8,6 +8,7 @@ import java.time.Duration
 data class MemberProperties(
     val accessToken: AccessToken,
     val refreshTokenTtl: Duration = Duration.ofDays(7),
+    val refreshTokenGraceWindow: Duration = Duration.ofSeconds(10),
     val cookie: Cookie = Cookie(),
     val mail: Mail = Mail(),
     val social: Social = Social(),
