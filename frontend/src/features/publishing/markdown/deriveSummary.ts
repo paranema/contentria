@@ -4,6 +4,7 @@ import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 import { visit } from 'unist-util-visit';
+import { remarkAdmonitions } from './remarkAdmonitions';
 import { formatPostSummary, POST_SUMMARY_DERIVED_LENGTH, truncateSummaryCleanly } from './summary';
 
 const BLOCK_TYPES = new Set([
@@ -53,7 +54,12 @@ function collectVisibleProse(node: Nodes, chunks: string[]): void {
 export function deriveSummaryFromMarkdown(markdown: string): string {
   if (!markdown.trim()) return '';
 
-  const tree = unified().use(remarkParse).use(remarkGfm).use(remarkDirective).parse(markdown);
+  const processor = unified()
+    .use(remarkParse)
+    .use(remarkGfm)
+    .use(remarkDirective)
+    .use(remarkAdmonitions);
+  const tree = processor.runSync(processor.parse(markdown), markdown) as Nodes;
   const chunks: string[] = [];
   collectVisibleProse(tree, chunks);
 

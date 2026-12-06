@@ -33,6 +33,14 @@ describe('deriveSummaryFromMarkdown', () => {
     expect(derived.length).toBeLessThanOrEqual(150);
     expect(derived.endsWith('출판 API가…')).toBe(true);
   });
+
+  it('본문에 1:1이나 시각 같은 콜론 표현이 있어도 잘리지 않고 요약에 보존된다', () => {
+    const markdown = '- **커피챗(`coffeechat`)**: 블로그별 1:1 신청·수락 관리 및 14:30 실시간 대화';
+
+    expect(deriveSummaryFromMarkdown(markdown)).toBe(
+      '커피챗(coffeechat): 블로그별 1:1 신청·수락 관리 및 14:30 실시간 대화'
+    );
+  });
 });
 
 describe('extractOwnBodyImageUrls', () => {
