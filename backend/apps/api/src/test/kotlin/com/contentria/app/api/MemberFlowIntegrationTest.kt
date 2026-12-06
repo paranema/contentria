@@ -74,11 +74,14 @@ class MemberFlowIntegrationTest : ApiIntegrationTest() {
         assertThat(other.post("/auth/login", login(email, password)).statusCode()).isEqualTo(200)
         assertThat(other.get("/me/profile").statusCode()).isEqualTo(200)
 
-        // 토큰 갱신 시 이전 리프레시 토큰은 즉시 무효화됩니다.
+        // 토큰 갱신 시 새 리프레시 토큰이 발급되며, 유예 구간 내 이전 토큰 재요청에는 동일한 새 토큰을 반환합니다.
         val oldRefresh = other.cookie("refreshToken")!!
         assertThat(other.post("/auth/refresh", "").statusCode()).isEqualTo(200)
-        assertThat(other.cookie("refreshToken")).isNotEqualTo(oldRefresh)
-        assertThat(TestBrowser(port).postWithCookie("/auth/refresh", "refreshToken=$oldRefresh").statusCode()).isEqualTo(401)
+        val rotatedRefresh = other.cookie("refreshToken")!!
+        assertThat(rotatedRefresh).isNotEqualTo(oldRefresh)
+        val concurrent = TestBrowser(port)
+        assertThat(concurrent.postWithCookie("/auth/refresh", "refreshToken=$oldRefresh").statusCode()).isEqualTo(200)
+        assertThat(concurrent.cookie("refreshToken")).isEqualTo(rotatedRefresh)
 
         // 인증 토큰 없이는 내 프로필을 조회할 수 없습니다.
         assertThat(TestBrowser(port).get("/me/profile").statusCode()).isEqualTo(401)

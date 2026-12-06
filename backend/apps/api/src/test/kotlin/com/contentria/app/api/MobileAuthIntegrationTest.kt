@@ -60,8 +60,8 @@ class MobileAuthIntegrationTest : ApiIntegrationTest() {
     }
 
     @Test
-    @DisplayName("모바일 리프레시는 토큰을 회전시켜 새 토큰 쌍을 발급하며, 이전 리프레시 토큰 재사용을 거부한다")
-    fun `mobile refresh rotates refresh token and rejects reuse`() {
+    @DisplayName("모바일 리프레시는 토큰을 회전시켜 새 토큰 쌍을 발급하며, 유예 구간 내 동시 요청에는 동일한 새 토큰을 반환한다")
+    fun `mobile refresh rotates refresh token and serves grace window`() {
         val email = "mobile-refresh-${UUID.randomUUID()}@example.com"
         val initialSession = signUpMobile(email)
         val firstRefreshToken = initialSession.field("refreshToken")
@@ -75,8 +75,10 @@ class MobileAuthIntegrationTest : ApiIntegrationTest() {
         assertThat(newRefreshToken).isNotEqualTo(firstRefreshToken)
         assertThat(getWithBearer("/me/profile", newAccessToken).statusCode()).isEqualTo(200)
 
-        val reused = postJson("/auth/mobile/refresh", """{"refreshToken":"$firstRefreshToken"}""")
-        assertThat(reused.statusCode()).isEqualTo(401)
+        // 유예 구간 내 동시 요청은 로그아웃 대신 동일한 회전 토큰을 반환합니다.
+        val concurrent = postJson("/auth/mobile/refresh", """{"refreshToken":"$firstRefreshToken"}""")
+        assertThat(concurrent.statusCode()).isEqualTo(200)
+        assertThat(concurrent.field("refreshToken")).isEqualTo(newRefreshToken)
     }
 
     @Test

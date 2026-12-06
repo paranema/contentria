@@ -13,14 +13,18 @@ import com.contentria.member.domain.session.RefreshToken
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
+import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 /**
- * 세션 시작과 리프레시 토큰 회전을 담당합니다 (`docs/conventions/security.md`, 리프레시 토큰 회전).
+ * 세션 시작과 리프레시 토큰 회전을 담당합니다 (`docs/conventions/security.md`, `docs/design-notes/refresh-token-grace-window.md`).
  *
- * 제출된 리프레시 토큰은 새 토큰을 발급하기 전에 즉시 삭제되므로 이미 회전된 토큰은 조회되지 않습니다.
- * 동일 토큰으로 들어온 동시 갱신 요청에 대한 유예 구간은 아직 두지 않아 두 번째 요청은 실패합니다
- * (기존 방식은 `docs/design-notes/refresh-token-grace-window.md`를 참고합니다).
+ * 제출된 리프레시 토큰은 회전 시 즉시 삭제되지만, 동일 토큰으로 거의 동시에 도착한 병렬 갱신 요청(멀티 탭·폴링 등)이
+ * 불필요하게 로그아웃되지 않도록 [SessionPolicy.refreshTokenGraceWindow] 동안 직전 회전 결과를 유예 캐시에 보관합니다.
+ * 유예 구간 내 재요청에는 새로 서명한 액세스 토큰과 이미 회전된 리프레시 토큰을 반환하며, 로그아웃이나 전체 세션 종료 시 즉시 제거합니다.
  */
 @Service
 class SessionService(
@@ -31,6 +35,9 @@ class SessionService(
     private val clock: Clock,
     private val seedPolicy: AdminSeedPolicy = AdminSeedPolicy(),
 ) : RefreshSessionUseCase, LogoutUseCase {
+
+    private val graceCache = ConcurrentHashMap<String, GraceEntry>()
+    private val stripeLocks = Array(LOCK_STRIPES) { ReentrantLock() }
 
     /** 계정 인증을 마친 뒤 호출자의 트랜잭션 안에서 새 세션을 발급합니다. 시드 관리자 이메일이면 ADMIN 역할을 함께 보장합니다. */
     fun startFor(account: Account): IssuedSession {
@@ -59,8 +66,9 @@ class SessionService(
         return startFor(account)
     }
 
-    /** 계정의 모든 리프레시 토큰을 삭제하여 어떤 기기에서도 세션을 갱신할 수 없게 합니다. */
+    /** 계정의 모든 리프레시 토큰과 유예 캐시를 삭제하여 어떤 기기에서도 세션을 갱신할 수 없게 합니다. */
     fun endAllFor(accountId: UUID) {
+        graceCache.entries.removeIf { it.value.accountId == accountId }
         refreshTokens.deleteByAccountId(accountId)
     }
 
@@ -68,21 +76,73 @@ class SessionService(
     @Transactional
     override fun logout(refreshToken: String?) {
         refreshToken ?: return
-        refreshTokens.findByTokenHash(RefreshToken.hashOf(refreshToken))?.let(refreshTokens::delete)
+        val hash = RefreshToken.hashOf(refreshToken)
+        graceCache.entries.removeIf { it.key == hash || it.value.rotatedTokenHash == hash }
+        refreshTokens.findByTokenHash(hash)?.let(refreshTokens::delete)
     }
 
     @Transactional
     override fun refresh(refreshToken: String): IssuedSession {
-        val stored = refreshTokens.findByTokenHash(RefreshToken.hashOf(refreshToken))
-            ?: throw MemberUseCaseException.InvalidSession()
-        refreshTokens.delete(stored)
+        val hash = RefreshToken.hashOf(refreshToken)
+        return lockFor(hash).withLock {
+            val now = clock.instant()
+            pruneExpiredGrace(now)
 
-        if (!stored.isUsableAt(clock.instant())) throw MemberUseCaseException.InvalidSession()
+            val grace = graceCache[hash]?.takeIf { !now.isAfter(it.graceUntil) }
+            if (grace != null) {
+                val account = accounts.findById(grace.accountId)
+                    ?.takeIf { it.status.canAuthenticate }
+                    ?: throw MemberUseCaseException.InvalidSession()
+                val freshAccess = accessTokens.issue(account.id, account.roles, now)
+                return@withLock IssuedSession(
+                    accountId = account.id,
+                    accessToken = freshAccess.value,
+                    accessTokenExpiresAt = freshAccess.expiresAt,
+                    refreshToken = grace.rotatedRefreshToken,
+                    refreshTokenExpiresAt = grace.rotatedRefreshTokenExpiresAt,
+                )
+            }
 
-        val account = accounts.findById(stored.accountId)
-            ?.takeIf { it.status.canAuthenticate }
-            ?: throw MemberUseCaseException.InvalidSession()
+            val stored = refreshTokens.findByTokenHash(hash)
+                ?: throw MemberUseCaseException.InvalidSession()
+            refreshTokens.delete(stored)
 
-        return startFor(account)
+            if (!stored.isUsableAt(now)) throw MemberUseCaseException.InvalidSession()
+
+            val account = accounts.findById(stored.accountId)
+                ?.takeIf { it.status.canAuthenticate }
+                ?: throw MemberUseCaseException.InvalidSession()
+
+            val issued = startFor(account)
+            if (!policy.refreshTokenGraceWindow.isZero && !policy.refreshTokenGraceWindow.isNegative) {
+                graceCache[hash] = GraceEntry(
+                    accountId = account.id,
+                    rotatedRefreshToken = issued.refreshToken,
+                    rotatedTokenHash = RefreshToken.hashOf(issued.refreshToken),
+                    rotatedRefreshTokenExpiresAt = issued.refreshTokenExpiresAt,
+                    graceUntil = now.plus(policy.refreshTokenGraceWindow),
+                )
+            }
+            issued
+        }
+    }
+
+    private fun lockFor(tokenHash: String): ReentrantLock =
+        stripeLocks[(tokenHash.hashCode() and Int.MAX_VALUE) % stripeLocks.size]
+
+    private fun pruneExpiredGrace(now: Instant) {
+        graceCache.entries.removeIf { now.isAfter(it.value.graceUntil) }
+    }
+
+    private data class GraceEntry(
+        val accountId: UUID,
+        val rotatedRefreshToken: String,
+        val rotatedTokenHash: String,
+        val rotatedRefreshTokenExpiresAt: Instant,
+        val graceUntil: Instant,
+    )
+
+    private companion object {
+        const val LOCK_STRIPES = 64
     }
 }
