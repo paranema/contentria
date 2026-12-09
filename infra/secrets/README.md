@@ -14,7 +14,8 @@ infra/secrets/
 │   ├── contentria-backend-migrator.yaml
 │   ├── contentria-backend-api.yaml
 │   ├── contentria-backend-batch.yaml
-│   └── contentria-backend-worker.yaml
+│   ├── contentria-backend-worker.yaml
+│   └── monitoring.yaml
 ├── dev/                                      # 개발·테스트 환경 시크릿 (Git 제외)
 └── prod/                                     # 운영 환경 시크릿 (Git 제외)
 ```
@@ -31,6 +32,7 @@ infra/secrets/
 | `contentria-backend-api.yaml`      | `contentria` | `contentria-backend-api`                                                                                                                         | 백엔드 HTTP API 서버 (`apps/api`)                |
 | `contentria-backend-batch.yaml`    | `contentria` | `contentria-backend-batch`                                                                                                                       | 배치 CronJob (`apps/batch`)                      |
 | `contentria-backend-worker.yaml`   | `contentria` | `contentria-backend-worker`                                                                                                                      | 영상 변환 워커 (`apps/worker`)                   |
+| `monitoring.yaml`                  | `monitoring` | `monitoring-grafana-admin`<br>`monitoring-alertmanager-config`                                                                                   | Grafana 관리자 계정 및 Alertmanager 이메일 알림  |
 
 ### 공유 값 정합성
 

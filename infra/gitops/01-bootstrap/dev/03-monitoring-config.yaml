@@ -1,0 +1,29 @@
+# 백엔드 API ServiceMonitor 및 핵심 알림 규칙(PrometheusRule). monitoring CRD 기동 후 wave 3에서 적용한다.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring-config
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/paranema/contentria.git
+    targetRevision: main
+    path: infra/gitops/02-platform/monitoring/base
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m

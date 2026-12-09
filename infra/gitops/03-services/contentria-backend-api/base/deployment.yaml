@@ -25,6 +25,8 @@ spec:
           ports:
             - name: http
               containerPort: 8080
+            - name: management
+              containerPort: 8081
           envFrom:
             - configMapRef:
                 name: contentria-backend-api
@@ -37,15 +39,17 @@ spec:
             limits:
               cpu: "1000m"
               memory: "1Gi"
-          # 현재 백엔드에는 별도 HTTP 헬스 엔드포인트가 없으므로 소켓 바인딩으로 기동 상태를 확인한다.
+          # 내부 관리 포트(8081)의 Spring Boot Actuator Kubernetes 프로브로 기동·생존 상태를 확인한다.
           readinessProbe:
-            tcpSocket:
-              port: http
+            httpGet:
+              path: /actuator/health/readiness
+              port: management
             initialDelaySeconds: 15
             periodSeconds: 10
           livenessProbe:
-            tcpSocket:
-              port: http
+            httpGet:
+              path: /actuator/health/liveness
+              port: management
             initialDelaySeconds: 30
             periodSeconds: 15
           securityContext:

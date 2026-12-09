@@ -1,0 +1,96 @@
+# kube-prometheus-stack 공통 설정 (베어메탈 단일 노드 기준 경량화)
+fullnameOverride: monitoring
+
+# Kubespray 환경에서 로컬 바인딩으로 오탐이 잦은 컨트롤 플레인 타깃은 비활성화합니다.
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+prometheus:
+  prometheusSpec:
+    # 모든 네임스페이스(contentria, database, kafka 등)의 ServiceMonitor/PodMonitor/PrometheusRule을 자동 탐지합니다.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    scrapeInterval: 30s
+    evaluationInterval: 30s
+    retention: 14d
+    retentionSize: 8GB
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 768Mi
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 10Gi
+
+alertmanager:
+  alertmanagerSpec:
+    # SMTP 자격 증명과 수신 이메일이 담긴 Secret(infra/secrets/example/monitoring.yaml)을 직접 마운트합니다.
+    configSecret: monitoring-alertmanager-config
+    resources:
+      requests:
+        cpu: 20m
+        memory: 32Mi
+      limits:
+        cpu: 100m
+        memory: 128Mi
+
+grafana:
+  # 외부에 직접 노출하지 않고 kubectl port-forward로만 접근합니다.
+  service:
+    type: ClusterIP
+  admin:
+    existingSecret: monitoring-grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  persistence:
+    enabled: true
+    size: 2Gi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 300m
+      memory: 384Mi
+  defaultDashboardsTimezone: Asia/Seoul
+
+prometheus-node-exporter:
+  resources:
+    requests:
+      cpu: 20m
+      memory: 32Mi
+    limits:
+      cpu: 100m
+      memory: 64Mi
+
+kube-state-metrics:
+  resources:
+    requests:
+      cpu: 20m
+      memory: 64Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi
+
+prometheusOperator:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi

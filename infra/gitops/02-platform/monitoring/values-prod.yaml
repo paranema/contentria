@@ -1,0 +1,17 @@
+# 베어메탈 운영 환경 (8코어 · 32GB · 1TB)
+prometheus:
+  prometheusSpec:
+    retention: 14d
+    retentionSize: 8GB
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 10Gi
+
+grafana:
+  persistence:
+    enabled: true
+    size: 2Gi
