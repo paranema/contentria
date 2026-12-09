@@ -8,3 +8,6 @@ data:
   TZ: "Asia/Seoul"
   DATABASE_URL: "jdbc:postgresql://postgres-rw.database.svc.cluster.local:5432/contentria"
   DATABASE_USERNAME: "batch_app"
+  # 클러스터 환경에서는 Loki 검색을 위해 ECS JSON 구조화 로그를 출력하고 SQL 디버그 로그를 비활성화합니다.
+  LOGGING_STRUCTURED_FORMAT_CONSOLE: "ecs"
+  LOGGING_LEVEL_ORG_HIBERNATE_SQL: "WARN"

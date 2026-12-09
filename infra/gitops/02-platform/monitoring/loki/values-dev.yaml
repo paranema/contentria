@@ -1,0 +1,9 @@
+# 개발·DR 검증(EC2) 환경: 로그 보관 3일, 4Gi PVC
+loki:
+  limits_config:
+    retention_period: 72h
+
+singleBinary:
+  persistence:
+    enabled: true
+    size: 4Gi

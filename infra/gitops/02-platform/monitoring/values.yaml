@@ -67,6 +67,13 @@ grafana:
       cpu: 300m
       memory: 384Mi
   defaultDashboardsTimezone: Asia/Seoul
+  additionalDataSources:
+    - name: Loki
+      uid: loki
+      type: loki
+      access: proxy
+      url: http://loki.monitoring.svc.cluster.local:3100
+      isDefault: false
 
 prometheus-node-exporter:
   resources:

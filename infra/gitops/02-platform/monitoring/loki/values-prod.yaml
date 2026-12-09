@@ -1,0 +1,9 @@
+# 베어메탈 운영 환경: 로그 보관 14일, 10Gi PVC
+loki:
+  limits_config:
+    retention_period: 336h
+
+singleBinary:
+  persistence:
+    enabled: true
+    size: 10Gi
