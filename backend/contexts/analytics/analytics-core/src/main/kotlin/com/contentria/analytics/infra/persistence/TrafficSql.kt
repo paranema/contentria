@@ -17,10 +17,24 @@ class TrafficSql(jdbc: JdbcTemplate) {
 
     private val named = NamedParameterJdbcTemplate(jdbc)
 
+    /** [day]의 일별 통계가 배치로 집계되었는지 확인합니다. */
+    fun hasStatisticsFor(day: LocalDate): Boolean = named.queryForObject(
+        "SELECT EXISTS (SELECT 1 FROM analytics.daily_statistics WHERE stat_date = :day)",
+        mapOf("day" to day),
+        Boolean::class.java,
+    ) ?: false
+
     /** [since] 이후 방문 기록에서 [blogId]의 실시간 방문자 수와 조회수를 조회합니다. */
     fun live(blogId: UUID, since: Instant): Counts = named.queryForObject(
         "SELECT count(DISTINCT visitor_key) AS visitors, count(*) AS views FROM analytics.visits WHERE blog_id = :blog AND visited_at >= :since",
         mapOf("blog" to blogId, "since" to Timestamp.from(since)),
+    ) { rs, _ -> Counts(rs.getLong("visitors"), rs.getLong("views")) }!!
+
+    /** `[from, to)` 구간의 방문 기록에서 [blogId]의 실시간 방문자 수와 조회수를 조회합니다. */
+    fun liveRange(blogId: UUID, from: Instant, to: Instant): Counts = named.queryForObject(
+        "SELECT count(DISTINCT visitor_key) AS visitors, count(*) AS views FROM analytics.visits " +
+            "WHERE blog_id = :blog AND visited_at >= :from AND visited_at < :to",
+        mapOf("blog" to blogId, "from" to Timestamp.from(from), "to" to Timestamp.from(to)),
     ) { rs, _ -> Counts(rs.getLong("visitors"), rs.getLong("views")) }!!
 
     /** `[from, to]` 기간의 블로그 일별 합계를 조회합니다. */
@@ -72,6 +86,13 @@ class TrafficSql(jdbc: JdbcTemplate) {
     fun platformLive(since: Instant): Counts = named.queryForObject(
         "SELECT count(DISTINCT visitor_key) AS visitors, count(*) AS views FROM analytics.visits WHERE visited_at >= :since",
         mapOf("since" to Timestamp.from(since)),
+    ) { rs, _ -> Counts(rs.getLong("visitors"), rs.getLong("views")) }!!
+
+    /** `[from, to)` 구간의 플랫폼 전체 실시간 순방문자 수와 조회수를 조회합니다. */
+    fun platformLiveRange(from: Instant, to: Instant): Counts = named.queryForObject(
+        "SELECT count(DISTINCT visitor_key) AS visitors, count(*) AS views FROM analytics.visits " +
+            "WHERE visited_at >= :from AND visited_at < :to",
+        mapOf("from" to Timestamp.from(from), "to" to Timestamp.from(to)),
     ) { rs, _ -> Counts(rs.getLong("visitors"), rs.getLong("views")) }!!
 
     /** `[from, to]` 기간의 플랫폼 전체 일별 합계를 블로그 전체 행(`post_id IS NULL`) 기준으로 조회합니다. */

@@ -16,7 +16,8 @@ import java.util.UUID
 
 /**
  * 블로그 트래픽 및 조회수 조회를 수행합니다 (docs/contexts/analytics/01-rules.md, 흐름 3, 4).
- * 오늘 데이터는 방문 기록에서, 과거 데이터는 일별 통계에서 조회하며 아직 집계되지 않은 과거 일자는 0으로 반환됩니다.
+ * 오늘 데이터는 방문 기록에서, 과거 데이터는 일별 통계에서 조회합니다.
+ * 자정 직후 등 어제 일별 통계 배치가 아직 완료되지 않은 구간에서는 어제에 한해 방문 기록으로 자동 폴백해 0으로 떨어지지 않도록 보정합니다.
  * 향후 네트워크 호출 분리를 고려하여 자체 읽기 전용 트랜잭션으로 동작합니다.
  */
 @Service
@@ -28,9 +29,15 @@ class TrafficQueryService(
     @Transactional(readOnly = true)
     override fun summary(blogId: UUID): TrafficSummary {
         val today = today()
+        val yesterdayDate = today.minusDays(1)
+        val cutoff = aggregatedUntil(today)
         val live = traffic.live(blogId, startOf(today))
-        val yesterday = traffic.days(blogId, today.minusDays(1), today.minusDays(1)).values.firstOrNull() ?: Counts.ZERO
-        val total = traffic.totalBefore(blogId, today) + live
+        val yesterday = if (cutoff == today) {
+            traffic.days(blogId, yesterdayDate, yesterdayDate).values.firstOrNull() ?: Counts.ZERO
+        } else {
+            traffic.liveRange(blogId, startOf(yesterdayDate), startOf(today))
+        }
+        val total = traffic.totalBefore(blogId, cutoff) + (if (cutoff == today) live else yesterday + live)
         return TrafficSummary(live.visitors, live.views, yesterday.visitors, yesterday.views, total.visitors, total.views)
     }
 
@@ -38,11 +45,22 @@ class TrafficQueryService(
     override fun trend(blogId: UUID, days: Int): List<DailyTraffic> {
         require(days in 1..MAX_DAYS) { "A trend covers 1 to $MAX_DAYS days" }
         val today = today()
+        val yesterdayDate = today.minusDays(1)
+        val cutoff = aggregatedUntil(today)
         val first = today.minusDays(days - 1L)
-        val past = traffic.days(blogId, first, today.minusDays(1))
+        val past = if (first < cutoff) traffic.days(blogId, first, cutoff.minusDays(1)) else emptyMap()
+        val yesterdayLive = if (cutoff == yesterdayDate && first <= yesterdayDate) {
+            traffic.liveRange(blogId, startOf(yesterdayDate), startOf(today))
+        } else {
+            null
+        }
         val live = traffic.live(blogId, startOf(today))
         return (0 until days).map { first.plusDays(it.toLong()) }.map { day ->
-            val counts = if (day == today) live else past[day] ?: Counts.ZERO
+            val counts = when {
+                day == today -> live
+                day == yesterdayDate && yesterdayLive != null -> yesterdayLive
+                else -> past[day] ?: Counts.ZERO
+            }
             DailyTraffic(day, counts.visitors, counts.views)
         }
     }
@@ -51,23 +69,32 @@ class TrafficQueryService(
     override fun popularPosts(blogId: UUID, days: Int, limit: Int): List<PostViews> {
         require(days in 1..MAX_DAYS) { "Popular posts cover 1 to $MAX_DAYS days" }
         val today = today()
-        return traffic.popular(blogId, today.minusDays(days - 1L), today, startOf(today), limit).map { (post, views) -> PostViews(post, views) }
+        val from = today.minusDays(days - 1L)
+        val cutoff = aggregatedUntil(today)
+        val liveFrom = if (from > cutoff) from else cutoff
+        return traffic.popular(blogId, from, liveFrom, startOf(liveFrom), limit).map { (post, views) -> PostViews(post, views) }
     }
 
     @Transactional(readOnly = true)
     override fun viewCounts(postIds: Set<UUID>): Map<UUID, Long> {
         if (postIds.isEmpty()) return emptyMap()
-        val today = today()
-        val counted = traffic.postViews(postIds, today, startOf(today))
+        val cutoff = aggregatedUntil(today())
+        val counted = traffic.postViews(postIds, cutoff, startOf(cutoff))
         return postIds.associateWith { counted[it] ?: 0L }
     }
 
     @Transactional(readOnly = true)
     override fun platformSummary(): TrafficSummary {
         val today = today()
+        val yesterdayDate = today.minusDays(1)
+        val cutoff = aggregatedUntil(today)
         val live = traffic.platformLive(startOf(today))
-        val yesterday = traffic.platformDays(today.minusDays(1), today.minusDays(1)).values.firstOrNull() ?: Counts.ZERO
-        val total = traffic.platformTotalBefore(today) + live
+        val yesterday = if (cutoff == today) {
+            traffic.platformDays(yesterdayDate, yesterdayDate).values.firstOrNull() ?: Counts.ZERO
+        } else {
+            traffic.platformLiveRange(startOf(yesterdayDate), startOf(today))
+        }
+        val total = traffic.platformTotalBefore(cutoff) + (if (cutoff == today) live else yesterday + live)
         return TrafficSummary(live.visitors, live.views, yesterday.visitors, yesterday.views, total.visitors, total.views)
     }
 
@@ -75,13 +102,30 @@ class TrafficQueryService(
     override fun platformTrend(days: Int): List<DailyTraffic> {
         require(days in 1..MAX_DAYS) { "A trend covers 1 to $MAX_DAYS days" }
         val today = today()
+        val yesterdayDate = today.minusDays(1)
+        val cutoff = aggregatedUntil(today)
         val first = today.minusDays(days - 1L)
-        val past = traffic.platformDays(first, today.minusDays(1))
+        val past = if (first < cutoff) traffic.platformDays(first, cutoff.minusDays(1)) else emptyMap()
+        val yesterdayLive = if (cutoff == yesterdayDate && first <= yesterdayDate) {
+            traffic.platformLiveRange(startOf(yesterdayDate), startOf(today))
+        } else {
+            null
+        }
         val live = traffic.platformLive(startOf(today))
         return (0 until days).map { first.plusDays(it.toLong()) }.map { day ->
-            val counts = if (day == today) live else past[day] ?: Counts.ZERO
+            val counts = when {
+                day == today -> live
+                day == yesterdayDate && yesterdayLive != null -> yesterdayLive
+                else -> past[day] ?: Counts.ZERO
+            }
             DailyTraffic(day, counts.visitors, counts.views)
         }
+    }
+
+    /** 일별 통계 테이블에서 읽을 상한 날짜(exclusive)입니다. 어제 집계가 아직 없으면 어제부터 방문 기록에서 읽습니다. */
+    private fun aggregatedUntil(today: LocalDate): LocalDate {
+        val yesterday = today.minusDays(1)
+        return if (traffic.hasStatisticsFor(yesterday)) today else yesterday
     }
 
     private fun today(): LocalDate = LocalDate.ofInstant(clock.instant(), DailyStatisticsService.SEOUL)

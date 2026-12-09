@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BookOpen,
   Coffee,
@@ -28,6 +28,8 @@ interface ProfileDropdownProps {
   blogSlug?: string | null;
 }
 
+const ACTIVE_BLOG_QUERY_PREFIX = ['publishing', 'active-blog'] as const;
+
 /**
  * 대시보드·홈·공개 블로그 헤더에서 공통으로 사용하는 프로필 아바타 트리거 및 드롭다운 팝오버입니다.
  * 블로그 보유 여부에 맞춰 '내 공간' 진입 경로를 자연스럽게 분기합니다.
@@ -38,27 +40,29 @@ export default function ProfileDropdown({ user, blogSlug }: ProfileDropdownProps
   const containerRef = useRef<HTMLDivElement>(null);
 
   const [isOpen, setIsOpen] = useState(false);
-  // undefined: 아직 조회 전, null: 개설된 블로그 없음, string: 첫 번째 블로그 슬러그
-  const [fetchedSlug, setFetchedSlug] = useState<string | null | undefined>(undefined);
+
+  // 팝오버를 열기 전 마운트 시점에 미리 조회·캐싱해 클릭 시 '내 블로그' 행이 늦게 뜨며 높이가 변하는 현상을 방지합니다.
+  const { data: fetchedSlug } = useQuery<string | null>({
+    queryKey: [...ACTIVE_BLOG_QUERY_PREFIX, user.accountId],
+    queryFn: async () => {
+      try {
+        const { activeBlog } = await getActiveBlog();
+        return activeBlog?.slug ?? null;
+      } catch {
+        return null;
+      }
+    },
+    enabled: blogSlug === undefined,
+    staleTime: 60_000,
+    retry: false,
+  });
 
   const resolvedSlug = blogSlug !== undefined ? blogSlug : fetchedSlug;
   const isAdmin = Boolean(user.roles?.includes('ADMIN'));
   const workspaceHref = resolvedSlug ? PATHS.DASHBOARD : PATHS.COFFEE_CHATS;
 
   useEffect(() => {
-    if (blogSlug !== undefined) {
-      setFetchedSlug(blogSlug);
-    }
-  }, [blogSlug]);
-
-  useEffect(() => {
     if (!isOpen) return;
-
-    if (blogSlug === undefined && fetchedSlug === undefined) {
-      getActiveBlog()
-        .then(({ activeBlog }) => setFetchedSlug(activeBlog?.slug ?? null))
-        .catch(() => setFetchedSlug(null));
-    }
 
     const handleClickOutside = (event: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
@@ -77,10 +81,11 @@ export default function ProfileDropdown({ user, blogSlug }: ProfileDropdownProps
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [blogSlug, fetchedSlug, isOpen]);
+  }, [isOpen]);
 
   const handleLogout = useCallback(async () => {
     queryClient.setQueryData(memberKeys.profile(), null);
+    queryClient.removeQueries({ queryKey: ACTIVE_BLOG_QUERY_PREFIX });
     setIsOpen(false);
     await logoutAction();
     router.refresh();
@@ -149,7 +154,12 @@ export default function ProfileDropdown({ user, blogSlug }: ProfileDropdownProps
                 <Sparkles className="h-4 w-4 text-indigo-500" />
                 <span>블로그 개설하기</span>
               </Link>
-            ) : null}
+            ) : (
+              <div
+                aria-hidden="true"
+                className="h-9 animate-pulse rounded-xl bg-gray-100/80 px-3"
+              />
+            )}
 
             <Link
               href={workspaceHref}
