@@ -10,12 +10,12 @@ spec:
       rules:
         - alert: NodeDiskUsageHigh
           expr: |
-            (1 - (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|nsfs|ramfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|nsfs|ramfs"})) > 0.80
+            (1 - (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|nsfs|ramfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|nsfs|ramfs"})) > 0.85
           for: 5m
           labels:
-            severity: warning
+            severity: critical
           annotations:
-            summary: "노드 디스크 사용량 80% 초과 ({{ $labels.mountpoint }})"
+            summary: "노드 디스크 사용량 85% 초과 ({{ $labels.mountpoint }})"
             description: "노드 {{ $labels.instance }}의 {{ $labels.mountpoint }} 디스크 사용량이 5분 이상 {{ $value | humanizePercentage }}입니다."
 
         - alert: NodeMemoryUsageHigh
@@ -55,7 +55,7 @@ spec:
             kube_job_status_failed{namespace="contentria"} > 0
           for: 1m
           labels:
-            severity: warning
+            severity: critical
           annotations:
             summary: "배치 Job 실패 ({{ $labels.job_name }})"
             description: "contentria 네임스페이스의 배치 Job {{ $labels.job_name }}이 실패했습니다."
@@ -92,10 +92,10 @@ spec:
 
         - alert: PostgresPvcUsageHigh
           expr: |
-            (1 - (kubelet_volume_stats_available_bytes{namespace="database"} / kubelet_volume_stats_capacity_bytes{namespace="database"})) > 0.80
+            (1 - (kubelet_volume_stats_available_bytes{namespace="database"} / kubelet_volume_stats_capacity_bytes{namespace="database"})) > 0.85
           for: 5m
           labels:
-            severity: warning
+            severity: critical
           annotations:
-            summary: "PostgreSQL PVC 사용량 80% 초과 ({{ $labels.persistentvolumeclaim }})"
+            summary: "PostgreSQL PVC 사용량 85% 초과 ({{ $labels.persistentvolumeclaim }})"
             description: "database 네임스페이스의 PVC {{ $labels.persistentvolumeclaim }} 사용량이 {{ $value | humanizePercentage }}입니다."

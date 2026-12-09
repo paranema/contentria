@@ -26,7 +26,6 @@ prometheus:
         cpu: 100m
         memory: 256Mi
       limits:
-        cpu: 500m
         memory: 768Mi
     storageSpec:
       volumeClaimTemplate:
@@ -45,7 +44,6 @@ alertmanager:
         cpu: 20m
         memory: 32Mi
       limits:
-        cpu: 100m
         memory: 128Mi
 
 grafana:
@@ -64,7 +62,6 @@ grafana:
       cpu: 50m
       memory: 128Mi
     limits:
-      cpu: 300m
       memory: 384Mi
   defaultDashboardsTimezone: Asia/Seoul
   additionalDataSources:
@@ -81,7 +78,6 @@ prometheus-node-exporter:
       cpu: 20m
       memory: 32Mi
     limits:
-      cpu: 100m
       memory: 64Mi
 
 kube-state-metrics:
@@ -90,7 +86,6 @@ kube-state-metrics:
       cpu: 20m
       memory: 64Mi
     limits:
-      cpu: 100m
       memory: 128Mi
 
 prometheusOperator:
@@ -99,5 +94,4 @@ prometheusOperator:
       cpu: 50m
       memory: 64Mi
     limits:
-      cpu: 200m
       memory: 256Mi
