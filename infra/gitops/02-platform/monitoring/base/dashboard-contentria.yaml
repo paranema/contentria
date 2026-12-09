@@ -1,0 +1,329 @@
+# Grafana 사이드카(grafana_dashboard: "1")가 자동 감지해 등록하는 Contentria 전용 운영 대시보드입니다.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-contentria-overview
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  contentria-overview.json: |
+    {
+      "uid": "contentria-overview",
+      "title": "Contentria Overview",
+      "tags": ["contentria", "overview"],
+      "timezone": "Asia/Seoul",
+      "schemaVersion": 39,
+      "version": 1,
+      "refresh": "30s",
+      "time": { "from": "now-6h", "to": "now" },
+      "panels": [
+        {
+          "type": "row",
+          "title": "노드 및 클러스터 상태",
+          "gridPos": { "x": 0, "y": 0, "w": 24, "h": 1 },
+          "id": 100
+        },
+        {
+          "id": 1,
+          "type": "gauge",
+          "title": "노드 CPU 사용률",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "x": 0, "y": 1, "w": 6, "h": 5 },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "(1 - avg(rate(node_cpu_seconds_total{mode=\"idle\"}[5m]))) * 100"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "min": 0,
+              "max": 100,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "orange", "value": 75 },
+                  { "color": "red", "value": 90 }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": 2,
+          "type": "gauge",
+          "title": "노드 메모리 사용률",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "x": 6, "y": 1, "w": 6, "h": 5 },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "(1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "min": 0,
+              "max": 100,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "orange", "value": 75 },
+                  { "color": "red", "value": 85 }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": 3,
+          "type": "gauge",
+          "title": "노드 루트 디스크 사용률",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "x": 12, "y": 1, "w": 6, "h": 5 },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "(1 - (node_filesystem_avail_bytes{mountpoint=\"/\"} / node_filesystem_size_bytes{mountpoint=\"/\"})) * 100"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "min": 0,
+              "max": 100,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "orange", "value": 75 },
+                  { "color": "red", "value": 80 }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": 4,
+          "type": "stat",
+          "title": "최근 24시간 Pod 재시작",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "x": 18, "y": 1, "w": 6, "h": 5 },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(increase(kube_pod_container_status_restarts_total{namespace=~\"contentria|database|kafka\"}[24h]))"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "orange", "value": 1 },
+                  { "color": "red", "value": 3 }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "type": "row",
+          "title": "Backend API (contentria-api)",
+          "gridPos": { "x": 0, "y": 6, "w": 24, "h": 1 },
+          "id": 101
+        },
+        {
+          "id": 5,
+          "type": "timeseries",
+          "title": "API 초당 요청 수 (RPS)",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "x": 0, "y": 7, "w": 8, "h": 7 },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum by (outcome) (rate(http_server_requests_seconds_count{application=\"contentria-api\"}[1m]))",
+              "legendFormat": "{{outcome}}"
+            }
+          ],
+          "fieldConfig": { "defaults": { "unit": "reqps" } }
+        },
+        {
+          "id": 6,
+          "type": "timeseries",
+          "title": "API 5xx 에러율 (%)",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "x": 8, "y": 7, "w": 8, "h": 7 },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "(sum(rate(http_server_requests_seconds_count{application=\"contentria-api\", status=~\"5..\"}[5m])) / clamp_min(sum(rate(http_server_requests_seconds_count{application=\"contentria-api\"}[5m])), 0.001)) * 100",
+              "legendFormat": "5xx %"
+            }
+          ],
+          "fieldConfig": { "defaults": { "unit": "percent", "min": 0 } }
+        },
+        {
+          "id": 7,
+          "type": "timeseries",
+          "title": "API 평균 응답 시간 (ms)",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "x": 16, "y": 7, "w": 8, "h": 7 },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "(sum(rate(http_server_requests_seconds_sum{application=\"contentria-api\"}[5m])) / clamp_min(sum(rate(http_server_requests_seconds_count{application=\"contentria-api\"}[5m])), 0.001)) * 1000",
+              "legendFormat": "avg latency"
+            }
+          ],
+          "fieldConfig": { "defaults": { "unit": "ms" } }
+        },
+        {
+          "id": 8,
+          "type": "timeseries",
+          "title": "JVM 힙 메모리 사용량",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "x": 0, "y": 14, "w": 12, "h": 7 },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(jvm_memory_used_bytes{application=\"contentria-api\", area=\"heap\"})",
+              "legendFormat": "Used"
+            },
+            {
+              "refId": "B",
+              "expr": "sum(jvm_memory_max_bytes{application=\"contentria-api\", area=\"heap\"})",
+              "legendFormat": "Max"
+            }
+          ],
+          "fieldConfig": { "defaults": { "unit": "bytes" } }
+        },
+        {
+          "id": 9,
+          "type": "timeseries",
+          "title": "HikariCP DB 커넥션 풀",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "x": 12, "y": 14, "w": 12, "h": 7 },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "hikaricp_connections_active{application=\"contentria-api\"}",
+              "legendFormat": "Active"
+            },
+            {
+              "refId": "B",
+              "expr": "hikaricp_connections_idle{application=\"contentria-api\"}",
+              "legendFormat": "Idle"
+            },
+            {
+              "refId": "C",
+              "expr": "hikaricp_connections_pending{application=\"contentria-api\"}",
+              "legendFormat": "Pending"
+            }
+          ],
+          "fieldConfig": { "defaults": { "unit": "short" } }
+        },
+        {
+          "type": "row",
+          "title": "PostgreSQL (CloudNativePG)",
+          "gridPos": { "x": 0, "y": 21, "w": 24, "h": 1 },
+          "id": 102
+        },
+        {
+          "id": 10,
+          "type": "stat",
+          "title": "PostgreSQL 상태",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "x": 0, "y": 22, "w": 6, "h": 6 },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "min(cnpg_collector_up{namespace=\"database\"})"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "mappings": [
+                { "type": "value", "options": { "1": { "text": "UP", "color": "green" }, "0": { "text": "DOWN", "color": "red" } } }
+              ]
+            }
+          }
+        },
+        {
+          "id": 11,
+          "type": "gauge",
+          "title": "PostgreSQL PVC 사용률",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "x": 6, "y": 22, "w": 6, "h": 6 },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "max(1 - (kubelet_volume_stats_available_bytes{namespace=\"database\"} / kubelet_volume_stats_capacity_bytes{namespace=\"database\"})) * 100"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "min": 0,
+              "max": 100,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "orange", "value": 70 },
+                  { "color": "red", "value": 80 }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": 12,
+          "type": "timeseries",
+          "title": "PostgreSQL 활성 백엔드 커넥션",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "x": 12, "y": 22, "w": 12, "h": 6 },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum by (state) (cnpg_backends_total{namespace=\"database\"})",
+              "legendFormat": "{{state}}"
+            }
+          ],
+          "fieldConfig": { "defaults": { "unit": "short" } }
+        },
+        {
+          "type": "row",
+          "title": "최근 에러 로그 (Loki)",
+          "gridPos": { "x": 0, "y": 28, "w": 24, "h": 1 },
+          "id": 103
+        },
+        {
+          "id": 13,
+          "type": "logs",
+          "title": "contentria · database · kafka 에러 로그",
+          "datasource": { "type": "loki", "uid": "loki" },
+          "gridPos": { "x": 0, "y": 29, "w": 24, "h": 9 },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "{namespace=~\"contentria|database|kafka\"} |~ \"(?i)(error|exception|fatal)\""
+            }
+          ],
+          "options": {
+            "showTime": true,
+            "showLabels": true,
+            "wrapLogMessage": true,
+            "sortOrder": "Descending"
+          }
+        }
+      ]
+    }
