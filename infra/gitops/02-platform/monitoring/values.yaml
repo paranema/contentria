@@ -54,8 +54,8 @@ grafana:
     type: ClusterIP
   admin:
     existingSecret: monitoring-grafana-admin
-    userKey: admin-user
-    passwordKey: admin-password
+    userKey: GRAFANA_ADMIN_USER
+    passwordKey: GRAFANA_ADMIN_PASSWORD
   persistence:
     enabled: true
     size: 2Gi
