@@ -5,7 +5,8 @@
 
 REVOKE ALL ON DATABASE contentria FROM PUBLIC;
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
-GRANT CONNECT ON DATABASE contentria TO member_migrator, publishing_migrator, interaction_migrator, notification_migrator, media_migrator, analytics_migrator, coffeechat_migrator, api_app, batch_app, worker_app;
+-- pg_monitor는 CloudNativePG의 cnpg_metrics_exporter 등 모니터링 전용 롤이 상속하는 PostgreSQL 기본 모니터링 롤이다.
+GRANT CONNECT ON DATABASE contentria TO member_migrator, publishing_migrator, interaction_migrator, notification_migrator, media_migrator, analytics_migrator, coffeechat_migrator, api_app, batch_app, worker_app, pg_monitor;
 
 -- ------------------------------------------------------------------ member
 -- member_migrator가 스키마를 소유하므로 그 안에서만 DDL을 실행할 수 있다.

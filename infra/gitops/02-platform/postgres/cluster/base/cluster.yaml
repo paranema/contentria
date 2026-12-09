@@ -38,7 +38,7 @@ spec:
         - CREATE ROLE worker_app
         - REVOKE ALL ON DATABASE contentria FROM PUBLIC
         - REVOKE ALL ON SCHEMA public FROM PUBLIC
-        - GRANT CONNECT ON DATABASE contentria TO member_migrator, publishing_migrator, interaction_migrator, notification_migrator, media_migrator, analytics_migrator, coffeechat_migrator, api_app, batch_app, worker_app
+        - GRANT CONNECT ON DATABASE contentria TO member_migrator, publishing_migrator, interaction_migrator, notification_migrator, media_migrator, analytics_migrator, coffeechat_migrator, api_app, batch_app, worker_app, pg_monitor
         - CREATE EXTENSION IF NOT EXISTS pg_stat_statements
         - CREATE SCHEMA member AUTHORIZATION member_migrator
         - GRANT USAGE ON SCHEMA member TO api_app
