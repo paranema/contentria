@@ -71,6 +71,22 @@ logging:
     root: INFO
     org.hibernate.SQL: DEBUG
 
+# 내부 모니터링·헬스체크 전용 관리 포트입니다. 외부 게이트웨이(HTTPRoute)에는 노출하지 않습니다.
+management:
+  server:
+    port: 8081
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
 contentria:
   # 독자 방문 기록 설정입니다(docs/contexts/analytics). 방문자 해시용 비밀 키는 반드시 지정해야 합니다.
   analytics:

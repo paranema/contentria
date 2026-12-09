@@ -1,0 +1,18 @@
+# 백엔드 API 내부 관리 포트(8081)의 /actuator/prometheus 메트릭을 30초마다 수집합니다.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: contentria-backend-api
+  namespace: monitoring
+spec:
+  namespaceSelector:
+    matchNames:
+      - contentria
+  selector:
+    matchLabels:
+      app: contentria-backend-api
+  endpoints:
+    - port: management
+      path: /actuator/prometheus
+      interval: 30s
+      scrapeTimeout: 10s

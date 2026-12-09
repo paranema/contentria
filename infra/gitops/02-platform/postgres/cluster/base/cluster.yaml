@@ -9,6 +9,9 @@ spec:
   storage:
     size: 20Gi
 
+  monitoring:
+    enablePodMonitor: true
+
   postgresql:
     # pg_stat_statements, auto_explain 파라미터를 지정하면 operator가 shared_preload_libraries에 자동으로 추가한다.
     parameters:

@@ -1,0 +1,101 @@
+# 베어메탈 단일 노드 실운영을 위한 핵심 알림 규칙 6종입니다.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: contentria-core-alerts
+  namespace: monitoring
+spec:
+  groups:
+    - name: contentria.node
+      rules:
+        - alert: NodeDiskUsageHigh
+          expr: |
+            (1 - (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|nsfs|ramfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|nsfs|ramfs"})) > 0.80
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "노드 디스크 사용량 80% 초과 ({{ $labels.mountpoint }})"
+            description: "노드 {{ $labels.instance }}의 {{ $labels.mountpoint }} 디스크 사용량이 5분 이상 {{ $value | humanizePercentage }}입니다."
+
+        - alert: NodeMemoryUsageHigh
+          expr: |
+            (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) > 0.85
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "노드 메모리 사용량 85% 초과"
+            description: "노드 {{ $labels.instance }}의 메모리 사용량이 5분 이상 {{ $value | humanizePercentage }}입니다."
+
+    - name: contentria.workloads
+      rules:
+        - alert: PodOOMKilled
+          expr: |
+            kube_pod_container_status_last_terminated_reason{namespace=~"contentria|database|kafka", reason="OOMKilled"} == 1
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Pod OOMKilled 발생 ({{ $labels.namespace }}/{{ $labels.pod }})"
+            description: "컨테이너 {{ $labels.container }}가 메모리 부족(OOMKilled)으로 종료되었습니다."
+
+        - alert: PodCrashLooping
+          expr: |
+            increase(kube_pod_container_status_restarts_total{namespace=~"contentria|database|kafka"}[15m]) >= 3
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Pod 반복 재시작 감지 ({{ $labels.namespace }}/{{ $labels.pod }})"
+            description: "컨테이너 {{ $labels.container }}가 최근 15분 동안 3회 이상 재시작되었습니다."
+
+        - alert: BatchCronJobFailed
+          expr: |
+            kube_job_status_failed{namespace="contentria"} > 0
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "배치 Job 실패 ({{ $labels.job_name }})"
+            description: "contentria 네임스페이스의 배치 Job {{ $labels.job_name }}이 실패했습니다."
+
+    - name: contentria.api
+      rules:
+        - alert: BackendApiHighErrorRate
+          expr: |
+            (
+              sum(rate(http_server_requests_seconds_count{application="contentria-api", status=~"5.."}[5m]))
+              /
+              clamp_min(sum(rate(http_server_requests_seconds_count{application="contentria-api"}[5m])), 0.001)
+            ) > 0.05
+            and
+            sum(increase(http_server_requests_seconds_count{application="contentria-api", status=~"5.."}[5m])) >= 3
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "백엔드 API 5xx 에러율 5% 초과"
+            description: "최근 5분간 contentria-api의 5xx 에러율이 {{ $value | humanizePercentage }}입니다."
+
+    - name: contentria.database
+      rules:
+        - alert: PostgresClusterDown
+          expr: |
+            cnpg_collector_up{namespace="database"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "PostgreSQL 인스턴스 응답 없음 ({{ $labels.pod }})"
+            description: "database 네임스페이스의 PostgreSQL 인스턴스 {{ $labels.pod }}가 2분 이상 응답하지 않습니다."
+
+        - alert: PostgresPvcUsageHigh
+          expr: |
+            (1 - (kubelet_volume_stats_available_bytes{namespace="database"} / kubelet_volume_stats_capacity_bytes{namespace="database"})) > 0.80
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "PostgreSQL PVC 사용량 80% 초과 ({{ $labels.persistentvolumeclaim }})"
+            description: "database 네임스페이스의 PVC {{ $labels.persistentvolumeclaim }} 사용량이 {{ $value | humanizePercentage }}입니다."

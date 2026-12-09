@@ -12,6 +12,7 @@ dependencies {
     implementation(project(":contexts:coffeechat:coffeechat-core"))
 
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
+    implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-security")
     implementation("org.springframework.boot:spring-boot-starter-security-oauth2-client")
     // 컨텍스트 간 이벤트 릴레이와 소비자를 구성합니다(platform/messaging).
@@ -19,6 +20,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-kafka")
 
     runtimeOnly("org.postgresql:postgresql")
+    runtimeOnly("io.micrometer:micrometer-registry-prometheus")
 
     // bootRun 실행 시에만 compose.yaml 의존 서비스를 기동하며 실행 JAR와 테스트에는 포함되지 않습니다.
     developmentOnly("org.springframework.boot:spring-boot-docker-compose")

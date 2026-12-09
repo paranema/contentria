@@ -1,0 +1,16 @@
+# 개발·DR 검증(EC2) 환경에서는 보관 주기와 스토리지를 최소화합니다.
+prometheus:
+  prometheusSpec:
+    retention: 3d
+    retentionSize: 3GB
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 4Gi
+
+grafana:
+  persistence:
+    enabled: false

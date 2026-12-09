@@ -101,6 +101,7 @@ object ApiTestEnvironment {
     }
 
     fun register(registry: DynamicPropertyRegistry) {
+        registry.add("management.server.port") { 0 }
         registry.add("spring.datasource.url") { postgres.jdbcUrl }
         registry.add("spring.datasource.username") { postgres.username }
         registry.add("spring.datasource.password") { postgres.password }

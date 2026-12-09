@@ -17,3 +17,5 @@ required_secrets:
   - {namespace: contentria, name: contentria-backend-api}
   - {namespace: contentria, name: contentria-backend-batch}
   - {namespace: contentria, name: contentria-backend-worker}
+  - {namespace: monitoring, name: monitoring-grafana-admin}
+  - {namespace: monitoring, name: monitoring-alertmanager-config}
