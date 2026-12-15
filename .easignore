@@ -1,0 +1,44 @@
+# EAS Build가 모노레포 루트를 아카이브할 때 .gitignore 대신 이 파일을 사용합니다.
+# 모바일 빌드에 불필요한 상위 디렉터리 및 로컬 산출물을 제외합니다.
+
+# 모노레포 내 비모바일 디렉터리
+backend/
+frontend/
+infra/
+data/
+.claude/
+.github/
+.notes/
+.vscode/
+
+# Google Play Console 수동 업로드용 스토어 마케팅 애셋
+mobile/assets/store/
+
+# 의존성 및 Expo 빌드 산출물
+**/node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/web-build/
+mobile/expo-env.d.ts
+mobile/ios/
+mobile/android/
+
+# 네이티브 서명 키 및 로컬 환경 파일
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+.env
+.env*.local
+
+# 디버그, 캐시, OS 파일
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.metro-health-check*
+*.tsbuildinfo
+.DS_Store
+**/mise.local.toml
