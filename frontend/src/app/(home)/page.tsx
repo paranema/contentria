@@ -1,4 +1,3 @@
-import GuestHomeSidebar from '@/app/(home)/_components/GuestHomeSidebar';
 import GuestPlatformBanner from '@/app/(home)/_components/GuestPlatformBanner';
 import MemberHomeSidebar from '@/app/(home)/_components/MemberHomeSidebar';
 import { getHomeFeedPosts } from '@/app/_composition/posts';
@@ -13,8 +12,9 @@ import RecentPostsSection, {
 const HOME_FEED_LIMIT = 12;
 
 /**
- * 비로그인 방문자와 로그인 회원 모두 동일한 2단 탐색 레이아웃을 사용하는 플랫폼 홈 화면입니다.
- * 좌측 주 영역에는 실제 발행된 글·동영상 피드를 배치하고, 우측 사이드바만 로그인 여부에 맞춰 전환합니다.
+ * 플랫폼 홈 화면입니다.
+ * 비로그인 방문자에게는 상단 배너 아래 3열 전체 폭 탐색 피드를 제공하고,
+ * 로그인 회원에게는 좌측 2열 탐색 피드와 우측 내 블로그·구독 사이드바를 제공합니다.
  */
 export default async function HomePage({
   searchParams,
@@ -29,7 +29,7 @@ export default async function HomePage({
     getHomeFeedPosts({ limit: HOME_FEED_LIMIT, hasVideo: filter === 'video' }),
   ]);
 
-  let sidebar: React.ReactNode = <GuestHomeSidebar />;
+  let sidebar: React.ReactNode = null;
 
   if (user) {
     const [blogs, subscriptions] = await Promise.all([
@@ -63,10 +63,14 @@ export default async function HomePage({
       <div className="mx-auto max-w-6xl px-6">
         {!user && <GuestPlatformBanner />}
 
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_300px] lg:gap-10">
-          <RecentPostsSection posts={feed.posts} filter={filter} isSignedIn={Boolean(user)} />
-          {sidebar}
-        </div>
+        {sidebar ? (
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_300px] lg:gap-10">
+            <RecentPostsSection posts={feed.posts} filter={filter} isSignedIn columns={2} />
+            {sidebar}
+          </div>
+        ) : (
+          <RecentPostsSection posts={feed.posts} filter={filter} isSignedIn={false} columns={3} />
+        )}
       </div>
     </div>
   );
