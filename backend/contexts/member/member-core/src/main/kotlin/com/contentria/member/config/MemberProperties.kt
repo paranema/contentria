@@ -67,12 +67,17 @@ data class MemberProperties(
     )
 
     /**
-     * 기동 및 로그인 시 자동으로 `ADMIN` 역할을 부여하고 콘솔 내 해제·정지로부터 보호할 시드 관리자 이메일 목록입니다.
+     * 기동 및 로그인 시 자동으로 `ADMIN` 역할을 부여하고 콘솔 내 해제·정지로부터 보호할 시드 관리자 이메일 목록과
+     * 신규 소셜 가입 시 운영 알림을 받을 선택적 수신 이메일 설정입니다.
      */
     data class Admin(
         val emails: List<String> = emptyList(),
+        val signupNotifyEmail: String = "",
     ) {
         val seedEmails: Set<String>
             get() = emails.map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
+
+        val signupNotifyRecipient: String?
+            get() = signupNotifyEmail.trim().takeIf { it.isNotEmpty() }
     }
 }

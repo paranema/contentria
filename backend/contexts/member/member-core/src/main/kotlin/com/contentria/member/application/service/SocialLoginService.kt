@@ -12,6 +12,9 @@ import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
+/** 신규 소셜 가입 시 운영자 알림 메일을 받을 수신자 정책입니다. [recipientEmail]이 null이면 발송하지 않습니다. */
+data class AdminSignupNotifyPolicy(val recipientEmail: String? = null)
+
 /** 소셜 로그인(신규 가입 겸용) 유스케이스 구현체입니다. */
 @Service
 class SocialLoginService(
@@ -19,6 +22,7 @@ class SocialLoginService(
     private val profiles: ProfileService,
     private val sessions: SessionService,
     private val events: ApplicationEventPublisher,
+    private val signupNotifyPolicy: AdminSignupNotifyPolicy = AdminSignupNotifyPolicy(),
 ) : LoginWithSocialProviderUseCase {
 
     @Transactional
@@ -40,7 +44,20 @@ class SocialLoginService(
         if (sameAddress == null) {
             // 공급자가 이메일 소유를 확인하지 않은 경우 계정 생성 전에 거부합니다 (흐름 2의 4~5번).
             val account = accounts.save(Account.registerWithSocialProvider(email, provider, providerUserId, identity.emailVerified))
-            profiles.createFor(account.id, identity.pictureUrl)
+            val profile = profiles.createFor(account.id, identity.pictureUrl)
+            signupNotifyPolicy.recipientEmail?.let { adminEmail ->
+                events.publishEvent(
+                    AccountNoticeRequested(
+                        email = adminEmail,
+                        notice = AccountNotice.SocialSignUpOccurred(
+                            provider = provider,
+                            memberEmail = account.email,
+                            displayName = profile.displayName,
+                            providerFullName = identity.fullName,
+                        ),
+                    ),
+                )
+            }
             return sessions.startFor(account)
         }
 

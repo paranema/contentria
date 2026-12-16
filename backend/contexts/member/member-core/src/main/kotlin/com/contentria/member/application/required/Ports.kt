@@ -58,6 +58,14 @@ sealed interface AccountNotice {
 
     /** 이메일 주소 변경이 완료된 뒤 이전 이메일 주소로 발송되는 알림입니다. */
     data object EmailChanged : AccountNotice
+
+    /** 신규 소셜 가입이 완료되었을 때 운영자에게 발송되는 알림입니다(DB에 공급자 실명을 저장하지 않습니다). */
+    data class SocialSignUpOccurred(
+        val provider: AuthProvider,
+        val memberEmail: String,
+        val displayName: String,
+        val providerFullName: String?,
+    ) : AccountNotice
 }
 
 /** 암호학적으로 안전한 난수원에서 인증 코드를 생성합니다. */

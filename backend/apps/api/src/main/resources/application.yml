@@ -131,5 +131,7 @@ contentria:
     # 기동 및 로그인 시 ADMIN 권한을 자동 부여하고 콘솔 내 해제·정지로부터 보호할 시드 관리자 이메일 목록입니다(쉼표 구분).
     admin:
       emails: ${MEMBER_ADMIN_EMAILS:}
+      # 신규 소셜 가입 시 운영자 안내 메일을 받을 수신 이메일입니다(미설정 시 발송하지 않음).
+      signup-notify-email: ${MEMBER_ADMIN_SIGNUP_NOTIFY_EMAIL:}
   notification:
     coffee-chat-url: ${NOTIFICATION_COFFEE_CHAT_URL:http://localhost:3000/dashboard/coffee-chats}
