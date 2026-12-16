@@ -5,7 +5,7 @@ import org.flywaydb.core.api.output.MigrateResult
 
 /**
  * 스키마 마이그레이션 대상 컨텍스트입니다.
- * 스키마 이름, 마이그레이션 경로, 소유 롤이 모두 컨텍스트 이름을 따릅니다(docs/architecture/04-database-structure.md).
+ * 스키마 이름, 마이그레이션 경로, 소유 롤이 모두 컨텍스트 이름을 따릅니다.
  */
 data class ContextSchema(val context: String) {
     val schema: String get() = context

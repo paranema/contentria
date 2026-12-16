@@ -1,7 +1,7 @@
 package com.contentria.media.domain.image
 
 /**
- * 게시글에 첨부할 수 있는 이미지 형식과 각 파일의 매직 바이트 시그니처입니다 (`docs/contexts/media/01-rules.md`, 처음 정하는 값).
+ * 게시글에 첨부할 수 있는 이미지 형식과 각 파일의 매직 바이트 시그니처입니다.
  * 실제 파일 형식은 브라우저가 선언한 Content-Type이 아니라 파일 첫 바이트의 시그니처로 판별합니다.
  */
 enum class ImageFormat(val contentType: String, val extension: String) {

@@ -11,7 +11,7 @@ interface RenameProfileUseCase {
 }
 
 /**
- * 게시글이나 댓글 작성자를 표시하는 화면을 위해 회원 공개 프로필을 일괄 조회합니다 (`docs/contexts/member/01-rules.md`, 흐름 5, 공개 범위).
+ * 게시글이나 댓글 작성자를 표시하는 화면을 위해 회원 공개 프로필을 일괄 조회합니다.
  */
 interface GetPublicProfilesQuery {
     /** [accountIds] 중 존재하는 프로필 목록을 순서 보장 없이 반환합니다. */

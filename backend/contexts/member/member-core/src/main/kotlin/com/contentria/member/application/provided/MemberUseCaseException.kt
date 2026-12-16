@@ -5,7 +5,7 @@ import com.contentria.shared.exception.DomainException
 /** 단일 애그리거트가 아니라 유스케이스 수준에서 판단하는 실패를 나타냅니다. */
 sealed class MemberUseCaseException(message: String) : DomainException(message) {
 
-    /** 가입 시 이미 등록된 이메일이면 409로 응답하며 가입된 공급자 목록을 함께 전달합니다 (`docs/contexts/member/01-rules.md`, 공통). */
+    /** 가입 시 이미 등록된 이메일이면 409로 응답하며 가입된 공급자 목록을 함께 전달합니다. */
     class EmailAlreadyRegistered(val providers: Set<String>) :
         MemberUseCaseException("An account already uses this email address")
 
@@ -14,27 +14,27 @@ sealed class MemberUseCaseException(message: String) : DomainException(message) 
         enum class Reason { MISMATCH, LOCKED, EXPIRED }
     }
 
-    /** 보이지 않는 확인만으로는 부족하여 체크박스 확인 후 재요청해야 하는 경우입니다 (`docs/contexts/member/01-rules.md`, 사람 확인). */
+    /** 보이지 않는 확인만으로는 부족하여 체크박스 확인 후 재요청해야 하는 경우입니다. */
     class HumanCheckRequired :
         MemberUseCaseException("A checkbox check is required")
 
-    /** 체크박스 사람 확인 토큰을 공급자가 거부한 경우입니다 (`docs/contexts/member/01-rules.md`, 사람 확인). */
+    /** 체크박스 사람 확인 토큰을 공급자가 거부한 경우입니다. */
     class HumanCheckFailed :
         MemberUseCaseException("The human check failed")
 
-    /** 사람 확인 공급자와 통신할 수 없어 요청을 통과시키지 않는 경우입니다 (`docs/contexts/member/01-rules.md`, 사람 확인). */
+    /** 사람 확인 공급자와 통신할 수 없어 요청을 통과시키지 않는 경우입니다. */
     class HumanCheckUnavailable :
         MemberUseCaseException("The human check is unavailable")
 
-    /** 공급자가 이메일 클레임을 제공하지 않은 경우로, 공급자 동의 화면 안내가 필요합니다 (`docs/contexts/member/01-rules.md`, 흐름 2의 3번). */
+    /** 공급자가 이메일 클레임을 제공하지 않은 경우로, 공급자 동의 화면 안내가 필요합니다. */
     class SocialEmailMissing :
         MemberUseCaseException("The provider did not share an email address")
 
-    /** 해당 소셜 신원이 이미 다른 계정에 연동되어 있는 경우로, 계정을 병합하지 않고 거부합니다 (`docs/contexts/member/01-rules.md`, 흐름 3의 1번). */
+    /** 해당 소셜 신원이 이미 다른 계정에 연동되어 있는 경우로, 계정을 병합하지 않고 거부합니다. */
     class SocialIdentityLinkedElsewhere :
         MemberUseCaseException("This social identity belongs to another account")
 
-    /** 비밀번호 변경 시 현재 비밀번호가 일치하지 않는 경우이며, 로그인 실패와 달리 기존 세션은 유지됩니다 (`docs/contexts/member/01-rules.md`, 흐름 4). */
+    /** 비밀번호 변경 시 현재 비밀번호가 일치하지 않는 경우이며, 로그인 실패와 달리 기존 세션은 유지됩니다. */
     class CurrentPasswordMismatch :
         MemberUseCaseException("The current password does not match")
 

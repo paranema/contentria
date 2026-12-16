@@ -23,7 +23,7 @@ import org.springframework.transaction.support.TransactionTemplate
 import java.time.Clock
 import java.util.UUID
 
-/** 로컬 이메일 회원가입 유스케이스 구현체입니다 (`docs/contexts/member/01-rules.md`, 흐름 1. 로컬 회원가입). */
+/** 로컬 이메일 회원가입 유스케이스 구현체입니다. */
 @Service
 class EmailSignUpService(
     private val accounts: AccountRepository,

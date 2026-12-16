@@ -8,7 +8,7 @@ import jakarta.validation.constraints.Size
 import java.time.Instant
 import java.util.UUID
 
-/** 사람 확인 토큰의 최대 길이입니다 (`docs/contexts/member/01-rules.md`, 사람 확인). Google 토큰은 약 2KB입니다. */
+/** 사람 확인 토큰의 최대 길이입니다. Google 토큰은 약 2KB입니다. */
 private const val HUMAN_TOKEN_MAX = 4096
 
 data class StartSignUpRequest(

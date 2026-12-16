@@ -17,7 +17,7 @@ import java.util.UUID
 
 /**
  * infra/database의 실제 초기화 스크립트로 PostgreSQL 17을 구성한 뒤 배포 Job과 동일하게 컨텍스트별 롤로 마이그레이션을 수행해
- * 데이터베이스 격리 및 권한 규칙을 검증합니다(docs/architecture/04-database-structure.md, 1단계 강제 장치).
+ * 데이터베이스 격리 및 권한 규칙을 검증합니다.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class MigratorIntegrationTest {
@@ -323,7 +323,7 @@ class MigratorIntegrationTest {
         /** Gradle 테스트 태스크 실행 디렉터리(backend/apps/migrator) 기준 초기화 스크립트 경로입니다. */
         val PROVISIONING_SCRIPTS: Path = Path.of("../../../infra/database").toAbsolutePath().normalize()
 
-        /** 다른 스키마를 참조하는 외래키 존재 여부를 조회합니다(docs/architecture/04-database-structure.md, 1단계 강제 장치). */
+        /** 다른 스키마를 참조하는 외래키 존재 여부를 조회합니다. */
         const val CROSS_SCHEMA_FOREIGN_KEYS = """
             SELECT con.conname
             FROM pg_constraint con

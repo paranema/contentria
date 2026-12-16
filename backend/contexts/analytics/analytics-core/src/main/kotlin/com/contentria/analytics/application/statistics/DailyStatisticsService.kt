@@ -9,7 +9,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * 최근 완료된 [DAYS_AGAIN]일간의 일별 통계를 집계하고 보관 기간이 지난 방문 기록을 정리합니다 (docs/contexts/analytics/01-rules.md, 흐름 2).
+ * 최근 완료된 [DAYS_AGAIN]일간의 일별 통계를 집계하고 보관 기간이 지난 방문 기록을 정리합니다.
  * 누락된 실행을 보완하기 위해 매 실행마다 최근 일자를 개별 트랜잭션으로 다시 집계합니다.
  */
 @Service

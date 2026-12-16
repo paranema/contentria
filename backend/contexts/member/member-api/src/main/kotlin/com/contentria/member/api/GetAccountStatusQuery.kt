@@ -4,9 +4,9 @@ import java.util.UUID
 
 /**
  * 계정 활성 여부에 의존하는 다른 컨텍스트를 위해 계정 상태를 조회합니다.
- * 예를 들어 `publishing` 컨텍스트는 활성 상태가 아닌 작성자의 쓰기 요청을 거부합니다 (`docs/strategic/04-context-map.md`).
+ * 예를 들어 `publishing` 컨텍스트는 활성 상태가 아닌 작성자의 쓰기 요청을 거부합니다.
  *
- * 원격 호출처럼 ID 묶음 단위로 조회하며 (`docs/architecture/03-context-integration.md`),
+ * 원격 호출처럼 ID 묶음 단위로 조회하며,
  * 존재하지 않는 계정 ID는 결과 맵에서 제외됩니다.
  */
 interface GetAccountStatusQuery {

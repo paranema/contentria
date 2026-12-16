@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
 /**
- * 로그인 여부와 관계없이 누구나 조회할 수 있는 공개 프로필 엔드포인트입니다 (`docs/contexts/member/01-rules.md`, 흐름 5, 공개 범위).
+ * 로그인 여부와 관계없이 누구나 조회할 수 있는 공개 프로필 엔드포인트입니다.
  * 게시글이나 댓글마다 개별 호출하지 않도록 화면에 표시할 작성자 ID 목록(`?ids=a,b,c`)을 한 번에 조회합니다.
  */
 @RestController

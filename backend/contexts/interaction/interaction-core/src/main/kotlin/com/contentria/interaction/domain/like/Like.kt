@@ -12,7 +12,7 @@ import jakarta.persistence.UniqueConstraint
 import java.util.UUID
 
 /**
- * 회원이 게시글에 남긴 좋아요 애그리거트입니다 (docs/contexts/interaction/01-rules.md, 흐름 2).
+ * 회원이 게시글에 남긴 좋아요 애그리거트입니다.
  * 유니크 제약으로 회원·게시글당 하나만 허용하며, 추후 블로그 단위 집계를 위해 블로그 ID를 함께 보관합니다 (02-implementation, 애그리거트 경계).
  */
 @Entity

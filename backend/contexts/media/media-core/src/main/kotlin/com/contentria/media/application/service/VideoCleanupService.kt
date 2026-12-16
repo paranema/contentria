@@ -14,7 +14,7 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * 장기 정체된 영상과 미사용 영상을 정리하는 서비스입니다 (`docs/contexts/media/01-rules.md`, 흐름 V5).
+ * 장기 정체된 영상과 미사용 영상을 정리하는 서비스입니다.
  * [ImageCleanupService]와 동일하게 영상마다 행 잠금을 잡는 개별 트랜잭션 안에서 정리 대상을 재확인합니다.
  * 멈춘 변환 건을 먼저 실패 처리하므로, 동시에 미사용 기한도 지난 영상은 같은 실행 주기 안에 곧바로 삭제됩니다.
  *

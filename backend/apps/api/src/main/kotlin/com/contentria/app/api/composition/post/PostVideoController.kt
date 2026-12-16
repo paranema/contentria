@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
 /**
- * 출판의 공개 여부와 미디어의 영상·이미지 정보를 조합해 독자에게 제공합니다(docs/contexts/media/01-rules.md, 흐름 V4).
+ * 출판의 공개 여부와 미디어의 영상·이미지 정보를 조합해 독자에게 제공합니다.
  */
 @RestController
 class PostVideoController(

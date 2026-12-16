@@ -1,8 +1,7 @@
 package com.contentria.member.domain.account
 
 /**
- * 계정, 가입 시도, 자동 연동 등 이메일 주소를 저장하거나 비교하는 모든 곳에서 공유하는 단일 이메일 정규화 규칙입니다
- * (`docs/contexts/member/01-rules.md`, 공통: 이메일 정규화).
+ * 계정, 가입 시도, 자동 연동 등 이메일 주소를 저장하거나 비교하는 모든 곳에서 공유하는 단일 이메일 정규화 규칙입니다.
  */
 object EmailAddresses {
 

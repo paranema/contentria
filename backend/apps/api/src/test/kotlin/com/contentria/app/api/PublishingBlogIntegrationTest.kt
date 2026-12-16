@@ -8,7 +8,7 @@ import org.springframework.boot.test.web.server.LocalServerPort
 import java.net.http.HttpResponse
 import java.util.UUID
 
-/** HTTP를 통해 블로그 생성·설정 및 카테고리 트리 편집 흐름을 검증합니다(docs/contexts/publishing/01-rules.md, 흐름 1, 2). */
+/** HTTP를 통해 블로그 생성·설정 및 카테고리 트리 편집 흐름을 검증합니다. */
 class PublishingBlogIntegrationTest : ApiIntegrationTest() {
 
     @LocalServerPort

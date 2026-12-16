@@ -3,7 +3,7 @@ package com.contentria.media.application.provided
 import java.time.Instant
 import java.util.UUID
 
-/** 영상 업로드를 준비합니다 (`docs/contexts/media/01-rules.md`, 흐름 V1). 별도 완료 호출 없이 스토리지에 파일이 올라가면 자동으로 트랜스코딩이 시작됩니다. */
+/** 영상 업로드를 준비합니다. 별도 완료 호출 없이 스토리지에 파일이 올라가면 자동으로 트랜스코딩이 시작됩니다. */
 interface PrepareVideoUploadUseCase {
     fun prepare(command: PrepareVideoUploadCommand): PreparedVideoUpload
 }

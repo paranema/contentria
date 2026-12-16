@@ -12,7 +12,7 @@ import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 
-/** 세션 쿠키를 생성하고 만료 처리합니다 (`docs/conventions/security.md`, 쿠키: `HttpOnly`, 설정 기반 `Secure`, `SameSite=Lax`). */
+/** 세션 쿠키를 생성하고 만료 처리합니다. */
 @Component
 class SessionCookies(
     private val properties: MemberProperties,

@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
-/** 소셜 공급자 수동 연동과 연동 해제를 처리하는 서비스입니다 (`docs/contexts/member/01-rules.md`, 흐름 3 및 흐름 4). */
+/** 소셜 공급자 수동 연동과 연동 해제를 처리하는 서비스입니다. */
 @Service
 class SocialCredentialService(
     private val accounts: AccountRepository,

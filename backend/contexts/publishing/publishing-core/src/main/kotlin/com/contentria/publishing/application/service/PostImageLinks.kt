@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component
 import java.util.UUID
 
 /**
- * 게시글에 포함된 이미지 및 영상 참조를 관리합니다 (docs/architecture/03-context-integration.md, 글 저장과 이미지 연결).
+ * 게시글에 포함된 이미지 및 영상 참조를 관리합니다.
  * 저장 전에 이미지 개수 한도를 검증하고, 저장 후에 미디어 컨텍스트에 동기화합니다.
  * 미디어 동기화 실패가 게시글 저장을 롤백시키지 않으며, 다음 저장 시 보정되거나 미디어 정리 작업에서 회수됩니다.
  */

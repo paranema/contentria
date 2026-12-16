@@ -18,7 +18,7 @@ import kotlin.io.path.relativeTo
 
 /**
  * `ffprobe`로 입력 영상을 검증하고 `ffmpeg`로 HLS 화질 계층(원본 해상도를 넘지 않는 720p·480p)과 포스터 이미지를 생성한 뒤,
- * 영상의 출력 프리픽스 하위에 업로드합니다 (`docs/contexts/media/01-rules.md`, 영상).
+ * 영상의 출력 프리픽스 하위에 업로드합니다.
  * 유효하지 않은 입력 파일은 [NotAVideo]로 즉시 실패 처리하며, `ffprobe` 통과 이후 발생하는 `ffmpeg` 실패는 일시적 오류로 간주해 재시도합니다.
  */
 @OptIn(kotlin.io.path.ExperimentalPathApi::class)

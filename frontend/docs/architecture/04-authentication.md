@@ -19,7 +19,7 @@
 `src/proxy.ts`는 정적 자산과 프리페치 요청을 제외한 페이지 이동 요청마다 실행되어 세션 갱신과 경로 접근 제어를 수행합니다.
 
 1. **토큰 자동 갱신**: `accessToken` 쿠키가 만료되어 없고 `refreshToken`만 남아 있으면 백엔드 `/api/auth/refresh`를 호출해 새 세션 쿠키 쌍을 발급받습니다. 갱신에 성공하면 새 쿠키를 설정한 뒤 현재 URL로 리다이렉트(`307`)해 이후 서버 컴포넌트가 새 토큰으로 렌더링되도록 합니다.
-2. **중복 갱신 병합**: 동일 프로세스 내에서 같은 `refreshToken`으로 동시 요청이 들어오면 `inflightRefresh` 맵으로 진행 중인 갱신 Promise를 공유해 백엔드 중복 호출을 줄입니다. 다중 파드 환경에서의 경합은 백엔드의 리프레시 토큰 유예 구간([refresh-token-grace-window.md](../../../backend/docs/design-notes/refresh-token-grace-window.md))이 최종 방어합니다.
+2. **중복 갱신 병합**: 동일 프로세스 내에서 같은 `refreshToken`으로 동시 요청이 들어오면 `inflightRefresh` 맵으로 진행 중인 갱신 Promise를 공유해 백엔드 중복 호출을 줄입니다. 다중 파드 환경에서의 경합은 백엔드의 리프레시 토큰 동시 갱신 결정 기록([0002-refresh-token-concurrent-refresh.md](../../../backend/docs/adr/0002-refresh-token-concurrent-refresh.md))을 참고합니다.
 3. **보호 경로 제어**: 미인증 상태(갱신 실패 포함)로 `/dashboard` 하위 경로에 접근하면 세션 쿠키를 정리하고 `/login?redirect=<원래경로>`로 이동시킵니다.
 4. **인증 페이지 역방향 제어**: 이미 세션 쿠키가 있는 사용자가 `/login`이나 `/signup`에 접근하면 `/dashboard`로 리다이렉트합니다. 단, 서버 API 호출 중 `401`이 발생해 `/login?alert=session_expired`로 이동한 경우에는 남아 있는 쿠키를 삭제하고 로그인 화면을 표시합니다.
 

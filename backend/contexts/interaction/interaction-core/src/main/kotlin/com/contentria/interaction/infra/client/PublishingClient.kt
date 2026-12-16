@@ -8,8 +8,7 @@ import org.springframework.stereotype.Component
 import java.util.UUID
 
 /**
- * interaction 컨텍스트에서 publishing 컨텍스트를 참조하는 유일한 변환 계층입니다
- * (docs/contexts/interaction/02-implementation.md, 다른 컨텍스트 호출).
+ * interaction 컨텍스트에서 publishing 컨텍스트를 참조하는 유일한 변환 계층입니다.
  * 향후 publishing이 별도 서비스로 분리되더라도 이 클래스만 네트워크 호출로 변경됩니다.
  */
 @Component

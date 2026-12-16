@@ -20,7 +20,7 @@ import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
 /**
- * 세션 시작과 리프레시 토큰 회전을 담당합니다 (`docs/conventions/security.md`, `docs/design-notes/refresh-token-grace-window.md`).
+ * 세션 시작과 리프레시 토큰 회전을 담당합니다 (ADR-0002).
  *
  * 제출된 리프레시 토큰은 회전 시 즉시 삭제되지만, 동일 토큰으로 거의 동시에 도착한 병렬 갱신 요청(멀티 탭·폴링 등)이
  * 불필요하게 로그아웃되지 않도록 [SessionPolicy.refreshTokenGraceWindow] 동안 직전 회전 결과를 유예 캐시에 보관합니다.
@@ -58,7 +58,7 @@ class SessionService(
     }
 
     /**
-     * 계정의 모든 기존 세션을 종료하고 호출자를 위한 새 세션을 시작합니다 (`docs/contexts/member/01-rules.md`, 공통, 세션 무효화).
+     * 계정의 모든 기존 세션을 종료하고 호출자를 위한 새 세션을 시작합니다.
      * 다른 기기에 이미 발급된 액세스 토큰은 만료 시각까지 유효합니다.
      */
     fun restartFor(account: Account): IssuedSession {

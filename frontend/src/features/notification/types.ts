@@ -1,4 +1,4 @@
-// notification 컨텍스트의 API 응답 및 화면 표시용 모델을 정의합니다. (docs/contexts/notification/02-implementation.md)
+// notification 컨텍스트의 API 응답 및 화면 표시용 모델을 정의합니다.
 // 백엔드는 게시글·블로그·회원을 ID로만 다루며, 표시 이름은 화면 조립 단계에서 채웁니다. (01-rules 전제 3)
 
 export type NotificationKind =

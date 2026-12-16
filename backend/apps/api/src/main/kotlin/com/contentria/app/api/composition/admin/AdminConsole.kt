@@ -26,8 +26,7 @@ import java.time.ZoneId
 import java.util.UUID
 
 /**
- * 회원·출판·분석 컨텍스트의 공개 포트를 조합해 플랫폼 관리자 콘솔 데이터를 구성합니다
- * (docs/strategic/03-bounded-contexts.md#관리자-역할-분리, docs/strategic/04-context-map.md).
+ * 회원·출판·분석 컨텍스트의 공개 포트를 조합해 플랫폼 관리자 콘솔 데이터를 구성합니다.
  */
 @Component
 class AdminConsole(

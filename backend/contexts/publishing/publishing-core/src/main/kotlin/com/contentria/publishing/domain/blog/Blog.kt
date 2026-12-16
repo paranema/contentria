@@ -12,7 +12,7 @@ import java.util.Locale
 import java.util.UUID
 
 /**
- * 단일 블로그와 소유자 정보를 나타내는 애그리거트입니다 (docs/contexts/publishing/01-rules.md, 흐름 1).
+ * 단일 블로그와 소유자 정보를 나타내는 애그리거트입니다.
  *
  * 슬러그는 블로그 주소(`/@{slug}`)로 한 번 정하면 변경할 수 없으며 소유자도 변경되지 않습니다.
  * 다른 블로그와의 비교가 필요한 규칙(슬러그 중복 여부, 소유자당 최대 3개 제한)은 슬러그 고유 제약 조건과 함께 유스케이스에서 검증합니다.
@@ -80,7 +80,7 @@ class Blog private constructor(
         private val SLUG = Regex("^[a-z0-9]+(-[a-z0-9]+)*$")
 
         /**
-         * 회원이 사용할 수 없는 예약 슬러그 목록입니다 (docs/contexts/publishing/01-rules.md, 예약 slug).
+         * 회원이 사용할 수 없는 예약 슬러그 목록입니다.
          * 플랫폼 공식 계정이나 시스템 경로로 오인될 수 있는 단어들을 포함합니다.
          */
         val RESERVED_SLUGS: Set<String> = setOf(

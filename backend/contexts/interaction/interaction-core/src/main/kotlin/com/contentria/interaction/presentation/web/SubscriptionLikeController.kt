@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
 /**
- * 블로그 구독과 게시글 좋아요 API 컨트롤러입니다 (docs/contexts/interaction/01-rules.md, 흐름 1과 2).
+ * 블로그 구독과 게시글 좋아요 API 컨트롤러입니다.
  * PUT과 DELETE는 도달할 상태를 나타내므로 같은 요청을 반복해도 동일한 결과를 반환합니다.
  */
 @RestController

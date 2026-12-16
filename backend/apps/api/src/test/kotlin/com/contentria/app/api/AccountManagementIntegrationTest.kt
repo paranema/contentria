@@ -16,7 +16,7 @@ import org.springframework.boot.test.web.server.LocalServerPort
 import java.util.UUID
 
 /**
- * HTTP를 통해 계정 관리 흐름을 검증합니다(docs/contexts/member/01-rules.md, 흐름 4. 계정 관리).
+ * HTTP를 통해 계정 관리 흐름을 검증합니다.
  * 각 테스트는 같은 계정으로 로그인한 다른 브라우저의 세션이 종료되는 공통 세션 무효화 규칙도 함께 확인합니다.
  */
 class AccountManagementIntegrationTest : ApiIntegrationTest() {

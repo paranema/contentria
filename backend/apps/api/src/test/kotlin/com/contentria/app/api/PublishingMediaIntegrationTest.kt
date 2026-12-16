@@ -8,8 +8,7 @@ import org.springframework.boot.test.web.server.LocalServerPort
 import java.util.UUID
 
 /**
- * 게시글 저장·삭제에 따른 본문 이미지 연결 및 해제 규칙을 검증합니다
- * (docs/architecture/03-context-integration.md, 글 저장과 이미지 연결; media 01-rules 흐름 3, 4; publishing 01-rules 본문의 이미지).
+ * 게시글 저장·삭제에 따른 본문 이미지 연결 및 해제 규칙을 검증합니다.
  */
 class PublishingMediaIntegrationTest : ApiIntegrationTest() {
 

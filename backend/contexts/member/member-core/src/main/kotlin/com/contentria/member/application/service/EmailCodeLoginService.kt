@@ -20,7 +20,7 @@ import org.springframework.transaction.support.TransactionTemplate
 import java.time.Clock
 import java.util.UUID
 
-/** 이메일 코드 로그인 유스케이스 구현체입니다 (`docs/contexts/member/01-rules.md`, 흐름 6. 이메일 코드 로그인). */
+/** 이메일 코드 로그인 유스케이스 구현체입니다. */
 @Service
 class EmailCodeLoginService(
     private val accounts: AccountRepository,

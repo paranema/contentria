@@ -5,7 +5,7 @@ import java.nio.file.Path
 import java.time.Duration
 
 /**
- * 미디어 파일이 저장되는 오브젝트 스토리지 포트입니다 (`docs/contexts/media/02-implementation.md`, 포트와 어댑터).
+ * 미디어 파일이 저장되는 오브젝트 스토리지 포트입니다.
  * 객체 키 규칙은 미디어 컨텍스트 도메인이 결정하며, 어댑터는 도메인 구조를 알지 못합니다.
  */
 interface ObjectStorage {

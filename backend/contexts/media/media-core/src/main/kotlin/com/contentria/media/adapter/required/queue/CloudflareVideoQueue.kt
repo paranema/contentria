@@ -11,7 +11,7 @@ import java.net.http.HttpResponse
 import java.time.Duration
 
 /**
- * Cloudflare Queues REST API를 사용하는 `http_pull` 컨슈머 어댑터입니다 (`docs/operations/cloudflare-video-pipeline.md`).
+ * Cloudflare Queues REST API를 사용하는 `http_pull` 컨슈머 어댑터입니다.
  * 각 메시지 본문은 버킷의 이벤트 알림이며 객체 키와 동작(action)만 추출합니다.
  * 워커가 단일 스레드에서 폴링하므로 응답 지연으로 스레드가 영구 블로킹되지 않도록 연결 및 요청 타임아웃을 설정합니다.
  */

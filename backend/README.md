@@ -7,15 +7,15 @@
 
 | 컨텍스트                                                      | 아키텍처 패턴 | 담당 도메인                                                                   |
 | ------------------------------------------------------------- | ------------- | ----------------------------------------------------------------------------- |
-| [member](docs/contexts/member/README.md) (회원)               | 헥사고날      | 회원가입, 로그인(이메일 인증 코드, 비밀번호, Google OAuth), 세션 관리, 프로필 |
-| [publishing](docs/contexts/publishing/README.md) (출판)       | 헥사고날      | 블로그 개설·삭제, 카테고리 관리, 게시글 작성·발행 및 공개 조회                |
-| [interaction](docs/contexts/interaction/README.md) (상호작용) | 레이어드      | 블로그 구독, 게시글 좋아요 및 댓글                                            |
-| [notification](docs/contexts/notification/README.md) (알림)   | 레이어드      | 새 글·새 댓글·커피챗 알림 생성, 메일 발송 및 알림함 조회                      |
-| [media](docs/contexts/media/README.md) (미디어)               | 헥사고날      | 이미지·영상 업로드, 파일 검증, HLS 변환, 게시글 연결 및 미사용 파일 정리      |
-| [analytics](docs/contexts/analytics/README.md) (분석)         | 레이어드      | 방문 기록 수집, 일별 통계 집계, 조회수 관리                                   |
-| [coffeechat](docs/contexts/coffeechat/README.md) (커피챗)     | 헥사고날      | 블로그별 커피챗 설정, 1:1 신청·수락·거절·종료 관리 및 실시간 메시지 대화      |
+| [member](docs/spec/contexts/member/README.md) (회원)               | 헥사고날      | 회원가입, 로그인(이메일 인증 코드, 비밀번호, Google OAuth), 세션 관리, 프로필 |
+| [publishing](docs/spec/contexts/publishing/README.md) (출판)       | 헥사고날      | 블로그 개설·삭제, 카테고리 관리, 게시글 작성·발행 및 공개 조회                |
+| [interaction](docs/spec/contexts/interaction/README.md) (상호작용) | 레이어드      | 블로그 구독, 게시글 좋아요 및 댓글                                            |
+| [notification](docs/spec/contexts/notification/README.md) (알림)   | 레이어드      | 새 글·새 댓글·커피챗 알림 생성, 메일 발송 및 알림함 조회                      |
+| [media](docs/spec/contexts/media/README.md) (미디어)               | 헥사고날      | 이미지·영상 업로드, 파일 검증, HLS 변환, 게시글 연결 및 미사용 파일 정리      |
+| [analytics](docs/spec/contexts/analytics/README.md) (분석)         | 레이어드      | 방문 기록 수집, 일별 통계 집계, 조회수 관리                                   |
+| [coffeechat](docs/spec/contexts/coffeechat/README.md) (커피챗)     | 헥사고날      | 블로그별 커피챗 설정, 1:1 신청·수락·거절·종료 관리 및 실시간 메시지 대화      |
 
-컨텍스트 경계를 나눈 기준은 [docs/strategic/03-bounded-contexts.md](docs/strategic/03-bounded-contexts.md)에서, 컨텍스트별 내부 아키텍처 선정 이유는 [docs/architecture/02-context-architecture.md](docs/architecture/02-context-architecture.md)에서 확인할 수 있습니다.
+컨텍스트 경계를 나눈 기준은 [docs/spec/02-bounded-contexts.md](docs/spec/02-bounded-contexts.md)에서, 컨텍스트별 내부 아키텍처 선정 이유는 [docs/engineering/02-context-architecture.md](docs/engineering/02-context-architecture.md)에서 확인할 수 있습니다.
 
 ## 디렉터리 구조
 
@@ -39,7 +39,7 @@ backend/
 └── docs/                        아키텍처 및 도메인 설계 문서
 ```
 
-각 모듈의 상세 구조는 [docs/architecture/01-module-structure.md](docs/architecture/01-module-structure.md)에 정리되어 있습니다.
+각 모듈의 상세 구조는 [docs/engineering/01-module-structure.md](docs/engineering/01-module-structure.md)에 정리되어 있습니다.
 
 ## 모듈 의존 관계
 
@@ -72,7 +72,7 @@ backend/
 | 동기 조회 및 명령         | 게시글 공개 여부 확인, 회원 정보 조회, 게시글 미디어 연결 | 상대 컨텍스트의 `-api` 포트를 호출합니다. 단일 JVM 내에서 동작하더라도 원격 호출을 전제로 설계하며, 외부 컨텍스트 호출은 각 컨텍스트의 번역 계층(ACL) 한 곳으로 격리합니다. |
 | 데이터 조합 (Composition) | 블로그 대시보드, 게시글 영상 정보 조합                    | 단일 화면 응답을 위해 여러 컨텍스트의 데이터를 조합해야 하는 경우 `apps/api`의 `composition` 계층에서 처리합니다.                                                           |
 
-상세한 통신 규칙은 [docs/architecture/03-context-integration.md](docs/architecture/03-context-integration.md)를 참고해 주세요.
+상세한 통신 규칙은 [docs/engineering/03-context-integration.md](docs/engineering/03-context-integration.md)를 참고해 주세요.
 
 ## 애플리케이션 프로세스
 
@@ -134,4 +134,4 @@ JDK 버전은 [mise.toml](mise.toml) 설정(`temurin-25`)을 따릅니다.
 | 2    | 컨텍스트별 스키마 생성 및 권한 부여 (슈퍼유저, 최초 1회) | `infra/database/02-schemas-and-grants.sql`    |
 | 3    | 스키마 마이그레이션 실행 (배포 시마다 실행)              | `apps/migrator`                               |
 
-상세한 데이터베이스 및 영속성 규칙은 [docs/architecture/04-database-structure.md](docs/architecture/04-database-structure.md)에 정리되어 있습니다.
+상세한 데이터베이스 및 영속성 규칙은 [docs/engineering/04-database-structure.md](docs/engineering/04-database-structure.md)에 정리되어 있습니다.

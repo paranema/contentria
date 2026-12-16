@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
 /**
- * 이미지 업로드 준비·완료·삭제 HTTP 엔드포인트입니다 (`docs/contexts/media/01-rules.md`, 흐름 1, 2, 5).
+ * 이미지 업로드 준비·완료·삭제 HTTP 엔드포인트입니다.
  * 파일 바이너리는 이 컨트롤러를 거치지 않고 브라우저가 Presigned URL로 스토리지에 직접 업로드합니다.
  */
 @RestController

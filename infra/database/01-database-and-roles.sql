@@ -1,4 +1,4 @@
--- Contentria 데이터베이스와 롤 정의 (backend/docs/architecture/04-database-structure.md).
+-- Contentria 데이터베이스와 롤 정의 (backend/docs/engineering/04-database-structure.md).
 --
 -- 슈퍼유저로 postgres 데이터베이스에 접속해 한 번 실행한다. 비밀번호는 psql 변수로 넘긴다.
 --   psql -d postgres \

@@ -3,8 +3,8 @@ package com.contentria.media.api
 import java.util.UUID
 
 /**
- * 게시글이 사용하는 이미지의 첨부 상태를 유지합니다 (`docs/contexts/media/01-rules.md`, 흐름 3, 4).
- * 퍼블리싱 컨텍스트가 게시글 저장·삭제 트랜잭션 커밋 이후 호출하며, 쓰기 작업이지만 동기 호출로 처리합니다 (`docs/strategic/04-context-map.md`, 동기 호출).
+ * 게시글이 사용하는 이미지의 첨부 상태를 유지합니다.
+ * 퍼블리싱 컨텍스트가 게시글 저장·삭제 트랜잭션 커밋 이후 호출하며, 쓰기 작업이지만 동기 호출로 처리합니다.
  */
 interface PostImageAttachments {
 

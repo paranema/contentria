@@ -12,7 +12,7 @@ import jakarta.persistence.Table
 import java.util.UUID
 
 /**
- * 게시글에 작성된 댓글 또는 답글 애그리거트입니다 (docs/contexts/interaction/01-rules.md, 흐름 3과 4).
+ * 게시글에 작성된 댓글 또는 답글 애그리거트입니다.
  *
  * 답글을 포함한 모든 댓글은 개별 애그리거트이며 부모 댓글은 ID로만 참조합니다.
  * 따라서 답글 존재 여부는 유스케이스에서 확인하여 완전 삭제와 [leavePlaceholder] 중 하나를 결정합니다 (02-implementation, 애그리거트 경계).

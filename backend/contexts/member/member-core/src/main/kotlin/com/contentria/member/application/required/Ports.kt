@@ -18,7 +18,7 @@ enum class CodePurpose {
     SIGN_UP,
     LOGIN,
 
-    /** 이메일 변경 시 소유자 본인 확인을 위해 현재 이메일 주소로 발송하는 코드입니다 (`docs/contexts/member/01-rules.md`, 흐름 4, 이메일 변경). */
+    /** 이메일 변경 시 소유자 본인 확인을 위해 현재 이메일 주소로 발송하는 코드입니다. */
     EMAIL_CHANGE_CURRENT,
 
     /** 이메일 변경 시 새 주소의 소유권을 확인하기 위해 새 이메일 주소로 발송하는 코드입니다. */
@@ -41,7 +41,7 @@ enum class PasswordLinkPurpose {
 }
 
 /**
- * 계정의 로그인 수단이 추가·제거되거나 이메일이 변경되었을 때 소유자에게 알림을 발송합니다 (`docs/contexts/member/02-implementation.md`, 이벤트).
+ * 계정의 로그인 수단이 추가·제거되거나 이메일이 변경되었을 때 소유자에게 알림을 발송합니다.
  * 트랜잭션 커밋 이후에 발송되므로 발송 실패가 이미 반영된 변경을 되돌리지는 않습니다.
  */
 interface AccountNoticeSender {
@@ -49,7 +49,7 @@ interface AccountNoticeSender {
 }
 
 sealed interface AccountNotice {
-    /** [automatic]은 소셜 로그인 중 이메일 주소 일치로 자동 연동된 경우 `true`입니다 (`docs/contexts/member/01-rules.md`, 흐름 2의 7번). */
+    /** [automatic]은 소셜 로그인 중 이메일 주소 일치로 자동 연동된 경우 `true`입니다. */
     data class SocialProviderLinked(val provider: AuthProvider, val automatic: Boolean) : AccountNotice
     data class SocialProviderUnlinked(val provider: AuthProvider) : AccountNotice
 

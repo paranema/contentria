@@ -9,7 +9,7 @@ import com.contentria.member.application.required.HumanVerifierUnavailable
 import org.springframework.stereotype.Service
 
 /**
- * 사람 확인 정책을 집행하는 서비스입니다 (`docs/contexts/member/01-rules.md`, 사람 확인).
+ * 사람 확인 정책을 집행하는 서비스입니다.
  *
  * 체크박스 토큰이 전달되면 보이지 않는 확인이 부족해 재시도한 요청이므로 체크박스 결과만으로 통과 여부를 결정하며,
  * 공급자가 거부하면 실패 처리합니다. 체크박스 토큰이 없으면 보이지 않는 확인 점수가 동일한 작업(`action`)에 대해

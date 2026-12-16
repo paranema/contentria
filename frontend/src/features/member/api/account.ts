@@ -4,7 +4,7 @@ import { ActionResult, toActionError } from '@/shared/api/actionResult';
 import apiServer from '@/shared/api/apiServer';
 import { CodeSentResponse, HumanProof, SessionResponse } from '../types';
 
-// 다른 기기의 세션을 종료하는 변경 요청은 현재 브라우저용 새 세션을 응답하며 이를 쿠키로 전달합니다. (docs/contexts/member/01-rules.md, 흐름 3, 4)
+// 다른 기기의 세션을 종료하는 변경 요청은 현재 브라우저용 새 세션을 응답하며 이를 쿠키로 전달합니다.
 const NEW_SESSION = { relaySessionCookies: true } as const;
 
 async function attempt<T>(call: () => Promise<T>): Promise<ActionResult<T>> {

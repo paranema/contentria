@@ -9,8 +9,7 @@ import org.springframework.stereotype.Component
 import java.util.UUID
 
 /**
- * 출판과 분석 컨텍스트를 조합해 블로그 대시보드를 구성합니다(docs/strategic/04-context-map.md, 조회 조합;
- * docs/contexts/analytics/01-rules.md, 흐름 3). 출판은 블로그 소유자와 글 정보를 제공하고 분석은 방문 수치를 제공합니다.
+ * 출판과 분석 컨텍스트를 조합해 블로그 대시보드를 구성합니다. 출판은 블로그 소유자와 글 정보를 제공하고 분석은 방문 수치를 제공합니다.
  */
 @Component
 class BlogDashboard(

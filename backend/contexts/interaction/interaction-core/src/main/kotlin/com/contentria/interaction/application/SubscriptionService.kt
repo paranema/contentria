@@ -12,7 +12,7 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * 블로그 구독과 구독 취소를 처리합니다 (docs/contexts/interaction/01-rules.md, 흐름 1).
+ * 블로그 구독과 구독 취소를 처리합니다.
  * 구독과 취소는 목표 상태를 선언하므로 중복 요청도 성공으로 처리하며 (01-rules, 같은 요청을 다시 보내도 결과가 같다),
  * 트랜잭션을 열기 전에 member와 publishing 컨텍스트를 먼저 조회합니다.
  */

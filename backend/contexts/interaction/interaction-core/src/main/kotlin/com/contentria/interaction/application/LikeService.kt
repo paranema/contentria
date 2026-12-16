@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.support.TransactionTemplate
 import java.util.UUID
 
-/** 게시글 좋아요 및 취소를 처리합니다 (docs/contexts/interaction/01-rules.md, 흐름 2). 구독과 마찬가지로 중복 요청도 성공으로 처리합니다. */
+/** 게시글 좋아요 및 취소를 처리합니다. 구독과 마찬가지로 중복 요청도 성공으로 처리합니다. */
 @Service
 class LikeService(
     private val likes: LikeRepository,

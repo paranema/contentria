@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
 import java.util.UUID
 
 /**
- * 방문 기록 HTTP 엔드포인트입니다 (docs/contexts/analytics/01-rules.md, 흐름 1).
+ * 방문 기록 HTTP 엔드포인트입니다.
  * 비로그인 독자에게도 열려 있으며 호스트 필터 체인에서 `POST /analytics/visits` 접근을 허용합니다.
  * 프록시 환경의 전달 헤더 보정은 호스트에서 처리하므로 이 컨트롤러는 요청의 원격 주소만 그대로 사용합니다.
  */

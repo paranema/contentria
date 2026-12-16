@@ -11,7 +11,7 @@ import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
 import java.util.UUID
 
-/** 게시글과 이미지의 첨부 관계를 동기화·해제하고 대표 썸네일 주소를 조회합니다 (`docs/contexts/media/01-rules.md`, 흐름 3, 4). */
+/** 게시글과 이미지의 첨부 관계를 동기화·해제하고 대표 썸네일 주소를 조회합니다. */
 @Service
 class PostImageAttachmentService(
     private val media: MediaRepository,

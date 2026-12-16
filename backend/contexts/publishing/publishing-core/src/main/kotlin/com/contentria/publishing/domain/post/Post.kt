@@ -18,7 +18,7 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * 블로그의 게시글 애그리거트입니다 (docs/contexts/publishing/01-rules.md, 흐름 3~5, 글 slug).
+ * 블로그의 게시글 애그리거트입니다.
  *
  * 작성자는 항상 블로그 소유자와 같으므로 데이터 불일치를 막기 위해 블로그 ID만 보관하고 소유자는 블로그에서 조회합니다.
  *

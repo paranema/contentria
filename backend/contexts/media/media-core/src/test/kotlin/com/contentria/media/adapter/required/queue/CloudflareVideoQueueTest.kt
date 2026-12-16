@@ -12,7 +12,7 @@ import java.net.InetSocketAddress
 import java.net.URI
 import java.util.UUID
 
-/** `docs/operations/cloudflare-video-pipeline.md`의 명세대로 응답하는 Cloudflare REST API 대역 서버를 상대로 검증합니다. */
+/** Cloudflare 영상 변환 파이프라인 명세대로 응답하는 Cloudflare REST API 대역 서버를 상대로 검증합니다. */
 class CloudflareVideoQueueTest {
 
     private val token = UUID.randomUUID().toString()

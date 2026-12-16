@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
-/** 회원 프로필 생성·조회·수정을 처리하는 서비스입니다 (`docs/contexts/member/01-rules.md`, 흐름 5. 프로필). */
+/** 회원 프로필 생성·조회·수정을 처리하는 서비스입니다. */
 @Service
 class ProfileService(
     private val accounts: AccountRepository,
@@ -25,7 +25,7 @@ class ProfileService(
 ) : GetMyProfileQuery, RenameProfileUseCase, GetPublicProfilesQuery, GetMemberProfilesQuery {
 
     /**
-     * 소셜 공급자의 이름은 실명일 수 있으므로 소셜 가입을 포함한 모든 신규 회원에게 자동 생성된 표시 이름을 부여합니다 (`docs/contexts/member/01-rules.md`, 표시 이름 자동 생성).
+     * 소셜 공급자의 이름은 실명일 수 있으므로 소셜 가입을 포함한 모든 신규 회원에게 자동 생성된 표시 이름을 부여합니다.
      *
      * 저장 전에 중복 여부를 확인해 충돌 시 새 후보로 재시도합니다. 약 560만 개의 조합 중 동시 가입 두 건이 같은 이름을 뽑으면
      * 늦은 쪽이 DB 유일성 제약조건으로 실패하며, 발생 확률이 매우 낮으므로 별도 재시도 없이 이를 허용합니다.

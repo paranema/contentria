@@ -12,7 +12,7 @@ import jakarta.persistence.UniqueConstraint
 import java.util.UUID
 
 /**
- * 회원의 블로그 구독 애그리거트입니다 (docs/contexts/interaction/01-rules.md, 흐름 1).
+ * 회원의 블로그 구독 애그리거트입니다.
  * 사람이 아니라 개별 블로그 단위로 구독하므로 같은 회원의 다른 블로그는 별도로 구독합니다.
  * 블로그 존재 여부와 소유자 확인은 유스케이스가 publishing 컨텍스트에 조회하며, 중복 구독은 유니크 제약으로 방지합니다.
  */

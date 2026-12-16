@@ -5,7 +5,7 @@ import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * 하루 동안만 독자를 식별하기 위한 익명 방문자 키 생성기입니다 (docs/contexts/analytics/01-rules.md, IP를 남기지 않는다).
+ * 하루 동안만 독자를 식별하기 위한 익명 방문자 키 생성기입니다.
  * 날짜, IP, User-Agent를 조합해 HMAC-SHA256 해시를 생성하므로 비밀 키 없이는 IP를 복원할 수 없고, 날짜가 바뀌면 동일 독자도 다른 키를 갖습니다.
  */
 class VisitorKeys(secret: String) {

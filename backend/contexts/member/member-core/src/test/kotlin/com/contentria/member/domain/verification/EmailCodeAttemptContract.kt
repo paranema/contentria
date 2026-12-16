@@ -6,8 +6,7 @@ import org.junit.jupiter.api.Test
 import java.time.Instant
 
 /**
- * 모든 인증 코드 시도가 공통으로 따르는 규칙을 검증하는 계약 테스트입니다
- * (`docs/contexts/member/01-rules.md`, 흐름 6: 로그인 시도는 가입 시도와 동일한 규칙을 따름).
+ * 모든 인증 코드 시도가 공통으로 따르는 규칙을 검증하는 계약 테스트입니다.
  * 각 시도 하위 클래스 테스트가 이를 상속해 실행합니다.
  */
 abstract class EmailCodeAttemptContract {

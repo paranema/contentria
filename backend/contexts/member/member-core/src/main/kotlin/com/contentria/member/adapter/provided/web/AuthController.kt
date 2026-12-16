@@ -63,7 +63,7 @@ class AuthController(
         return cookies.respond(ResponseEntity.ok(), loginWithPassword.login(request.email, request.password))
     }
 
-    /** 계정 존재 여부를 노출하지 않기 위해 가입 여부와 무관하게 202를 반환합니다 (`docs/contexts/member/01-rules.md`, 흐름 6). */
+    /** 계정 존재 여부를 노출하지 않기 위해 가입 여부와 무관하게 202를 반환합니다. */
     @PostMapping("/login/code/start")
     fun startCodeLogin(
         @Valid @RequestBody request: StartCodeLoginRequest,

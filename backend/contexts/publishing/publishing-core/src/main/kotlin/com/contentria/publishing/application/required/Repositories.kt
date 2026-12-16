@@ -8,7 +8,7 @@ import org.springframework.data.repository.Repository
 import java.time.Instant
 import java.util.UUID
 
-// Spring Data 마커 리포지토리 모음입니다 (docs/architecture/02-context-architecture.md, 리포지토리). 여기에 선언된 메서드만 노출됩니다.
+// Spring Data 마커 리포지토리 모음입니다. 여기에 선언된 메서드만 노출됩니다.
 
 interface BlogRepository : Repository<Blog, UUID> {
     fun save(blog: Blog): Blog

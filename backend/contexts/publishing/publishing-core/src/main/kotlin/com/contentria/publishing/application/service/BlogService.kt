@@ -22,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.support.TransactionTemplate
 import java.util.UUID
 
-/** 블로그 개설, 조회, 설정 변경을 처리하는 서비스입니다 (docs/contexts/publishing/01-rules.md, 흐름 1, 블로그 설정). */
+/** 블로그 개설, 조회, 설정 변경을 처리하는 서비스입니다. */
 @Service
 class BlogService(
     private val blogs: BlogRepository,

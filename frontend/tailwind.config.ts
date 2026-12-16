@@ -9,7 +9,7 @@ const config: Config = {
   // HTML 요소의 class 속성을 기준으로 다크 모드를 전환합니다.
   darkMode: ['class'],
 
-  // 유틸리티 클래스를 스캔할 마크업 폴더 경로를 지정합니다. (docs/architecture/01-module-structure.md)
+  // 유틸리티 클래스를 스캔할 마크업 폴더 경로를 지정합니다. (docs/engineering/01-module-structure.md)
   content: [
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
     './src/features/**/*.{js,ts,jsx,tsx,mdx}',

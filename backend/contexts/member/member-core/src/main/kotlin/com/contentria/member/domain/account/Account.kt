@@ -26,7 +26,7 @@ import java.util.UUID
  * 게시글 작성자를 렌더링할 때 이메일이나 권한 목록을 불필요하게 조회하지 않습니다.
  *
  * 다른 모든 애그리거트는 이 계정을 [id]로만 참조하며, 애그리거트 경계를 넘는 JPA 연관관계는 두지 않습니다.
- * 이 클래스가 보장하는 도메인 규칙은 `docs/contexts/member/01-rules.md`의 `도메인` 계층 항목에 정의되어 있습니다.
+ * 계정 애그리거트 루트로서 인증 수단, 상태 전이, 권한에 대한 도메인 불변식을 보장합니다.
  */
 @Entity
 @Table(name = "accounts", schema = MemberSchema.NAME)

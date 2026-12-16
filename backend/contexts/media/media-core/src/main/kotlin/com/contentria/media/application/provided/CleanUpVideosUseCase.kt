@@ -1,6 +1,6 @@
 package com.contentria.media.application.provided
 
-/** 장기 정체된 변환 건이나 미사용 영상을 오래된 순서대로 일괄 정리합니다 (`docs/contexts/media/01-rules.md`, 흐름 V5). */
+/** 장기 정체된 변환 건이나 미사용 영상을 오래된 순서대로 일괄 정리합니다. */
 interface CleanUpVideosUseCase {
     fun cleanUp(): VideoCleanupReport
 }

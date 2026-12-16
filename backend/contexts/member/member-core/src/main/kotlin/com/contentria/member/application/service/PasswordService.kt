@@ -25,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
 import java.util.UUID
 
-/** 비밀번호 최초 설정, 변경, 재설정을 처리하는 유스케이스 구현체입니다 (`docs/contexts/member/01-rules.md`, 흐름 4). */
+/** 비밀번호 최초 설정, 변경, 재설정을 처리하는 유스케이스 구현체입니다. */
 @Service
 class PasswordService(
     private val accounts: AccountRepository,
