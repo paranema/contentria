@@ -6,7 +6,7 @@
 > [!NOTE]
 > 현행 업로드 사양과 수치 기준은 [spec/contexts/media/domain.md](../spec/contexts/media/domain.md)와 [spec/contexts/media/usecases.md](../spec/contexts/media/usecases.md)를 참고합니다.
 
-## 맥락 (Context)
+## 맥락
 
 브라우저가 오브젝트 스토리지(Cloudflare R2)에 직접 이미지를 업로드하는 구조에서는 다음 네 가지 보안·운영 위협을 방어해야 합니다.
 
@@ -17,7 +17,7 @@
 | 사진 메타데이터(EXIF)를 통한 위치·기기 정보 유출 | JPEG 이미지 재인코딩을 통한 메타데이터 파기                           | 적용 완료                                      |
 | 브라우저의 MIME 타입 자동 추측 실행              | `X-Content-Type-Options: nosniff` 응답 헤더 적용                      | 부분 적용 (Next.js 적용, 스토리지 도메인 보류) |
 
-## 검토한 대안 (Options)
+## 검토한 대안
 
 ### 1. 파일 시그니처 검증 방식
 
@@ -36,7 +36,7 @@
 | CDN 자동 최적화 서비스     | 별도 백엔드 코드가 불필요하나 외부 유료 서비스 의존성이 발생합니다.                          | 미채택    |
 | **JDK ImageIO 재인코딩**   | **픽셀 데이터만 디코딩 후 새 파일로 다시 인코딩하므로 모든 메타데이터가 완전히 소멸합니다.** | **채택**  |
 
-## 결정 (Decision)
+## 결정
 
 1. **업로드 용량 제한**: 단일 파일 10MB 이하(`Media.prepare`), 회원별 일일 총량 100MB 이하(`ImageUploadService.prepare`), 게시글당 첨부 이미지 20개 이하(`PostImageLinks.MAX_IMAGES`)로 제한합니다.
 2. **이중 시그니처 검증**:
@@ -62,7 +62,7 @@
   └─ [클린업 배치] 미완료 업로드(24시간) 및 미참조 고아 파일(7일) 자동 정리
 ```
 
-## 결과 및 트레이드오프 (Consequences)
+## 결과
 
 - **긍정적 결과**: 외부 유료 이미지 변환 서비스나 무거운 파싱 라이브러리 없이 JDK 표준 기능만으로 XSS 위장 업로드와 EXIF 위치 정보 유출을 방어합니다.
 - **감수하는 한계 및 보류 범위**:
