@@ -4,14 +4,14 @@
 
 ## 주요 기능
 
-- **블로그 및 게시글 관리**: 계정당 최대 3개까지 개인 블로그(`/@<블로그명>`)를 개설해 전환하며 운영할 수 있고, 카테고리 트리로 글을 분류합니다. 비주얼(리치 텍스트) 모드와 마크다운 소스 모드를 오가는 에디터로 글을 작성·임시저장·발행하며, 불필요한 블로그는 연관 데이터와 함께 직접 삭제할 수 있습니다.
+- **블로그 및 게시글 관리**: 계정당 최대 3개까지 블로그를 개설해 전환하며 운영할 수 있습니다. 마크다운 에디터로 글을 작성·임시저장·발행하며, 작성한 글은 이미지와 함께 내려받거나 불필요한 블로그를 연관 데이터와 함께 삭제할 수 있습니다.
 - **이미지 업로드**: 클라이언트에서 스토리지(Cloudflare R2)로 직접 업로드합니다. 서버는 실제 파일 형식을 검증하고 위치 정보(EXIF) 등 민감한 메타데이터를 제거합니다.
 - **영상 스트리밍**: 게시글마다 영상 하나를 첨부할 수 있습니다. 업로드된 원본 영상을 720p·480p HLS 포맷으로 변환하고 썸네일(포스터)을 추출하여, 네트워크 환경에 맞춰 화질이 자동 조절되는 적응형 스트리밍(ABR)을 제공합니다.
 - **구독·좋아요·댓글**: 관심 있는 블로그를 구독하고, 게시글에 좋아요와 댓글을 남길 수 있습니다.
-- **1:1 커피챗**: 블로거가 블로그별로 커피챗 접수 여부와 신청 자격(누구나 또는 구독자 한정)을 설정하면 독자가 대화를 신청할 수 있습니다. 신청 수락·거절·취소·종료 상태 관리와 SSE 기반 실시간 메시지 전송 및 읽음 상태 동기화를 지원합니다.
-- **알림 및 이메일 안내**: 구독 중인 블로그의 새 글, 내 글에 달린 새 댓글, 커피챗 신청·수락·거절 소식을 사이트 내 알림함으로 받아볼 수 있으며, 주요 계정·커피챗 안내는 한글 HTML 이메일(SMTP)로도 발송됩니다.
+- **1:1 커피챗**: 블로거가 블로그별로 커피챗 접수 여부와 신청 자격을 설정하면 독자가 대화를 신청할 수 있습니다. 신청 수락·거절·취소·종료 상태 관리와 SSE 기반 실시간 메시지 전송 및 읽음 상태 동기화를 지원합니다.
+- **알림 및 이메일 안내**: 구독 중인 블로그의 새 글, 내 글에 달린 새 댓글, 커피챗 신청·수락·거절 소식을 사이트 내 알림함으로 받아볼 수 있으며, 주요 계정·커피챗 안내는 이메일로도 발송됩니다.
 - **통계 대시보드**: 오늘·어제의 방문자 수와 조회수, 최근 14일~90일간의 추이, 인기 게시글 통계를 제공합니다. 방문자는 개인정보를 저장하지 않고 해시 처리된 식별자로만 집계합니다.
-- **인증, 보안 및 관리자 콘솔**: 이메일 인증 코드, 비밀번호, Google 계정을 통한 로그인과 Google reCAPTCHA(v3 자동 검증 및 v2 폴백) 사람 확인을 지원합니다. Google 계정 연동·해제, 비밀번호 변경 및 재설정, 이메일 변경, 회원 탈퇴, 관리자 콘솔(`/admin`)을 통한 회원 상태·권한 관리 기능을 제공합니다.
+- **인증, 보안 및 관리자 콘솔**: 이메일 인증 코드, 비밀번호, Google 계정을 통한 로그인과 Google reCAPTCHA 사람 확인을 지원합니다. Google 계정 연동·해제, 비밀번호 변경 및 재설정, 이메일 변경, 회원 탈퇴, 관리자 콘솔을 통한 회원 상태·권한 관리 기능을 제공합니다.
 
 ## 시스템 구성
 
@@ -47,13 +47,14 @@ flowchart LR
     Batch --> R2
 ```
 
-| 구성 요소       | 역할                                                                                                                               |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| 구성 요소       | 역할                                                                                                                                            |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/api`      | 클라이언트 HTTP 요청과 실시간 SSE 스트림을 처리하며, Kafka를 통해 컨텍스트 간 이벤트를 발행하고 구독합니다.                                     |
+| `apps/worker`   | Cloudflare Queues에서 R2 업로드 이벤트 알림을 가져와(Pull) FFmpeg로 영상을 변환합니다.                                                          |
+| `apps/batch`    | 미사용 이미지·영상을 정리하고, 일 단위 방문 통계를 집계합니다.                                                                                  |
+| `apps/migrator` | 배포 시 애플리케이션 기동에 앞서 컨텍스트별 데이터베이스 스키마 마이그레이션을 수행합니다.                                                      |
 | `frontend`      | 공개 블로그와 게시글은 검색 엔진 노출(SEO)을 위해 서버에서 렌더링(SSR)하고, 내 공간(대시보드, 커피챗, 에디터)은 클라이언트와 결합해 동작합니다. |
-| `apps/api`      | 클라이언트 HTTP 요청과 실시간 SSE 스트림을 처리하며, Kafka를 통해 컨텍스트 간 이벤트를 발행하고 구독합니다.                        |
-| `apps/worker`   | Cloudflare Queues에서 R2 업로드 이벤트 알림을 가져와(Pull) FFmpeg로 영상을 변환합니다.                                             |
-| `apps/batch`    | 미사용 이미지·영상을 정리하고, 일 단위 방문 통계를 집계합니다.                                                                     |
-| `apps/migrator` | 배포 시 애플리케이션 기동에 앞서 컨텍스트별 데이터베이스 스키마 마이그레이션을 수행합니다.                                         |
+| `mobile`        | React Native + Expo 기반 모바일 앱으로 홈 피드, 구독, 커피챗, 알림함, 딥링크(App Links·Universal Links) 및 푸시 알림을 제공합니다.              |
 
 ## 설계 주안점
 
@@ -78,28 +79,34 @@ flowchart LR
   - Testcontainers를 활용해 PostgreSQL, Kafka, S3 호환 스토리지, FFmpeg 컨테이너를 실제로 띄워 통합 테스트를 수행합니다.
   - 영상 변환 테스트의 경우 인코딩된 HLS 세그먼트와 플레이리스트 파일이 스토리지에 정상 생성되었는지까지 검증합니다.
 
-상세한 아키텍처와 컨텍스트별 도메인 규칙은 [backend/docs](backend/docs/README.md)에 읽기 순서대로 정리되어 있습니다.
+상세한 도메인 스펙과 백엔드·프론트엔드 설계 문서는 [backend/docs](backend/docs/README.md)와 [frontend/docs](frontend/docs/README.md)에 정리되어 있습니다.
 
 ## 기술 스택
 
-| 영역               | 기술                                                                                                                    |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| 프론트엔드         | Next.js 16, React 19, TypeScript, Tailwind CSS, TanStack Query, Zustand, MDXEditor, hls.js                              |
-| 백엔드             | Kotlin, Spring Boot 4, Spring Security, Spring Data JPA, Spring Batch, Spring Kafka, Flyway, JDK 25                     |
-| 데이터 및 메시징   | PostgreSQL, Kafka                                                                                                       |
-| 미디어 및 스토리지 | Cloudflare R2 (S3 API), Cloudflare Queues, FFmpeg                                                                       |
-| 테스트             | JUnit 5, AssertJ, Testcontainers, ArchUnit                                                                              |
-| 인프라             | Terraform, Ansible (Kubespray), Kubernetes, Argo CD, Envoy Gateway, cert-manager, CloudNativePG, Strimzi Kafka          |
+| 영역              | 기술                                                       |
+| ----------------- | ---------------------------------------------------------- |
+| 백엔드            | Kotlin, Spring Boot, Spring Security, Spring Batch, Flyway |
+| 데이터 · 메시징   | PostgreSQL, Kafka                                          |
+| 미디어 · 스토리지 | Cloudflare R2, Cloudflare Queues, FFmpeg                   |
+| 테스트            | Testcontainers, ArchUnit, JUnit                            |
+| 인프라            | Kubernetes, Terraform, Ansible, Argo CD, Envoy Gateway     |
+| 모니터링          | Prometheus, Grafana, Loki, Alloy                           |
+| 프론트엔드        | Next.js, React, TypeScript, Tailwind CSS, TanStack Query   |
+| 모바일            | React Native, Expo, TypeScript, TanStack Query             |
 
-## 저장소 구조
+## 디렉터리 구조
 
-| 경로                  | 설명                                                       | 상세 문서                                                        |
-| --------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------- |
-| `frontend/`           | Next.js 웹 프론트엔드                                      | [frontend/README.md](frontend/README.md)                         |
-| `backend/`            | API, Worker, Batch, Migrator 애플리케이션 및 설계 문서     | [backend/README.md](backend/README.md)                           |
-| `infra/`              | 클라우드 프로비저닝, 클러스터 자동화, GitOps 배포 구성     | [infra/README.md](infra/README.md)                               |
-| `infra/terraform/`    | AWS 테스트 노드 가상 인프라 프로비저닝                     | [infra/terraform/aws/README.md](infra/terraform/aws/README.md)   |
-| `infra/ansible/`      | Kubespray 기반 Kubernetes 클러스터 구축 및 Argo CD 설치    | [infra/ansible/README.md](infra/ansible/README.md)               |
-| `infra/gitops/`       | Argo CD 선언적 배포 매니페스트 (플랫폼 미들웨어 및 서비스) | [infra/gitops/README.md](infra/gitops/README.md)                 |
-| `infra/secrets/`      | Kubernetes 시크릿 예시 템플릿 및 수동 주입 가이드          | [infra/secrets/README.md](infra/secrets/README.md)               |
-| `infra/database/`     | 데이터베이스 초기 Role, 스키마, 권한 설정 SQL              | [backend/README.md#데이터베이스](backend/README.md#데이터베이스) |
+```text
+contentria/
+├── backend/                     API, Worker, Batch, Migrator 애플리케이션 및 설계 문서
+├── infra/                       클라우드 프로비저닝, 클러스터 자동화, GitOps 배포 및 모니터링
+│   ├── terraform/               AWS 테스트 노드 및 Cloudflare(R2·Queues·DNS) 프로비저닝
+│   ├── ansible/                 Kubespray 기반 Kubernetes 클러스터 구축 및 Argo CD 설치
+│   ├── gitops/                  Argo CD 선언적 배포 매니페스트 (플랫폼 미들웨어, 모니터링, 서비스)
+│   ├── secrets/                 Kubernetes 시크릿 예시 템플릿 및 수동 주입 가이드
+│   └── database/                데이터베이스 초기 Role, 스키마, 권한 설정 SQL
+├── frontend/                    Next.js 웹 프론트엔드
+└── mobile/                      React Native + Expo 모바일 앱
+```
+
+각 영역의 상세 문서는 [backend](backend/README.md), [infra](infra/README.md), [frontend](frontend/README.md), [mobile](mobile/README.md)를 참고합니다.
