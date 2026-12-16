@@ -1,6 +1,7 @@
 package com.contentria.member.config
 
 import com.contentria.member.application.service.AdminSeedPolicy
+import com.contentria.member.application.service.AdminSignupNotifyPolicy
 import com.contentria.member.application.service.HumanCheckPolicy
 import com.contentria.member.application.service.MailRateLimitPolicy
 import com.contentria.member.application.service.SessionPolicy
@@ -42,6 +43,10 @@ class MemberCoreConfiguration {
 
     @Bean
     fun memberAdminSeedPolicy(properties: MemberProperties) = AdminSeedPolicy(properties.admin.seedEmails)
+
+    @Bean
+    fun memberAdminSignupNotifyPolicy(properties: MemberProperties) =
+        AdminSignupNotifyPolicy(properties.admin.signupNotifyRecipient)
 
     @Bean
     fun memberMailRateLimitPolicy(properties: MemberProperties): MailRateLimitPolicy = with(properties.mail.rateLimit) {

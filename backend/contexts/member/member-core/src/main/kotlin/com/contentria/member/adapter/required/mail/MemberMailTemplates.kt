@@ -228,6 +228,7 @@ internal object MemberMailTemplates {
                 "계정 이메일이 변경되었습니다",
                 "이 이메일 주소는 더 이상 계정에 연결되어 있지 않으며, 다른 기기의 로그인 세션이 모두 종료되었습니다.",
             )
+            is AccountNotice.SocialSignUpOccurred -> return socialSignUpAdminNotice(notice)
         }
 
         val securityNotice = "본인이 직접 수행한 작업이 아니라면 즉시 비밀번호를 재설정하고 연결된 로그인 수단을 확인해 주세요."
@@ -256,6 +257,52 @@ internal object MemberMailTemplates {
             html = wrapCardLayout(
                 title = subject,
                 preheader = description,
+                heading = heading,
+                bodyHtml = bodyHtml,
+                noticeHtml = footerHtml,
+            ),
+        )
+    }
+
+    private fun socialSignUpAdminNotice(notice: AccountNotice.SocialSignUpOccurred): RenderedMail {
+        val providerName = providerLabel(notice.provider)
+        val fullNameLabel = notice.providerFullName?.takeIf { it.isNotBlank() } ?: "(미제공)"
+        val subject = "[Contentria] 새 $providerName 회원 가입 알림"
+        val heading = "새로운 $providerName 회원이 가입했습니다"
+        val footerNotice = "운영자 알림 전용 메일이며, 공급자 실명은 데이터베이스에 저장되지 않습니다."
+
+        val plainText = buildString {
+            appendLine(heading)
+            appendLine()
+            appendLine("공급자 이름: $fullNameLabel")
+            appendLine("가입 이메일: ${notice.memberEmail}")
+            appendLine("표시 이름: ${notice.displayName}")
+            appendLine()
+            append(footerNotice)
+        }
+
+        val bodyHtml = """
+            <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin: 0 0 12px 0; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;">
+              <tr>
+                <td style="padding: 16px 20px; font-size: 14px; color: #334155; line-height: 1.8;">
+                  <div><strong style="color: #111827;">공급자 이름:</strong> ${esc(fullNameLabel)}</div>
+                  <div><strong style="color: #111827;">가입 이메일:</strong> ${esc(notice.memberEmail)}</div>
+                  <div><strong style="color: #111827;">표시 이름:</strong> ${esc(notice.displayName)}</div>
+                </td>
+              </tr>
+            </table>
+        """.trimIndent()
+
+        val footerHtml = """
+            <p style="margin: 0; font-size: 13px; color: #6b7280; line-height: 1.6;">${esc(footerNotice)}</p>
+        """.trimIndent()
+
+        return RenderedMail(
+            subject = subject,
+            plainText = plainText,
+            html = wrapCardLayout(
+                title = subject,
+                preheader = "$fullNameLabel (${notice.memberEmail}) 님이 새로 가입했습니다.",
                 heading = heading,
                 bodyHtml = bodyHtml,
                 noticeHtml = footerHtml,

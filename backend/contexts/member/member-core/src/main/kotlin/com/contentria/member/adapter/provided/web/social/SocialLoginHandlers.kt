@@ -83,7 +83,7 @@ class SocialLoginSuccessHandler(
         }
     }
 
-    /** `userinfo` 응답을 호출하지 않고 ID 토큰의 클레임만 사용하며, 공급자 실명(`name`)은 읽지 않습니다. */
+    /** `userinfo` 응답을 호출하지 않고 ID 토큰의 클레임만 사용합니다. [VerifiedSocialIdentity.fullName]은 DB에 저장하지 않습니다. */
     private fun identityOf(token: OAuth2AuthenticationToken): VerifiedSocialIdentity {
         val provider = AuthProvider.entries.single { !it.usesPassword && it.name.equals(token.authorizedClientRegistrationId, ignoreCase = true) }
         val idToken = (token.principal as OidcUser).idToken
@@ -93,6 +93,7 @@ class SocialLoginSuccessHandler(
             email = idToken.email,
             emailVerified = idToken.getClaimAsBoolean(StandardClaimNames.EMAIL_VERIFIED) == true,
             pictureUrl = idToken.picture,
+            fullName = idToken.fullName?.trim()?.takeIf { it.isNotEmpty() },
         )
     }
 

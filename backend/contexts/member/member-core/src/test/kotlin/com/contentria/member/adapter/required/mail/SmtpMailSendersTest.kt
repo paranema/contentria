@@ -81,6 +81,42 @@ class SmtpMailSendersTest {
         assertThat(passwordChanged.html).contains("비밀번호가 변경되었습니다", "help@contentria.com")
     }
 
+    @Test
+    fun `신규 소셜 가입 운영자 알림 메일은 공급자 이름과 가입 정보를 이스케이프해 담는다`() {
+        val mailSender = CapturingMailSender()
+        val sender = SmtpAccountNoticeSender(mailSender, properties)
+
+        sender.send(
+            "admin@contentria.com",
+            AccountNotice.SocialSignUpOccurred(
+                provider = AuthProvider.GOOGLE,
+                memberEmail = "friend@gmail.com",
+                displayName = "푸른_여우_1234",
+                providerFullName = "홍길동 <테스트>",
+            ),
+        )
+        sender.send(
+            "admin@contentria.com",
+            AccountNotice.SocialSignUpOccurred(
+                provider = AuthProvider.GOOGLE,
+                memberEmail = "noname@gmail.com",
+                displayName = "맑은_바다_5678",
+                providerFullName = null,
+            ),
+        )
+
+        val withName = mailSender.sent[0]
+        assertThat(withName.subject).isEqualTo("[Contentria] 새 Google 회원 가입 알림")
+        val withNameParts = extractTextAndHtml(withName)
+        assertThat(withNameParts.plainText).contains("홍길동 <테스트>", "friend@gmail.com", "푸른_여우_1234")
+        assertThat(withNameParts.html)
+            .contains("홍길동 &lt;테스트&gt;", "friend@gmail.com", "푸른_여우_1234")
+            .doesNotContain("홍길동 <테스트>")
+
+        val withoutNameParts = extractTextAndHtml(mailSender.sent[1])
+        assertThat(withoutNameParts.plainText).contains("(미제공)", "noname@gmail.com")
+    }
+
     private data class ExtractedBodies(val plainText: String, val html: String)
 
     private fun extractTextAndHtml(message: MimeMessage): ExtractedBodies {
