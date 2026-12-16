@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
 
 /**
  * `member` 컨텍스트 컨트롤러에서 발생한 예외를 HTTP 오류 응답으로 변환합니다.
- * 클라이언트가 보낸 이메일 주소나 입력값을 그대로 되돌려주지 않고 일반적인 오류 메시지만 반환합니다 (`docs/conventions/security.md`, 오류 응답).
+ * 클라이언트가 보낸 이메일 주소나 입력값을 그대로 되돌려주지 않고 일반적인 오류 메시지만 반환합니다.
  */
 @RestControllerAdvice(basePackageClasses = [AuthController::class])
 class MemberWebExceptionHandler {

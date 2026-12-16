@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
 import java.util.UUID
 
-/** 게시글에 첨부된 영상을 동기화하고 조회하는 서비스입니다 (`docs/contexts/media/01-rules.md`, 흐름 V3, V4). */
+/** 게시글에 첨부된 영상을 동기화하고 조회하는 서비스입니다. */
 @Service
 class PostVideoService(
     private val videos: VideoRepository,

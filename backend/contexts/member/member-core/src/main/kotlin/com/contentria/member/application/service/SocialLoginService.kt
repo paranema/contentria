@@ -12,7 +12,7 @@ import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
-/** 소셜 로그인(신규 가입 겸용) 유스케이스 구현체입니다 (`docs/contexts/member/01-rules.md`, 흐름 2. 소셜 로그인). */
+/** 소셜 로그인(신규 가입 겸용) 유스케이스 구현체입니다. */
 @Service
 class SocialLoginService(
     private val accounts: AccountRepository,

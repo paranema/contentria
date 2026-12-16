@@ -10,7 +10,7 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * 각 컨텍스트 아웃박스에 기록된 미발송 이벤트를 브로커로 전달합니다 (docs/architecture/03-context-integration.md, 릴레이).
+ * 각 컨텍스트 아웃박스에 기록된 미발송 이벤트를 브로커로 전달합니다.
  * 미발송 행을 오래된 순서대로 조회하여 애그리거트 ID를 메시지 키로 삼아 `<schema>.<aggregate type>` 토픽으로 전송하고, 브로커 수신이 확인되면 발송 시각을 기록합니다.
  *
  * 여러 복제본이 실행되더라도 동일한 애그리거트 이벤트의 순서가 뒤섞이지 않도록, 아웃박스마다 트랜잭션 범위의 PostgreSQL advisory lock을 획득한 단일 인스턴스만 릴레이를 수행합니다.

@@ -9,7 +9,7 @@ import java.time.Clock
 import java.util.UUID
 
 /**
- * 새 글 발행 알림을 생성합니다 (docs/contexts/notification/01-rules.md, 흐름 1).
+ * 새 글 발행 알림을 생성합니다.
  * 쓰기 트랜잭션 밖에서 [subscribersOf]로 interaction을 먼저 조회한 뒤, 인박스 트랜잭션 안에서 [notify]를 실행합니다.
  */
 @Service

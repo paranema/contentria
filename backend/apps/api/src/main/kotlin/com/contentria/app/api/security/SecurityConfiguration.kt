@@ -18,7 +18,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import java.util.UUID
 
 /**
- * 요청 인증 및 인가 필터 체인을 구성합니다(docs/conventions/security.md).
+ * 요청 인증 및 인가 필터 체인을 구성합니다.
  * 매 요청이 액세스 토큰을 전달하는 무상태 구조이며, 브라우저가 자동 전송하는 쿠키에는 SameSite=Lax가 적용되므로 CSRF 보호는 비활성화합니다.
  */
 @Configuration(proxyBeanMethods = false)

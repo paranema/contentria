@@ -22,7 +22,7 @@ import java.time.Clock
 import java.util.UUID
 
 /**
- * 회원 탈퇴 유스케이스 구현체입니다 (`docs/contexts/member/01-rules.md`, 흐름 4의 탈퇴).
+ * 회원 탈퇴 유스케이스 구현체입니다.
  *
  * `ACTIVE` 상태의 계정만 탈퇴할 수 있으며, `SUSPENDED` 계정은 별도 문의를 통해 처리합니다.
  * 종료된 계정의 프로필에 탈퇴 표시가 누락되면 탈퇴 회원이 활동 중인 회원으로 표시되므로,

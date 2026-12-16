@@ -3,7 +3,7 @@ package com.contentria.platform.architecture
 import com.tngtech.archunit.lang.ArchRule
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
 
-/** `apps/` 하위 조립 모듈에 적용되는 아키텍처 규칙입니다 (docs/architecture/01-module-structure.md). */
+/** `apps/` 하위 조립 모듈에 적용되는 아키텍처 규칙입니다. */
 object AppRules {
 
     private const val APP_PACKAGE = "com.contentria.app.."

@@ -4,7 +4,7 @@ import com.tngtech.archunit.base.DescribedPredicate
 import com.tngtech.archunit.core.domain.JavaClass
 
 /**
- * 컨텍스트 패키지 명명 규칙을 정의합니다 (docs/architecture/01-module-structure.md).
+ * 컨텍스트 패키지 명명 규칙을 정의합니다.
  * 컨텍스트 코드는 `com.contentria.<context>` 하위에, 외부 공개 계약은 `com.contentria.<context>.api` 하위에 위치합니다.
  */
 internal object ContextPackages {

@@ -15,7 +15,7 @@ import java.time.Duration
 import kotlin.system.exitProcess
 
 /**
- * 단발성 배치 잡 실행 진입점입니다(docs/architecture/01-module-structure.md, 배포 단위).
+ * 단발성 배치 잡 실행 진입점입니다.
  * 복수의 잡이 등록되어 있으므로 스케줄러가 `--spring.batch.job.name=...` 또는 `BATCH_JOB_NAME`으로 대상 잡을 지정해 실행하고 종료 코드로 결과를 반환합니다.
  */
 @SpringBootApplication

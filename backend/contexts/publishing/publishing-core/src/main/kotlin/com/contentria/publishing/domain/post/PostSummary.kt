@@ -4,7 +4,7 @@ package com.contentria.publishing.domain.post
  * 게시글 목록에 노출되는 요약문입니다. 작성자가 직접 작성했는지 본문에서 추출했는지를 함께 기억하여,
  * 추출된 요약문이 본문 수정에 따라 함께 갱신될 수 있도록 합니다.
  *
- * 도메인 계층은 마크다운 파서에 의존하지 않으므로 본문 추출 자체는 유스케이스에서 수행합니다 (docs/contexts/publishing/02-implementation.md, 규칙과 도메인 메서드).
+ * 도메인 계층은 마크다운 파서에 의존하지 않으므로 본문 추출 자체는 유스케이스에서 수행합니다.
  */
 class PostSummary private constructor(val text: String, val writtenByAuthor: Boolean) {
 

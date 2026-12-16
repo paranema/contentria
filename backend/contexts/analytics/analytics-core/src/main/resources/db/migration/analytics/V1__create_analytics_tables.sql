@@ -1,4 +1,4 @@
--- analytics 스키마의 첫 테이블 (docs/contexts/analytics/02-implementation.md, DB 제약).
+-- analytics 스키마의 첫 테이블.
 -- 외래키는 없다. 블로그와 글은 출판의 것이다. IP는 어디에도 남기지 않는다.
 
 CREATE TABLE visits (

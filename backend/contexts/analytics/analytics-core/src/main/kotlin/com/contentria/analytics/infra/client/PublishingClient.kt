@@ -8,8 +8,7 @@ import org.springframework.stereotype.Component
 import java.util.UUID
 
 /**
- * 출판 컨텍스트와의 연동을 담당하는 변환 계층으로, analytics에서 출판 컨텍스트를 참조하는 유일한 지점입니다
- * (docs/contexts/analytics/02-implementation.md, 다른 컨텍스트 호출).
+ * 출판 컨텍스트와의 연동을 담당하는 변환 계층으로, analytics에서 출판 컨텍스트를 참조하는 유일한 지점입니다.
  * 향후 출판 컨텍스트가 별도 서비스로 분리되면 이 클래스만 변경되며, 응답이 없으면 대상이 없는 것으로 간주해 방문 기록을 버립니다.
  *
  * 동일 프로세스 내 interaction 컨텍스트에도 동명의 클래스가 존재하므로 빈 이름을 구분합니다.

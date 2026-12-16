@@ -8,7 +8,7 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * 진행 중인 트랜잭션 안에서 JDBC 배치로 다수의 알림을 한 번에 저장합니다 (docs/contexts/notification/02-implementation.md, 이벤트).
+ * 진행 중인 트랜잭션 안에서 JDBC 배치로 다수의 알림을 한 번에 저장합니다.
  * 할당된 ID를 가진 엔티티를 JPA로 저장할 때 발생하는 개별 조회 비용을 피하며,
  * 유니크 제약(동일 이벤트·동일 수신자)에 걸리는 중복 행은 인박스 다음의 2차 방어선으로 건너뜁니다.
  */

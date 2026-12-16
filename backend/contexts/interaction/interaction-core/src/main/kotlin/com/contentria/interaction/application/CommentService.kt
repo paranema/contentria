@@ -12,7 +12,7 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * 댓글 조회·작성·수정·삭제 유스케이스를 처리합니다 (docs/contexts/interaction/01-rules.md, 흐름 3과 4).
+ * 댓글 조회·작성·수정·삭제 유스케이스를 처리합니다.
  * 쓰기 트랜잭션을 열기 전에 member와 publishing 컨텍스트를 먼저 조회하며, 삭제 시에는 다른 컨텍스트를 조회하지 않습니다 (01-rules 전제 5).
  */
 @Service

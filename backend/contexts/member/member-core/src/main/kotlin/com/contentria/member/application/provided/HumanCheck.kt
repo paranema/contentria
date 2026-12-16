@@ -2,7 +2,7 @@ package com.contentria.member.application.provided
 
 /**
  * 자동화 스크립트의 대량 메일 발송이나 비밀번호 무차별 대입을 막기 위해
- * 메일 발송 또는 비밀번호 검증 전에 수행하는 사람 확인 유스케이스입니다 (`docs/contexts/member/01-rules.md`, 사람 확인).
+ * 메일 발송 또는 비밀번호 검증 전에 수행하는 사람 확인 유스케이스입니다.
  */
 interface CheckHumanUseCase {
     /**

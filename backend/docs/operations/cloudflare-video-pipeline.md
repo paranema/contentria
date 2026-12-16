@@ -24,7 +24,7 @@ flowchart LR
     queue -.->|재시도 한도 초과| dlq
 ```
 
-메시지 재전달과 재시도 한도 관리는 큐가 담당하며, 별도의 Cloudflare Worker는 사용하지 않습니다. 영상의 상태 전이와 변환 규칙은 [미디어 도메인 규칙](../contexts/media/01-rules.md), 코드 구성은 [미디어 구현 구조](../contexts/media/02-implementation.md)를 참고합니다.
+메시지 재전달과 재시도 한도 관리는 큐가 담당하며, 별도의 Cloudflare Worker는 사용하지 않습니다. 영상의 상태 전이와 변환 규칙은 [미디어 유스케이스](../spec/contexts/media/usecases.md), 코드 구성은 [미디어 기술 설계](../engineering/contexts/media.md)를 참고합니다.
 
 ## 환경 구성
 

@@ -12,7 +12,7 @@ import java.time.ZoneId
 import java.util.UUID
 
 /**
- * 독자의 방문을 검증하고 기록합니다 (docs/contexts/analytics/01-rules.md, 흐름 1).
+ * 독자의 방문을 검증하고 기록합니다.
  * 트랜잭션을 시작하기 전에 출판 컨텍스트를 먼저 조회하며, 집계 제외 사유에 해당하면 별도 오류 없이 조용히 무시합니다.
  */
 @Service

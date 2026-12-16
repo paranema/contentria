@@ -5,7 +5,7 @@ import java.util.UUID
 
 /**
  * 브라우저가 소셜 공급자로 이동한 목적을 나타냅니다.
- * 로그인과 수동 연동이 동일한 콜백 경로로 돌아오므로 서명된 인가 요청 내부에 의도를 담아 전달합니다 (`docs/contexts/member/01-rules.md`, 흐름 3).
+ * 로그인과 수동 연동이 동일한 콜백 경로로 돌아오므로 서명된 인가 요청 내부에 의도를 담아 전달합니다.
  */
 enum class SocialLoginIntent {
     LOGIN,

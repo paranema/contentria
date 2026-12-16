@@ -5,7 +5,7 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * Kafka 토픽을 통해 전달되는 표준 이벤트 봉투입니다 (docs/architecture/03-context-integration.md, 메시지 형식).
+ * Kafka 토픽을 통해 전달되는 표준 이벤트 봉투입니다.
  * [payload]는 발행 컨텍스트 `-api` 모듈에 정의된 이벤트 객체를 직렬화한 JSON이며, 해당 [type]과 [version]을 아는 소비자가 읽을 때까지 JSON 노드로 유지됩니다.
  */
 data class EventEnvelope(

@@ -12,7 +12,7 @@ import org.springframework.transaction.support.TransactionTemplate
 import java.time.Clock
 
 /**
- * 영상 트랜스코딩을 조율하는 서비스입니다 (`docs/contexts/media/01-rules.md`, 흐름 V2).
+ * 영상 트랜스코딩을 조율하는 서비스입니다.
  * 수 분이 걸리는 트랜스코딩 작업은 트랜잭션 밖에서 실행하고 전후 상태 변경만 짧은 트랜잭션으로 처리합니다.
  * 트랜스코더는 워커에만 존재하므로 컴포넌트 스캔 대신 워커 전용 설정 클래스에서 직접 빈으로 생성합니다.
  */

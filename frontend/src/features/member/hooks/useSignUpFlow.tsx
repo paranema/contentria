@@ -12,7 +12,7 @@ import { DEFAULT_RESEND_COOLDOWN_SECONDS, useResendCooldown } from './useResendC
 import { useSignedIn } from './useSignedIn';
 
 /**
- * 이메일 입력, 비밀번호 입력(중복 확인 및 코드 발송), 인증 코드 확인으로 이어지는 회원가입 단계입니다. (docs/contexts/member/01-rules.md, 흐름 1)
+ * 이메일 입력, 비밀번호 입력(중복 확인 및 코드 발송), 인증 코드 확인으로 이어지는 회원가입 단계입니다.
  * 서버의 가입 시도에는 비밀번호를 저장하지 않고 브라우저 상태에만 보관했다가 인증 코드와 함께 최종 제출합니다.
  */
 export type SignUpStep = 'email' | 'password' | 'recaptcha_v2_challenge' | 'verify_code';

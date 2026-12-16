@@ -10,7 +10,7 @@ import javax.imageio.ImageIO
 import javax.imageio.ImageWriteParam
 
 /**
- * JDK 표준 `ImageIO`만으로 픽셀을 디코딩한 뒤 재인코딩하여 EXIF, IPTC, XMP 및 썸네일 메타데이터를 제거합니다 (`docs/design-notes/media-upload-hardening.md`, 3).
+ * JDK 표준 `ImageIO`만으로 픽셀을 디코딩한 뒤 재인코딩하여 EXIF, IPTC, XMP 및 썸네일 메타데이터를 제거합니다 (ADR-0001).
  * 웹 표시 크기에서는 품질 `0.9`로도 원본과 시각적 차이가 드러나지 않습니다.
  */
 @Component

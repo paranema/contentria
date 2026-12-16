@@ -3,7 +3,7 @@
 --
 -- 외래키는 같은 애그리거트 안에만 둔다 (credentials, account_roles → accounts).
 -- profiles.id는 계정 ID와 같은 값이지만 외래키를 두지 않는다. 애그리거트 사이이기 때문이다.
--- (docs/architecture/03-context-integration.md "외래키")
+--
 
 -- ------------------------------------------------------------------ Account 애그리거트
 

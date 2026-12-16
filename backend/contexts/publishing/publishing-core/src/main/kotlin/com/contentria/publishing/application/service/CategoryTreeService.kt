@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.support.TransactionTemplate
 import java.util.UUID
 
-/** 카테고리 트리 조회 및 편집을 처리하는 서비스입니다 (docs/contexts/publishing/01-rules.md, 흐름 2). */
+/** 카테고리 트리 조회 및 편집을 처리하는 서비스입니다. */
 @Service
 class CategoryTreeService(
     private val blogs: BlogRepository,

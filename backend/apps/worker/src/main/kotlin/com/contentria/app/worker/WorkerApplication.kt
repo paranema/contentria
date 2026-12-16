@@ -11,7 +11,7 @@ import java.time.Clock
 import java.time.Duration
 
 /**
- * 상시 실행되는 영상 변환 워커입니다(docs/architecture/01-module-structure.md, 배포 단위).
+ * 상시 실행되는 영상 변환 워커입니다.
  * HTTP 서버 없이 큐에서 업로드 알림을 가져와 변환하며, 실행 환경에 ffmpeg와 ffprobe가 필요합니다.
  */
 @SpringBootApplication

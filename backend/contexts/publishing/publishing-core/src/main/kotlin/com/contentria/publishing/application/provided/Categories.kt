@@ -3,7 +3,7 @@ package com.contentria.publishing.application.provided
 import com.contentria.publishing.domain.category.CategoryTreeEdit
 import java.util.UUID
 
-/** 카테고리 트리 조회 유스케이스입니다 (docs/contexts/publishing/01-rules.md, 흐름 2). */
+/** 카테고리 트리 조회 유스케이스입니다. */
 interface GetCategoryTreeQuery {
     fun get(blogSlug: String): CategoryTreeView?
 }

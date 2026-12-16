@@ -8,7 +8,7 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * 진행 중인 비즈니스 트랜잭션 안에서 컨텍스트 고유 `<schema>.outbox_event` 테이블에 이벤트를 기록합니다 (docs/architecture/03-context-integration.md, 아웃박스).
+ * 진행 중인 비즈니스 트랜잭션 안에서 컨텍스트 고유 `<schema>.outbox_event` 테이블에 이벤트를 기록합니다.
  * Kafka로 직접 전송하지 않고 커밋 이후 릴레이가 발송하므로, 도메인 변경이 롤백되면 이벤트 기록도 함께 롤백됩니다.
  *
  * 공유 아웃박스 테이블을 두지 않고 컨텍스트마다 자신의 스키마에 바인딩된 전용 기록기를 사용하므로, 향후 별도 서비스로 분리할 때 스키마와 아웃박스를 그대로 이전할 수 있습니다.

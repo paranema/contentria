@@ -4,7 +4,7 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * 독자에게 공개된 발행 게시글만 조회하는 포트입니다 (docs/contexts/publishing/01-rules.md, 흐름 4).
+ * 독자에게 공개된 발행 게시글만 조회하는 포트입니다.
  * 임시 저장 글과 비공개 글은 존재하지 않는 글과 동일하게 취급합니다.
  */
 interface GetPublishedPostsQuery {

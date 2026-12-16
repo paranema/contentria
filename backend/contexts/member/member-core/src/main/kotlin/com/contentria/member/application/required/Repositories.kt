@@ -15,7 +15,7 @@ import org.springframework.data.repository.Repository
 import java.time.Instant
 import java.util.UUID
 
-// 필요한 메서드만 명시적으로 노출하는 Spring Data 마커 리포지토리입니다 (docs/architecture/02-context-architecture.md, 리포지토리).
+// 필요한 메서드만 명시적으로 노출하는 Spring Data 마커 리포지토리입니다.
 
 interface AccountRepository : Repository<Account, UUID> {
     fun save(account: Account): Account

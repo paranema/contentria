@@ -4,7 +4,7 @@ import java.time.LocalDate
 import java.util.UUID
 
 /**
- * 블로그 대시보드용 트래픽 지표를 조회합니다 (docs/contexts/analytics/01-rules.md, 흐름 3).
+ * 블로그 대시보드용 트래픽 지표를 조회합니다.
  * 날짜 기준은 한국 시간(KST)이며, 오늘 데이터는 실시간 방문 기록에서, 과거 데이터는 일별 통계에서 집계합니다.
  * 블로그 소유자 권한 검증은 호출자가 수행합니다.
  */

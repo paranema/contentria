@@ -11,7 +11,7 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * 독자가 블로그 홈이나 게시글을 열람한 단일 방문 기록입니다 (docs/contexts/analytics/01-rules.md, 흐름 1).
+ * 독자가 블로그 홈이나 게시글을 열람한 단일 방문 기록입니다.
  * 한 번 기록되면 변경되지 않고 90일 후 삭제되며, 집계 대상 여부는 생성 이전에 결정됩니다.
  *
  * IP와 유입 도메인을 제외한 상세 경로는 저장하지 않습니다 (01-rules, IP를 남기지 않는다).

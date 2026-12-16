@@ -9,7 +9,7 @@ import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
 import com.tngtech.archunit.library.Architectures.layeredArchitecture
 
 /**
- * 컨텍스트 이름을 인자로 받아 검증하는 내부 아키텍처 규칙 모음입니다 (docs/architecture/02-context-architecture.md).
+ * 컨텍스트 이름을 인자로 받아 검증하는 내부 아키텍처 규칙 모음입니다.
  *
  * 컨텍스트는 계층별로 점진적으로 구현되므로, 아직 인바운드 어댑터 등 특정 계층이 없더라도 규칙이 실패하지 않도록
  * 모든 규칙에 `allowEmptyShould(true)`를 적용합니다.
@@ -50,7 +50,7 @@ object ContextRules {
         )
 
     /**
-     * `presentation → application → infra` 단방향 의존성과 모든 계층의 `domain` 참조 허용 규칙을 검증합니다 (docs/architecture/02-context-architecture.md, 레이어드).
+     * `presentation → application → infra` 단방향 의존성과 모든 계층의 `domain` 참조 허용 규칙을 검증합니다.
      * `presentation` 계층은 식별자 같은 값 타입 참조를 위해 `domain` 접근이 허용되며, 리포지토리 직접 호출 여부는 코드 리뷰로 통제합니다.
      * 컨텍스트가 필요한 계층부터 점진적으로 추가될 수 있도록 선택적 계층(`withOptionalLayers(true)`)으로 설정합니다.
      */

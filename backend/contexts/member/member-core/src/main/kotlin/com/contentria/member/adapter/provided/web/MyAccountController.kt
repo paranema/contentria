@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
 /**
- * 로그인한 사용자의 계정 관리 엔드포인트입니다 (`docs/contexts/member/01-rules.md`, 흐름 4. 계정 관리).
+ * 로그인한 사용자의 계정 관리 엔드포인트입니다.
  * 계정의 접근 수단을 변경하는 모든 작업은 다른 세션을 모두 종료하고 새 세션을 발급합니다.
  */
 @RestController

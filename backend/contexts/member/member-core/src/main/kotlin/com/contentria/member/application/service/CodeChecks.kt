@@ -16,7 +16,7 @@ internal sealed interface CodeChecked<out T> {
  * [block]을 트랜잭션 안에서 실행하고, 트랜잭션이 커밋된 뒤에야 검증 실패 예외를 던집니다.
  *
  * 오입력 횟수는 [block] 내부에서 증가하므로 트랜잭션 안에서 바로 예외를 던지면 실패 횟수까지 롤백되어
- * 5회 실패 제한이 무력화됩니다 (`docs/contexts/member/02-implementation.md`, 실패 횟수).
+ * 5회 실패 제한이 무력화됩니다.
  */
 internal fun <T> TransactionTemplate.runCodeChecked(block: () -> CodeChecked<T>): T =
     when (val outcome = execute { block() }!!) {

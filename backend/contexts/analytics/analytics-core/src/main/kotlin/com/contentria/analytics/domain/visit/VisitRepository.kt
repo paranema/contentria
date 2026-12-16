@@ -5,7 +5,7 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * 계층형 구조에 따라 도메인 계층에 두는 Spring Data 마커 리포지토리입니다 (docs/architecture/02-context-architecture.md, 리포지토리).
+ * 계층형 구조에 따라 도메인 계층에 두는 Spring Data 마커 리포지토리입니다.
  * 여기에 선언된 메서드만 노출됩니다.
  */
 interface VisitRepository : Repository<Visit, UUID> {

@@ -7,7 +7,7 @@ import java.time.Clock
 import java.util.UUID
 
 /**
- * 소비 컨텍스트의 `<schema>.inbox_event` 테이블을 관리하여 멱등한 이벤트 처리를 보장합니다 (docs/architecture/03-context-integration.md, 소비자와 인박스).
+ * 소비 컨텍스트의 `<schema>.inbox_event` 테이블을 관리하여 멱등한 이벤트 처리를 보장합니다.
  * 비즈니스 처리와 동일한 트랜잭션 안에서 수신 이력을 기록하므로, 중복 수신 시 재처리를 건너뛰고 처리 실패 시에는 기록도 함께 롤백되어 안전하게 재시도할 수 있습니다.
  */
 class Inbox(

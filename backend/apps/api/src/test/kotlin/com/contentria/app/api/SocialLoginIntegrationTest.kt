@@ -14,7 +14,7 @@ import java.util.UUID
 
 /**
  * 실제 Spring Security OAuth2 필터 체인(state, nonce, PKCE, 서명된 인가 요청 쿠키, 코드 교환, RS256 ID 토큰 검증)을 통해
- * 소셜 로그인과 계정 연동·해제를 검증합니다(docs/contexts/member/01-rules.md, 흐름 2, 3, 4의 연동 해제).
+ * 소셜 로그인과 계정 연동·해제를 검증합니다.
  */
 class SocialLoginIntegrationTest : ApiIntegrationTest() {
 

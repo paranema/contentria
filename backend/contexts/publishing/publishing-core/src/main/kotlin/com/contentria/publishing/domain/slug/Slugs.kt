@@ -3,7 +3,7 @@ package com.contentria.publishing.domain.slug
 import java.util.Locale
 
 /**
- * 게시글과 카테고리에 사용하는 슬러그 유틸리티입니다 (docs/contexts/publishing/01-rules.md, 글 slug).
+ * 게시글과 카테고리에 사용하는 슬러그 유틸리티입니다.
  *
  * 영문 소문자, 숫자, 완성형 한글과 그 사이의 단일 하이픈만 허용하며 가독성을 위해 한글을 그대로 유지합니다.
  * 블로그 슬러그는 더 엄격한 별도 규칙([com.contentria.publishing.domain.blog.Blog])을 따릅니다.

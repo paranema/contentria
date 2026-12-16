@@ -19,7 +19,7 @@ data class MemberProperties(
     /** [secret]은 최소 256비트 이상의 Base64 인코딩된 비밀키입니다. */
     data class AccessToken(val secret: String, val ttl: Duration = Duration.ofMinutes(15))
 
-    /** `Secure` 속성은 요청이 아니라 설정값에서만 결정합니다 (`docs/conventions/security.md`). */
+    /** `Secure` 속성은 요청이 아니라 설정값에서만 결정합니다. */
     data class Cookie(val secure: Boolean = true)
 
     data class Mail(
@@ -38,7 +38,7 @@ data class MemberProperties(
     }
 
     /**
-     * 사람 확인 설정입니다 (`docs/contexts/member/01-rules.md`, 사람 확인).
+     * 사람 확인 설정입니다.
      * 모든 배포 환경에서는 [mode]를 `google`로 사용하며, 프론트엔드 사이트 키가 없는 로컬 개발 환경에서만 `off`를 허용합니다.
      * [mode]가 `google`일 때는 두 비밀키를 반드시 설정해야 합니다.
      */

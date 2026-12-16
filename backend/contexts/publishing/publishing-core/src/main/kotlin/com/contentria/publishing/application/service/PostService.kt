@@ -29,7 +29,7 @@ import org.springframework.transaction.support.TransactionTemplate
 import java.time.Clock
 import java.util.UUID
 
-/** 블로그 소유자의 게시글 작성, 수정, 상태 변경, 삭제 및 조회를 처리하는 서비스입니다 (docs/contexts/publishing/01-rules.md, 흐름 3~5, 글 slug). */
+/** 블로그 소유자의 게시글 작성, 수정, 상태 변경, 삭제 및 조회를 처리하는 서비스입니다. */
 @Service
 class PostService(
     private val blogs: BlogRepository,

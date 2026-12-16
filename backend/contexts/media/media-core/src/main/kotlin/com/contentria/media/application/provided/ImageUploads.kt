@@ -3,7 +3,7 @@ package com.contentria.media.application.provided
 import java.time.Instant
 import java.util.UUID
 
-// 이미지 업로드 준비·완료·삭제 유스케이스입니다 (`docs/contexts/media/01-rules.md`, 흐름 1, 2, 5). 모든 작업은 업로드한 회원 본인을 기준으로 수행됩니다.
+// 이미지 업로드 준비·완료·삭제 유스케이스입니다. 모든 작업은 업로드한 회원 본인을 기준으로 수행됩니다.
 
 interface PrepareImageUploadUseCase {
     fun prepare(command: PrepareImageUploadCommand): PreparedImageUpload

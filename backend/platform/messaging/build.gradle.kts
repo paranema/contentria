@@ -2,7 +2,7 @@ plugins {
     id("contentria-spring-library-conventions")
 }
 
-// 모든 컨텍스트가 공유하는 아웃박스, 릴레이, 인박스 메시징 인프라 모듈입니다 (docs/architecture/03-context-integration.md, 이벤트).
+// 모든 컨텍스트가 공유하는 아웃박스, 릴레이, 인박스 메시징 인프라 모듈입니다.
 dependencies {
     implementation(project(":shared-kernel"))
 

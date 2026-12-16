@@ -3,20 +3,20 @@ server:
   servlet:
     context-path: /api
   # 게이트웨이 및 Next.js 서버 사이드 요청 뒤에서 동작하므로 사설 프록시가 전달한 X-Forwarded-For만 신뢰합니다.
-  # 분석 컨텍스트는 이 주소로 방문자를 식별합니다(docs/contexts/analytics/02-implementation.md).
+  # 분석 컨텍스트는 이 주소로 방문자를 식별합니다.
   forward-headers-strategy: native
 
 spring:
   application:
     name: contentria-api
 
-  # api_app 롤은 컨텍스트 스키마에 대한 DML 권한만 가지며, 스키마 변경은 apps/migrator가 담당합니다(docs/architecture/04-database-structure.md).
+  # api_app 롤은 컨텍스트 스키마에 대한 DML 권한만 가지며, 스키마 변경은 apps/migrator가 담당합니다.
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/contentria}
     username: ${DATABASE_USERNAME:api_app}
     password: ${DATABASE_PASSWORD}
 
-  # 현재 Google 로그인만 지원합니다(docs/contexts/member/01-rules.md, 확인 필요).
+  # 현재 Google 로그인만 지원합니다.
   # 프록시 뒤에서 동작할 때는 Google에 등록된 리다이렉트 URI를 명시적으로 지정해야 합니다.
   security:
     oauth2:
@@ -28,7 +28,7 @@ spring:
             scope: openid,email,profile
             redirect-uri: ${GOOGLE_REDIRECT_URI:{baseUrl}/login/oauth2/code/{registrationId}}
 
-  # 컨텍스트 간 이벤트 설정입니다(docs/architecture/03-context-integration.md, 이벤트).
+  # 컨텍스트 간 이벤트 설정입니다.
   # 키는 애그리거트 ID 문자열이고 값은 JSON 봉투 문자열입니다.
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
@@ -88,10 +88,10 @@ management:
       application: ${spring.application.name}
 
 contentria:
-  # 독자 방문 기록 설정입니다(docs/contexts/analytics). 방문자 해시용 비밀 키는 반드시 지정해야 합니다.
+  # 독자 방문 기록 설정입니다. 방문자 해시용 비밀 키는 반드시 지정해야 합니다.
   analytics:
     visitor-key-secret: ${ANALYTICS_VISITOR_KEY_SECRET}
-  # 게시글 미디어 저장소 설정입니다(docs/contexts/media). 브라우저는 Cloudflare R2 S3 API로 직접 업로드하고 공개 도메인으로 조회합니다.
+  # 게시글 미디어 저장소 설정입니다. 브라우저는 Cloudflare R2 S3 API로 직접 업로드하고 공개 도메인으로 조회합니다.
   media:
     public-base-url: ${MEDIA_PUBLIC_BASE_URL}
     upload-url-ttl: 10m
@@ -109,7 +109,7 @@ contentria:
     refresh-token-ttl: 7d
     cookie:
       secure: ${MEMBER_COOKIE_SECURE:true}
-    # 가입, 로그인, 코드·링크 메일 발송 전에 수행하는 사람 확인 설정입니다(docs/contexts/member/01-rules.md, 사람 확인).
+    # 가입, 로그인, 코드·링크 메일 발송 전에 수행하는 사람 확인 설정입니다.
     # off는 로컬 개발 전용이며, google 모드에서는 두 비밀 키를 모두 지정해야 합니다.
     recaptcha:
       mode: ${MEMBER_RECAPTCHA_MODE:google}

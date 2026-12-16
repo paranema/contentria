@@ -7,7 +7,7 @@ import java.time.Instant
 import java.time.LocalDate
 
 /**
- * SQL로 일별 통계를 직접 집계하고 기록합니다 (docs/contexts/analytics/02-implementation.md, 애그리거트 경계).
+ * SQL로 일별 통계를 직접 집계하고 기록합니다.
  * 하루치 데이터는 수천 건의 행을 한 번에 재계산하므로 별도 엔티티를 로드하지 않습니다.
  */
 @Component

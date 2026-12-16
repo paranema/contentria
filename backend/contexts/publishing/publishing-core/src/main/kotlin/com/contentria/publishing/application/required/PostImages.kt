@@ -8,7 +8,7 @@ interface MarkdownImages {
 }
 
 /**
- * 게시글이 사용하는 이미지 및 첨부 영상 정보를 미디어 컨텍스트에 동기화하는 포트입니다 (docs/contexts/media/02-implementation.md, 다른 컨텍스트와의 관계).
+ * 게시글이 사용하는 이미지 및 첨부 영상 정보를 미디어 컨텍스트에 동기화하는 포트입니다.
  * 게시글 트랜잭션이 커밋된 이후에 호출됩니다.
  */
 interface PostImages {

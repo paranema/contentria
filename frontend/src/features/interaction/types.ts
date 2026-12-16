@@ -1,4 +1,4 @@
-// interaction 컨텍스트의 API 응답 및 뷰 모델을 정의합니다. (docs/contexts/interaction/02-implementation.md)
+// interaction 컨텍스트의 API 응답 및 뷰 모델을 정의합니다.
 
 /** 요청한 ID별 좋아요·댓글·구독자 수 맵이며, 집계가 없는 ID는 0이거나 생략됩니다. */
 export interface InteractionCounts {

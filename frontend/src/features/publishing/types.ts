@@ -1,4 +1,4 @@
-// 퍼블리싱 컨텍스트 백엔드 API의 요청·응답 모델입니다. (docs/contexts/publishing/02-implementation.md)
+// 퍼블리싱 컨텍스트 백엔드 API의 요청·응답 모델입니다.
 
 export const MAX_BLOGS_PER_MEMBER = 3;
 

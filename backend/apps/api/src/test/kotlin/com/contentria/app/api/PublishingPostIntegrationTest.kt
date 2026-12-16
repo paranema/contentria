@@ -8,7 +8,7 @@ import org.springframework.boot.test.web.server.LocalServerPort
 import java.net.http.HttpResponse
 import java.util.UUID
 
-/** HTTP를 통해 게시글 작성·발행·삭제 및 slug 관리 흐름을 검증합니다(docs/contexts/publishing/01-rules.md, 흐름 3~5, 글 slug). */
+/** HTTP를 통해 게시글 작성·발행·삭제 및 slug 관리 흐름을 검증합니다. */
 class PublishingPostIntegrationTest : ApiIntegrationTest() {
 
     @LocalServerPort

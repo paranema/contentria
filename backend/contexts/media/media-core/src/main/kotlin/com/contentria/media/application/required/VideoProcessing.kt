@@ -4,7 +4,7 @@ import com.contentria.media.domain.video.TranscodedVideo
 import java.util.UUID
 
 /**
- * 원본 영상이 버킷에 업로드되었을 때 알림을 전달받는 메시지 큐 포트입니다 (`docs/contexts/media/02-implementation.md`, 영상).
+ * 원본 영상이 버킷에 업로드되었을 때 알림을 전달받는 메시지 큐 포트입니다.
  * 확인(ack)되지 않은 메시지는 가시성 타임아웃 이후 다시 전달되며, 3회 시도 후에도 처리되지 않으면 데드레터 큐(DLQ)로 격리됩니다.
  */
 interface VideoQueue {

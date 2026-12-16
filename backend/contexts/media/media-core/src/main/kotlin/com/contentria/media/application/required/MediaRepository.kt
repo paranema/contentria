@@ -6,7 +6,7 @@ import org.springframework.data.repository.Repository
 import java.time.Instant
 import java.util.UUID
 
-// 선언한 메서드만 노출하는 Spring Data 마커 리포지토리입니다 (docs/architecture/02-context-architecture.md, 리포지토리).
+// 선언한 메서드만 노출하는 Spring Data 마커 리포지토리입니다.
 interface MediaRepository : Repository<Media, UUID> {
     fun save(media: Media): Media
     fun findById(id: UUID): Media?

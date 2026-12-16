@@ -1,5 +1,5 @@
 -- coffeechat 스키마의 초기 테이블과 제약 조건을 생성합니다.
--- 타 컨텍스트 및 다른 애그리거트에 대한 물리적 외래키(FK)는 두지 않습니다 (docs/architecture/04-database-structure.md).
+-- 타 컨텍스트 및 다른 애그리거트에 대한 물리적 외래키(FK)는 두지 않습니다.
 
 CREATE TABLE blog_settings (
     blog_id    uuid                        NOT NULL,

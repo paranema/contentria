@@ -2,8 +2,8 @@ package com.contentria.member.application.provided
 
 import java.util.UUID
 
-// 계정 관리 유스케이스를 정의합니다 (docs/contexts/member/01-rules.md, 흐름 4. 계정 관리).
-// 계정의 접근 수단을 변경하는 모든 유스케이스는 기존 세션을 모두 종료하고 호출자를 위한 새 세션을 반환합니다 (01-rules.md 공통, 세션 무효화).
+// 계정 관리 유스케이스를 정의합니다.
+// 계정의 접근 수단을 변경하는 모든 유스케이스는 기존 세션을 모두 종료하고 호출자를 위한 새 세션을 반환합니다.
 
 interface ChangePasswordUseCase {
     /** 현재 비밀번호를 확인한 뒤 새 비밀번호로 변경합니다. */

@@ -5,8 +5,8 @@ import org.springframework.data.repository.Repository
 import java.util.UUID
 
 /**
- * 계층형 아키텍처 규칙에 따라 도메인 계층에 두는 Spring Data 마커 리포지토리입니다
- * (docs/architecture/02-context-architecture.md, 리포지토리). 여기에 선언한 메서드만 노출됩니다.
+ * 계층형 아키텍처 규칙에 따라 도메인 계층에 두는 Spring Data 마커 리포지토리입니다.
+ *여기에 선언한 메서드만 노출됩니다.
  */
 interface SubscriptionRepository : Repository<Subscription, UUID> {
     fun save(subscription: Subscription): Subscription

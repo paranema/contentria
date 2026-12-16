@@ -19,7 +19,7 @@ import org.springframework.transaction.support.TransactionTemplate
 import java.time.Clock
 
 /**
- * 메시지 큐, `ffmpeg` 트랜스코더, 폴러를 등록하는 영상 변환 전용 설정입니다 (`docs/contexts/media/02-implementation.md`, 영상).
+ * 메시지 큐, `ffmpeg` 트랜스코더, 폴러를 등록하는 영상 변환 전용 설정입니다.
  * 컴포넌트 스캔을 사용하지 않고 `apps/worker`에서만 [MediaCoreConfiguration]과 함께 로드하므로, 다른 프로세스에는 워커 설정이나 `ffmpeg`가 필요하지 않습니다.
  */
 @Configuration(proxyBeanMethods = false)

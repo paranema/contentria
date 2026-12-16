@@ -1,4 +1,4 @@
-// backend/contexts/member API와 주고받는 요청·응답 타입입니다. (docs/contexts/member/02-implementation.md)
+// backend/contexts/member API와 주고받는 요청·응답 타입입니다.
 
 /** 사람 확인이 필요한 요청에 함께 전달하는 reCAPTCHA 토큰입니다. (01-rules, 사람 확인) */
 export interface HumanProof {

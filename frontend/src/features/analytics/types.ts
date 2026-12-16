@@ -1,4 +1,4 @@
-// analytics 컨텍스트 API 및 apps/api가 조합하는 대시보드 응답 타입을 정의합니다. (docs/contexts/analytics/02-implementation.md)
+// analytics 컨텍스트 API 및 apps/api가 조합하는 대시보드 응답 타입을 정의합니다.
 
 /** 블로그 홈(postId 없음) 또는 게시글 방문 기록 요청입니다. referrer에는 document.referrer를 전달합니다. */
 export interface VisitRequest {

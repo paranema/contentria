@@ -27,7 +27,7 @@ import org.springframework.web.util.UriComponentsBuilder
 /**
  * 공급자 콜백에서 Spring Security가 ID 토큰 검증을 마친 뒤 호출되는 성공 핸들러입니다.
  * 토큰을 [VerifiedSocialIdentity]로 변환해 흐름 2(소셜 로그인) 또는 흐름 3(수동 연동)을 실행하고 프론트엔드로 리다이렉트합니다.
- * 실패 시 예외 메시지 대신 사전에 정의된 오류 코드만 쿼리 문자열로 전달합니다 (`docs/conventions/security.md`, 소셜 로그인 실패).
+ * 실패 시 예외 메시지 대신 사전에 정의된 오류 코드만 쿼리 문자열로 전달합니다.
  */
 @Component
 class SocialLoginSuccessHandler(
@@ -83,7 +83,7 @@ class SocialLoginSuccessHandler(
         }
     }
 
-    /** `userinfo` 응답을 호출하지 않고 ID 토큰의 클레임만 사용하며, 공급자 실명(`name`)은 읽지 않습니다 (`docs/contexts/member/01-rules.md`, 흐름 2·5). */
+    /** `userinfo` 응답을 호출하지 않고 ID 토큰의 클레임만 사용하며, 공급자 실명(`name`)은 읽지 않습니다. */
     private fun identityOf(token: OAuth2AuthenticationToken): VerifiedSocialIdentity {
         val provider = AuthProvider.entries.single { !it.usesPassword && it.name.equals(token.authorizedClientRegistrationId, ignoreCase = true) }
         val idToken = (token.principal as OidcUser).idToken

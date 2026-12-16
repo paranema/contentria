@@ -4,7 +4,7 @@ import com.contentria.publishing.domain.post.PostStatus
 import java.time.Instant
 import java.util.UUID
 
-// 블로그 소유자 전용 게시글 유스케이스 모음입니다 (docs/contexts/publishing/01-rules.md, 흐름 3~5, 글 slug). 소유자가 아닌 요청은 모두 거부합니다.
+// 블로그 소유자 전용 게시글 유스케이스 모음입니다. 소유자가 아닌 요청은 모두 거부합니다.
 
 interface WritePostUseCase {
     /** 새 임시 저장 글을 작성하며, 슬러그를 제목에서 생성합니다. */

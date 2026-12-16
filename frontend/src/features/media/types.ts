@@ -1,4 +1,4 @@
-// media 컨텍스트의 API 요청 및 응답 타입을 정의합니다. (docs/contexts/media/02-implementation.md)
+// media 컨텍스트의 API 요청 및 응답 타입을 정의합니다.
 
 /** 파일 업로드 전 브라우저가 선언하는 메타데이터이며, 스토리지는 선언된 형식과 크기만 허용합니다. */
 export interface PrepareUploadRequest {

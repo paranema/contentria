@@ -33,7 +33,7 @@ src/
 
 ## 기능 모듈
 
-`src/features/` 하위 모듈은 백엔드의 7개 바운디드 컨텍스트([backend/docs/strategic/03-bounded-contexts.md](../../../backend/docs/strategic/03-bounded-contexts.md))와 1:1로 대응합니다.
+`src/features/` 하위 모듈은 백엔드의 7개 바운디드 컨텍스트([backend/docs/spec/02-bounded-contexts.md](../../../backend/docs/spec/02-bounded-contexts.md))와 1:1로 대응합니다.
 
 | 기능 모듈      | 대응 컨텍스트  | 담당 범위                                                          |
 | -------------- | -------------- | ------------------------------------------------------------------ |

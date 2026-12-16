@@ -10,7 +10,7 @@ import java.time.Clock
 import java.time.Instant
 import java.util.UUID
 
-/** 호출자 본인의 알림 목록 조회와 읽음 처리를 담당합니다 (docs/contexts/notification/01-rules.md, 흐름 3). */
+/** 호출자 본인의 알림 목록 조회와 읽음 처리를 담당합니다. */
 @Service
 class MyNotificationsService(
     private val notifications: NotificationRepository,

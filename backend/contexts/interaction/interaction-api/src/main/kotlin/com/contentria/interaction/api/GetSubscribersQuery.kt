@@ -3,8 +3,7 @@ package com.contentria.interaction.api
 import java.util.UUID
 
 /**
- * 새 글 알림 대상을 정하기 위해 notification 컨텍스트에 블로그 구독자 ID 목록을 제공합니다
- * (docs/contexts/notification/02-implementation.md, 다른 컨텍스트 호출).
+ * 새 글 알림 대상을 정하기 위해 notification 컨텍스트에 블로그 구독자 ID 목록을 제공합니다.
  * 구독자 명단은 외부에 공개하지 않으므로 HTTP로 노출하지 않습니다 (interaction 01-rules).
  */
 interface GetSubscribersQuery {

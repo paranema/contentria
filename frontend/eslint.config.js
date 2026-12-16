@@ -7,7 +7,7 @@ import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended'
 import { existsSync, readdirSync } from 'node:fs';
 
 /**
- * 백엔드 컨텍스트와 1:1로 대응하는 `src/features` 하위 기능 목록입니다(docs/architecture/01-module-structure.md).
+ * 백엔드 컨텍스트와 1:1로 대응하는 `src/features` 하위 기능 목록입니다(docs/engineering/01-module-structure.md).
  * 새 기능을 추가할 때 이 설정 파일을 수정하지 않아도 모듈 경계가 자동 적용되도록 디렉터리에서 동적으로 읽어옵니다.
  */
 const FEATURES = existsSync('src/features')
@@ -90,7 +90,7 @@ export default [
       ],
     },
   },
-  // 모듈 경계 규칙입니다(docs/architecture/01-module-structure.md).
+  // 모듈 경계 규칙입니다(docs/engineering/01-module-structure.md).
   // shared는 개별 기능을 참조할 수 없고, 각 기능은 다른 기능을 직접 참조할 수 없습니다.
   // 여러 기능을 조합하는 역할은 백엔드의 apps/api와 마찬가지로 app/ 계층에서 담당합니다.
   {

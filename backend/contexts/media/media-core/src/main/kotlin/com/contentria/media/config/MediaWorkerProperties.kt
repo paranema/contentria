@@ -5,7 +5,7 @@ import java.net.URI
 import java.nio.file.Path
 import java.time.Duration
 
-/** 영상 변환 워커 설정입니다 (`docs/operations/cloudflare-video-pipeline.md#워커-설정`). 비밀값 항목에는 기본값을 두지 않습니다. */
+/** 영상 변환 워커 설정입니다. 비밀값 항목에는 기본값을 두지 않습니다. */
 @ConfigurationProperties("contentria.media.worker")
 data class MediaWorkerProperties(
     val queue: Queue,

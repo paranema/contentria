@@ -12,8 +12,7 @@ import org.springframework.boot.test.web.server.LocalServerPort
 import java.util.UUID
 
 /**
- * 실제 Kafka를 통한 컨텍스트 간 이벤트 릴레이, 봉투 형식, 인박스 중복 제거, DLT 처리를 검증합니다
- * (docs/architecture/03-context-integration.md, 이벤트; interaction 02-implementation, 이벤트).
+ * 실제 Kafka를 통한 컨텍스트 간 이벤트 릴레이, 봉투 형식, 인박스 중복 제거, DLT 처리를 검증합니다.
  */
 class InteractionEventsIntegrationTest : ApiIntegrationTest() {
 
