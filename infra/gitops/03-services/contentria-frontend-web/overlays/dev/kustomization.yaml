@@ -12,7 +12,7 @@ patches:
 
 images:
   - name: ghcr.io/paranema/contentria-frontend
-    newTag: sha-7db8ed8081fa
+    newTag: sha-93b1fa751e0a
 
 replicas:
   - name: contentria-frontend-web
