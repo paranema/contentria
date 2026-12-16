@@ -1,4 +1,4 @@
--- 상호작용 스키마.
+-- 상호작용 스키마 (docs/contexts/interaction/02-implementation.md, DB 제약).
 -- 외래키는 없다. 구독, 좋아요, 댓글은 모두 다른 애그리거트와 다른 컨텍스트를 ID로만 참조한다. 답글의 부모도 다른 애그리거트다.
 
 CREATE TABLE subscriptions (

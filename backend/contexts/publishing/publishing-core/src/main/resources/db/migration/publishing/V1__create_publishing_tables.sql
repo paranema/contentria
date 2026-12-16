@@ -1,4 +1,4 @@
--- 출판 스키마.
+-- 출판 스키마 (docs/contexts/publishing/02-implementation.md, DB 제약).
 -- 외래키는 애그리거트 안에만 둔다: categories → category_trees, categories → categories(부모), post_slugs → posts.
 -- 애그리거트 사이(posts → blogs, posts → categories, category_trees → blogs)에는 두지 않는다.
 

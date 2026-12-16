@@ -1,4 +1,4 @@
--- notification 스키마의 첫 테이블.
+-- notification 스키마의 첫 테이블 (docs/contexts/notification/02-implementation.md, DB 제약).
 -- 외래키는 없다. 알림이 참조하는 회원, 글, 블로그, 댓글은 모두 다른 컨텍스트에 있다.
 
 CREATE TABLE notifications (
