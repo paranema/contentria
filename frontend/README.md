@@ -33,7 +33,7 @@ Next.js App Router 기반의 Contentria 웹 프론트엔드입니다. 공개 블
 | `publishing`   | 블로그 개설·전환·삭제, 카테고리 관리, 게시글 에디터, 공개 블로그·글 조회                  |
 | `interaction`  | 블로그 구독, 게시글 좋아요, 댓글                                                          |
 | `notification` | 알림함 조회 및 읽음 처리                                                                  |
-| `media`        | 이미지·영상 직접 업로드, HLS 영상 재생 ([설계 노트](docs/design-notes/media-handling.md)) |
+| `media`        | 이미지·영상 직접 업로드, HLS 영상 재생 ([미디어 처리 설계](docs/engineering/media-handling.md)) |
 | `analytics`    | 방문 기록 수집, 통계 대시보드                                                             |
 | `coffeechat`   | 블로그별 커피챗 설정, 1:1 신청·수락·거절·종료 관리, SSE 실시간 채팅                       |
 
@@ -50,7 +50,7 @@ frontend/
 └── docs/           아키텍처 및 개발 규약 문서
 ```
 
-모듈 간 의존 규칙과 렌더링·통신·인증 구조는 [docs/architecture/](docs/architecture/README.md)에서 확인할 수 있습니다.
+모듈 간 의존 규칙과 렌더링·통신·인증 구조는 [docs/engineering/](docs/engineering/README.md)에서 확인할 수 있습니다.
 
 ## 개발
 
@@ -66,11 +66,11 @@ npm run typecheck  # TypeScript 타입 검사
 npm test           # 단위 테스트 실행
 ```
 
-린트·포매팅 규칙과 TypeScript 6·7 병행 구성의 배경은 [docs/conventions/code-style.md](docs/conventions/code-style.md)에 정리되어 있습니다.
+린트·포매팅 규칙과 TypeScript 6·7 병행 구성의 배경은 [docs/engineering/code-style.md](docs/engineering/code-style.md)에 정리되어 있습니다.
 
 ### 환경 변수
 
-로컬 실행 시 `.env.sample`을 `.env.local`로 복사해 값을 설정합니다. 운영 환경에서는 컨테이너 기동 시 런타임 환경 변수로 주입합니다([런타임 설정 구조](docs/architecture/03-api-communication.md#런타임-설정)).
+로컬 실행 시 `.env.sample`을 `.env.local`로 복사해 값을 설정합니다. 운영 환경에서는 컨테이너 기동 시 런타임 환경 변수로 주입합니다([런타임 설정 구조](docs/engineering/03-api-communication.md#런타임-설정)).
 
 | 변수명                  | 설명                                                                                                                |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------- |
