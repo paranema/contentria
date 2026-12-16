@@ -67,11 +67,13 @@ import {
   deriveSummaryFromMarkdown,
   extractOwnBodyImageUrls,
 } from '../../../markdown/deriveSummary';
+import { downloadPostExport, formatExportNotice } from '../../../markdown/exportPost';
 import { CategoryView, PostRequest, PostStatus, PostView } from '../../../types';
 import {
   AlertCircle,
   ArrowLeft,
   Check,
+  Download,
   ExternalLink,
   FolderOpen,
   Globe,
@@ -178,6 +180,7 @@ export function PostEditorClient({
   );
   const [videoId, setVideoId] = useState<string | null>(initialData?.videoId ?? null);
   const [pendingAction, setPendingAction] = useState<SaveAction | null>(null);
+  const [isDownloading, setIsDownloading] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: 'saved' | 'error'; message: string } | null>(
     null
   );
@@ -272,6 +275,42 @@ export function PostEditorClient({
       }
     }, 10);
   };
+
+  const handleDownload = useCallback(async () => {
+    if (isDownloading) return;
+    const title = (titleRef.current?.value ?? '').trim();
+    const body = editorRef.current?.getMarkdown() ?? '';
+    if (!title && !body.trim()) {
+      setFeedback({ kind: 'error', message: '다운로드할 제목 또는 본문을 입력해 주세요.' });
+      return;
+    }
+
+    setIsDownloading(true);
+    setFeedback(null);
+    try {
+      const exported = await downloadPostExport({
+        title: title || '제목 없음',
+        slug: currentPost?.slug || title || 'post',
+        summary: customSummary.trim() || currentPost?.summary || null,
+        status,
+        publishedAt: currentPost?.publishedAt ?? null,
+        body,
+        thumbnailUrl,
+        videoId,
+      });
+      const notice = formatExportNotice(exported);
+      setFeedback({
+        kind: 'saved',
+        message: notice
+          ? `${exported.fileName} 다운로드 완료 (${notice})`
+          : `${exported.fileName} 다운로드 완료`,
+      });
+    } catch {
+      setFeedback({ kind: 'error', message: '마크다운 다운로드 중 오류가 발생했습니다.' });
+    } finally {
+      setIsDownloading(false);
+    }
+  }, [currentPost, customSummary, isDownloading, status, thumbnailUrl, videoId]);
 
   const validateEditorFields = useCallback((): { title: string; body: string } | null => {
     const title = titleRef.current?.value ?? '';
@@ -657,6 +696,21 @@ export function PostEditorClient({
 
           <div className="flex items-center gap-2.5">
             <span className="hidden text-xs text-gray-400 md:inline">⌘S / Ctrl+S 저장</span>
+
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void handleDownload()}
+              disabled={isSaving || isDownloading}
+              className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50"
+            >
+              {isDownloading ? (
+                <Loader2 className="h-4 w-4 animate-spin text-gray-500" />
+              ) : (
+                <Download className="h-4 w-4 text-gray-500" />
+              )}
+              다운로드
+            </Button>
 
             {status === 'PUBLISHED' && (
               <Button

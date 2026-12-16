@@ -91,6 +91,16 @@ export const getMyPost = cache(async (postId: string): Promise<PostView | null> 
   }
 });
 
+/** 대시보드 클라이언트 액션(마크다운 다운로드 등)에서 소유 게시글 상세 본문을 조회합니다. */
+export async function getMyPostAction(postId: string): Promise<ActionResult<PostView>> {
+  try {
+    const data = await apiServer.get<PostView>(`/api/me/posts/${enc(postId)}`);
+    return { success: true, data };
+  } catch (error) {
+    return toActionError(error);
+  }
+}
+
 /** 모든 상태의 내 블로그 글을 최근 수정순으로 조회합니다. */
 export const getMyPosts = cache(async (blogSlug: string, page: number): Promise<PostPage> =>
   apiServer.get<PostPage>(`/api/me/blogs/${enc(blogSlug)}/posts?page=${page}`)
