@@ -1,4 +1,4 @@
--- 영상.
+-- 영상 (docs/contexts/media/01-rules.md, 영상; 02-implementation.md, 영상).
 -- 외래키는 애그리거트 안에만 둔다(video_attachments → videos). 글은 출판의 것이라 ID만 둔다.
 
 CREATE TABLE videos (

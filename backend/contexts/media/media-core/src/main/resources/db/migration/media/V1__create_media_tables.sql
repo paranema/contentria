@@ -1,4 +1,4 @@
--- media 스키마의 첫 테이블.
+-- media 스키마의 첫 테이블 (docs/contexts/media/02-implementation.md, DB 제약).
 -- 외래키는 애그리거트 안에만 둔다(media_attachments → media). 글은 출판의 것이라 ID만 둔다.
 
 CREATE TABLE media (
