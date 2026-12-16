@@ -38,6 +38,7 @@ interface RecentPostsSectionProps {
   posts: RecentPostCard[];
   filter?: HomeFeedFilter;
   isSignedIn?: boolean;
+  columns?: 2 | 3;
 }
 
 function avatarSrc(url: string): string {
@@ -60,8 +61,13 @@ export default function RecentPostsSection({
   posts,
   filter = 'all',
   isSignedIn = false,
+  columns = 2,
 }: RecentPostsSectionProps) {
   const isVideoFilter = filter === 'video';
+  const gridClassName =
+    columns === 3
+      ? 'grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3'
+      : 'grid grid-cols-1 gap-5 sm:grid-cols-2';
 
   return (
     <section>
@@ -141,7 +147,7 @@ export default function RecentPostsSection({
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <div className={gridClassName}>
           {posts.map((post) => {
             const displayAuthor = post.authorName ?? `@${post.blogSlug}`;
             const hasMediaBanner = Boolean(post.thumbnailUrl || post.hasVideo);
