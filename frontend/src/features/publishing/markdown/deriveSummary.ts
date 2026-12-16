@@ -19,7 +19,7 @@ const BLOCK_TYPES = new Set([
 
 const IGNORED_TYPES = new Set(['code', 'html', 'image', 'imageReference', 'definition', 'yaml']);
 
-const OWN_MEDIA_IMAGE_PATTERN =
+export const OWN_MEDIA_IMAGE_PATTERN =
   /^https?:\/\/\S+\/images\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(?:jpg|jpeg|png|webp|gif)$/i;
 
 function collectVisibleProse(node: Nodes, chunks: string[]): void {

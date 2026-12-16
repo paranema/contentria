@@ -22,6 +22,7 @@ import { ColumnDef } from '@tanstack/react-table';
 import { format, formatDistanceToNow, isToday } from 'date-fns';
 import { ko } from 'date-fns/locale';
 import {
+  Download,
   Edit,
   ExternalLink,
   Eye,
@@ -36,11 +37,13 @@ import Link from 'next/link';
 import { useEffect, useState, useTransition } from 'react';
 import {
   deletePostAction,
+  getMyPostAction,
   hidePostAction,
   publishPostAction,
   republishPostAction,
 } from '../../api/posts';
 import { publishingErrorMessage } from '../../errors';
+import { downloadPostExport, formatExportNotice } from '../../markdown/exportPost';
 import { formatPostSummary } from '../../markdown/summary';
 import { PostListItem, PostStatus } from '../../types';
 
@@ -70,8 +73,11 @@ const STATUS_BADGES: Record<PostStatus, { label: string; className: string }> = 
 /** 게시글의 현재 상태에 따라 소유자가 수행할 수 있는 작업 메뉴와 삭제 확인 다이얼로그를 렌더링합니다. */
 function PostActions({ post }: { post: PostListItem }) {
   const [isPending, startTransition] = useTransition();
+  const [isDownloading, setIsDownloading] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
+  const isBusy = isPending || isDownloading;
 
   // 삭제 성공으로 행이 언마운트될 때 Radix Dialog가 body에 남긴 pointer-events: none이 고착되지 않도록 정리합니다.
   useEffect(() => {
@@ -93,6 +99,30 @@ function PostActions({ post }: { post: PostListItem }) {
       }
       onDone?.();
     });
+  };
+
+  const handleDownload = async () => {
+    if (isBusy) return;
+    setIsDownloading(true);
+    try {
+      const result = await getMyPostAction(post.postId);
+      if (!result.success) {
+        setErrorMessage(
+          publishingErrorMessage(result.error) ??
+            '게시글을 불러오지 못했습니다. 다시 시도해 주세요.'
+        );
+        return;
+      }
+      const exported = await downloadPostExport(result.data);
+      const notice = formatExportNotice(exported);
+      if (notice) {
+        setNoticeMessage(notice);
+      }
+    } catch {
+      setErrorMessage('마크다운 다운로드 중 오류가 발생했습니다. 다시 시도해 주세요.');
+    } finally {
+      setIsDownloading(false);
+    }
   };
 
   return (
@@ -118,21 +148,25 @@ function PostActions({ post }: { post: PostListItem }) {
 
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="h-8 w-8 p-0 text-gray-500" disabled={isPending}>
+            <Button variant="ghost" className="h-8 w-8 p-0 text-gray-500" disabled={isBusy}>
               <span className="sr-only">작업 메뉴 열기</span>
-              {isPending ? (
+              {isBusy ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <MoreHorizontal className="h-4 w-4" />
               )}
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-40 rounded-xl">
+          <DropdownMenuContent align="end" className="w-44 rounded-xl">
             <DropdownMenuItem asChild className="cursor-pointer">
               <Link href={`/dashboard/posts/${post.postId}`}>
                 <Edit className="mr-2 h-4 w-4 text-gray-500" />
                 수정하기
               </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem className="cursor-pointer" onClick={() => void handleDownload()}>
+              <Download className="mr-2 h-4 w-4 text-gray-500" />
+              마크다운 다운로드
             </DropdownMenuItem>
             {post.status === 'PUBLISHED' && (
               <DropdownMenuItem asChild className="cursor-pointer">
@@ -235,6 +269,21 @@ function PostActions({ post }: { post: PostListItem }) {
           </DialogHeader>
           <DialogFooter>
             <Button type="button" onClick={() => setErrorMessage(null)}>
+              확인
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* 다운로드 참고 안내 다이얼로그 */}
+      <Dialog open={noticeMessage !== null} onOpenChange={() => setNoticeMessage(null)}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>다운로드를 완료했습니다</DialogTitle>
+            <DialogDescription className="break-keep">{noticeMessage}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" onClick={() => setNoticeMessage(null)}>
               확인
             </Button>
           </DialogFooter>
