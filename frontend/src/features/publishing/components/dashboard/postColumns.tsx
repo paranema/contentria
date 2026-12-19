@@ -119,7 +119,7 @@ function PostActions({ post }: { post: PostListItem }) {
         setNoticeMessage(notice);
       }
     } catch {
-      setErrorMessage('마크다운 다운로드 중 오류가 발생했습니다. 다시 시도해 주세요.');
+      setErrorMessage('글 다운로드 중 오류가 발생했습니다. 다시 시도해 주세요.');
     } finally {
       setIsDownloading(false);
     }
@@ -165,8 +165,7 @@ function PostActions({ post }: { post: PostListItem }) {
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem className="cursor-pointer" onClick={() => void handleDownload()}>
-              <Download className="mr-2 h-4 w-4 text-gray-500" />
-              마크다운 다운로드
+              <Download className="mr-2 h-4 w-4 text-gray-500" />글 다운로드
             </DropdownMenuItem>
             {post.status === 'PUBLISHED' && (
               <DropdownMenuItem asChild className="cursor-pointer">
@@ -333,6 +332,18 @@ export const postColumns: ColumnDef<PostListItem>[] = [
         <Badge variant="secondary" className={`shrink-0 font-medium ${badge.className}`}>
           {badge.label}
         </Badge>
+      );
+    },
+  },
+  {
+    accessorKey: 'publishedAt',
+    header: '발행일',
+    cell: ({ row }) => {
+      const publishedAt = row.original.publishedAt;
+      return (
+        <div className="whitespace-nowrap text-xs tabular-nums text-gray-500">
+          {publishedAt ? formatDate(publishedAt) : '-'}
+        </div>
       );
     },
   },

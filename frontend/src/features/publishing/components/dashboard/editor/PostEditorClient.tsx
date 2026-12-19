@@ -45,6 +45,7 @@ import CustomImageDialog from './CustomImageDialog';
 import PublishPostDialog, { PublishDialogMode } from './PublishPostDialog';
 import { editorSyntaxHighlighting } from './editorCodeHighlight';
 import { codeFenceOnEnterPlugin } from './codeFenceOnEnterPlugin';
+import { inlineCodeExitPlugin } from './inlineCodeExitPlugin';
 import { mdxEditorKoTranslation } from './mdxEditorKoTranslation';
 import { Button } from '@/shared/ui/button';
 import {
@@ -306,7 +307,7 @@ export function PostEditorClient({
           : `${exported.fileName} 다운로드 완료`,
       });
     } catch {
-      setFeedback({ kind: 'error', message: '마크다운 다운로드 중 오류가 발생했습니다.' });
+      setFeedback({ kind: 'error', message: '글 다운로드 중 오류가 발생했습니다.' });
     } finally {
       setIsDownloading(false);
     }
@@ -644,6 +645,7 @@ export function PostEditorClient({
                 directivesPlugin({ directiveDescriptors: [AdmonitionDirectiveDescriptor] }),
                 markdownShortcutPlugin(),
                 codeFenceOnEnterPlugin(),
+                inlineCodeExitPlugin(),
               ]}
             />
           </div>

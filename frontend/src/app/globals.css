@@ -491,6 +491,28 @@ body {
   margin-top: 0;
 }
 
+/* 에디터 인라인 코드에서 prose 기본 백틱(`)을 숨기고 발행 화면(.article-prose)과 동일한 배지 스타일을 적용합니다. */
+.mdxeditor [contenteditable='true'] :not(pre) > code {
+  background-color: #f1f5f9;
+  color: #1e293b;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.375rem;
+  padding: 0.15em 0.42em;
+  font-size: 0.875em;
+  font-weight: 500;
+}
+
+.mdxeditor [contenteditable='true'] :not(pre) > code > span {
+  background-color: transparent;
+  padding: 0;
+  font-size: inherit;
+}
+
+.mdxeditor [contenteditable='true'] :not(pre) > code::before,
+.mdxeditor [contenteditable='true'] :not(pre) > code::after {
+  content: none;
+}
+
 /* MDXEditor 테이블 래퍼([data-lexical-decorator])의 상하 여백과 셀 높이를 조밀하게 조정합니다. */
 .mdxeditor [data-lexical-decorator] {
   margin-top: 0.4em;

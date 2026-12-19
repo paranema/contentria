@@ -71,8 +71,8 @@ interface PostRepository : Repository<Post, UUID> {
     fun findRecentPublishedWithVideo(limit: Int, offset: Int): List<PostRow>
     fun countRecentPublishedWithVideo(): Long
 
-    /** 소유자 전용 목록으로 모든 상태의 게시글을 최근 수정순으로 조회합니다. */
-    fun findInBlogByUpdate(blogId: UUID, limit: Int, offset: Int): List<PostRow>
+    /** 소유자 전용 목록으로 모든 상태의 게시글을 발행일(미발행은 최근 수정일) 최신순으로 조회합니다. */
+    fun findInBlog(blogId: UUID, limit: Int, offset: Int): List<PostRow>
     fun countInBlog(blogId: UUID): Long
 
     fun countByStatus(status: PostStatus): Long
