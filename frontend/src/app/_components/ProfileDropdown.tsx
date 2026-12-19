@@ -42,19 +42,23 @@ export default function ProfileDropdown({ user, blogSlug }: ProfileDropdownProps
   const [isOpen, setIsOpen] = useState(false);
 
   // 팝오버를 열기 전 마운트 시점에 미리 조회·캐싱해 클릭 시 '내 블로그' 행이 늦게 뜨며 높이가 변하는 현상을 방지합니다.
-  const { data: fetchedSlug } = useQuery<string | null>({
+  // 일시적 조회 실패 시 null로 덮어쓰면 기존 캐시가 사라지고 '블로그 개설하기'로 오판하므로 에러를 그대로 유지합니다.
+  const {
+    data: fetchedSlug,
+    isPending: isBlogPending,
+    isError: isBlogError,
+    refetch: refetchActiveBlog,
+  } = useQuery<string | null>({
     queryKey: [...ACTIVE_BLOG_QUERY_PREFIX, user.accountId],
     queryFn: async () => {
-      try {
-        const { activeBlog } = await getActiveBlog();
-        return activeBlog?.slug ?? null;
-      } catch {
-        return null;
-      }
+      const { activeBlog } = await getActiveBlog();
+      return activeBlog?.slug ?? null;
     },
     enabled: blogSlug === undefined,
-    staleTime: 60_000,
-    retry: false,
+    staleTime: 5 * 60 * 1000,
+    retry: 1,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   const resolvedSlug = blogSlug !== undefined ? blogSlug : fetchedSlug;
@@ -95,7 +99,13 @@ export default function ProfileDropdown({ user, blogSlug }: ProfileDropdownProps
     <div ref={containerRef} className="relative">
       <button
         type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
+        onClick={() => {
+          const nextOpen = !isOpen;
+          setIsOpen(nextOpen);
+          if (nextOpen && blogSlug === undefined && isBlogError) {
+            void refetchActiveBlog();
+          }
+        }}
         aria-expanded={isOpen}
         aria-haspopup="menu"
         aria-label="프로필 메뉴 열기"
@@ -154,12 +164,12 @@ export default function ProfileDropdown({ user, blogSlug }: ProfileDropdownProps
                 <Sparkles className="h-4 w-4 text-indigo-500" />
                 <span>블로그 개설하기</span>
               </Link>
-            ) : (
+            ) : blogSlug === undefined && isBlogPending ? (
               <div
                 aria-hidden="true"
                 className="h-9 animate-pulse rounded-xl bg-gray-100/80 px-3"
               />
-            )}
+            ) : null}
 
             <Link
               href={workspaceHref}
