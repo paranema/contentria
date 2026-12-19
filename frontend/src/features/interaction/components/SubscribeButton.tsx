@@ -36,9 +36,11 @@ export default function SubscribeButton({
   const redirectPath = loginRedirect ?? `/@${blogSlug}`;
 
   const subscriberLabel = (
-    <span className="inline-flex items-center gap-1 text-xs font-medium text-gray-500">
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-500">
       <Users className="h-3.5 w-3.5 text-gray-400" />
-      구독자 <span className="tabular-nums text-gray-700">{count.toLocaleString()}</span>명
+      <span>
+        구독자 <span className="tabular-nums text-gray-700">{count.toLocaleString()}</span>명
+      </span>
     </span>
   );
 

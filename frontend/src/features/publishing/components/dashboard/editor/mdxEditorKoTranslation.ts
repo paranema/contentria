@@ -51,8 +51,8 @@ const KO: Record<string, string> = {
   'toolbar.blockTypes.heading': '제목 {{level}}',
 
   // 보기 모드 전환 툴바 항목입니다.
-  'toolbar.richText': '리치 텍스트',
-  'toolbar.source': '소스 모드',
+  'toolbar.richText': '기본 모드',
+  'toolbar.source': '마크다운 모드',
   'toolbar.diffMode': '변경 비교',
   'toolbar.toggleGroup': '토글 그룹',
 

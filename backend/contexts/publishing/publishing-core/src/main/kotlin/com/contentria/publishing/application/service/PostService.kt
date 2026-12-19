@@ -130,7 +130,7 @@ class PostService(
         val offset = PostPages.offsetOf(page)
         val blog = blogs.findBySlug(blogSlug) ?: throw PublishingUseCaseException.BlogNotFound()
         if (!blog.isOwnedBy(requesterId)) throw PublishingUseCaseException.NotBlogOwner()
-        PostPages.of(posts.findInBlogByUpdate(blog.id, PostPage.SIZE, offset), page, posts.countInBlog(blog.id))
+        PostPages.of(posts.findInBlog(blog.id, PostPage.SIZE, offset), page, posts.countInBlog(blog.id))
     }!!
 
     private fun changeStatus(requesterId: UUID, postId: UUID, change: (Post) -> Unit): PostView = asBlogger(requesterId) {

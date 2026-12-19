@@ -374,7 +374,7 @@ export default async function PostDetailPage({ params, searchParams }: PostDetai
               owner={layout.owner}
               coffeeChatIntro={coffeeChatSetting?.enabled ? coffeeChatSetting.intro : null}
               actions={
-                <div className="flex flex-wrap items-center gap-2 sm:flex-col sm:items-end">
+                <div className="flex flex-wrap items-start gap-2">
                   <SubscribeButton
                     blogSlug={layout.blog.slug}
                     viewer={viewer}
