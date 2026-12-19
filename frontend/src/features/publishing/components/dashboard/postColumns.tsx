@@ -127,25 +127,7 @@ function PostActions({ post }: { post: PostListItem }) {
 
   return (
     <>
-      <div className="flex items-center justify-end gap-1">
-        {post.status === 'PUBLISHED' && (
-          <Button
-            asChild
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 text-gray-400 hover:text-indigo-600"
-          >
-            <Link
-              href={`/@${post.blogSlug}/${post.slug}`}
-              target="_blank"
-              aria-label="발행된 글 새 탭에서 보기"
-              title="발행된 글 보기"
-            >
-              <ExternalLink className="h-4 w-4" />
-            </Link>
-          </Button>
-        )}
-
+      <div className="flex items-center justify-end">
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="h-8 w-8 p-0 text-gray-500" disabled={isBusy}>
@@ -300,7 +282,7 @@ export const postColumns: ColumnDef<PostListItem>[] = [
       const post = row.original;
       const summaryText = formatPostSummary(post.summary);
       return (
-        <div className="min-w-0 max-w-md lg:max-w-lg">
+        <div className="min-w-0 max-w-xs lg:max-w-sm xl:max-w-md">
           <Link
             href={`/dashboard/posts/${post.postId}`}
             className="block truncate text-sm font-semibold text-gray-900 transition-colors hover:text-indigo-600"
@@ -314,14 +296,14 @@ export const postColumns: ColumnDef<PostListItem>[] = [
   },
   {
     accessorKey: 'status',
-    header: '상태',
+    header: () => <div className="whitespace-nowrap">상태</div>,
     cell: ({ row }) => {
       const post = row.original;
       if (post.status === 'PRIVATE' && post.hiddenByAdmin) {
         return (
           <Badge
             variant="secondary"
-            className="shrink-0 border-red-200 bg-red-50 font-medium text-red-700 hover:bg-red-50"
+            className="shrink-0 whitespace-nowrap border-red-200 bg-red-50 font-medium text-red-700 hover:bg-red-50"
           >
             관리자 비공개
           </Badge>
@@ -329,7 +311,10 @@ export const postColumns: ColumnDef<PostListItem>[] = [
       }
       const badge = STATUS_BADGES[post.status];
       return (
-        <Badge variant="secondary" className={`shrink-0 font-medium ${badge.className}`}>
+        <Badge
+          variant="secondary"
+          className={`shrink-0 whitespace-nowrap font-medium ${badge.className}`}
+        >
           {badge.label}
         </Badge>
       );
@@ -337,7 +322,7 @@ export const postColumns: ColumnDef<PostListItem>[] = [
   },
   {
     accessorKey: 'publishedAt',
-    header: '발행일',
+    header: () => <div className="whitespace-nowrap">발행일</div>,
     cell: ({ row }) => {
       const publishedAt = row.original.publishedAt;
       return (
@@ -349,7 +334,7 @@ export const postColumns: ColumnDef<PostListItem>[] = [
   },
   {
     accessorKey: 'updatedAt',
-    header: '최근 수정',
+    header: () => <div className="whitespace-nowrap">최근 수정</div>,
     cell: ({ row }) => (
       <div className="whitespace-nowrap text-xs tabular-nums text-gray-500">
         {formatDate(row.getValue('updatedAt') as string)}
@@ -358,7 +343,7 @@ export const postColumns: ColumnDef<PostListItem>[] = [
   },
   {
     id: 'actions',
-    header: () => <div className="text-right">관리</div>,
+    header: () => <div className="whitespace-nowrap text-right">관리</div>,
     cell: ({ row }) => <PostActions post={row.original} />,
   },
 ];
