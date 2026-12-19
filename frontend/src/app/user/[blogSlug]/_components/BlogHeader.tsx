@@ -3,13 +3,12 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { SquarePen } from 'lucide-react';
 
+import HeaderWriteButton from '@/app/_components/HeaderWriteButton';
 import ProfileDropdown from '@/app/_components/ProfileDropdown';
 import CoffeeChatHeaderButton from '@/features/coffeechat/components/CoffeeChatHeaderButton';
 import NotificationBell from '@/features/notification/components/NotificationBell';
 import { loadNotifications } from '@/app/_composition/notifications';
-import { Button } from '@/shared/ui/button';
 import { PATHS } from '@/shared/constants/paths';
 import { withRedirectQuery } from '@/shared/lib/authRedirect';
 import { useMyProfile } from '@/features/member/hooks/useMyProfile';
@@ -65,12 +64,7 @@ export default function BlogHeader({ blogSlug }: BlogHeaderProps) {
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           {user ? (
             <>
-              <Button asChild size="sm" className="bg-indigo-600 text-white hover:bg-indigo-700">
-                <Link href="/dashboard/posts/new">
-                  <SquarePen className="h-4 w-4" />
-                  <span className="hidden sm:inline">글쓰기</span>
-                </Link>
-              </Button>
+              <HeaderWriteButton />
 
               <CoffeeChatHeaderButton currentAccountId={user.accountId} />
 

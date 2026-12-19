@@ -2,8 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { SquarePen } from 'lucide-react';
-import { Button } from '@/shared/ui/button';
+import HeaderWriteButton from '@/app/_components/HeaderWriteButton';
 import ProfileDropdown from '@/app/_components/ProfileDropdown';
 import DashboardMobileNav from './DashboardMobileNav';
 import { useMyProfile } from '@/features/member/hooks/useMyProfile';
@@ -50,14 +49,7 @@ export default function DashboardHeader({
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          {showWriteButton && (
-            <Button asChild size="sm" className="bg-indigo-600 text-white hover:bg-indigo-700">
-              <Link href="/dashboard/posts/new">
-                <SquarePen className="h-4 w-4" />
-                <span className="hidden sm:inline">글쓰기</span>
-              </Link>
-            </Button>
-          )}
+          {showWriteButton && <HeaderWriteButton />}
 
           {user && <CoffeeChatHeaderButton currentAccountId={user.accountId} />}
 

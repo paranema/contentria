@@ -50,11 +50,12 @@ export default function NotificationBell({ loadNotifications }: NotificationBell
   const containerRef = useRef<HTMLDivElement>(null);
 
   const [isOpen, setIsOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<'unread' | 'all'>('unread');
   const [isPending, startTransition] = useTransition();
 
   const fetchPreviewEntries = useCallback(async () => {
     const result = await loadNotifications();
-    return result.entries.slice(0, PREVIEW_LIMIT);
+    return result.entries;
   }, [loadNotifications]);
 
   const { data: unread = 0, refetch: refetchUnread } = useQuery({
@@ -112,6 +113,7 @@ export default function NotificationBell({ loadNotifications }: NotificationBell
     const nextOpen = !isOpen;
     setIsOpen(nextOpen);
     if (nextOpen) {
+      setActiveTab('unread');
       void refetchPreview();
       void refetchUnread();
     }
@@ -156,6 +158,12 @@ export default function NotificationBell({ loadNotifications }: NotificationBell
   };
 
   const hasUnread = unread > 0 || Boolean(entries?.some((item) => !item.read));
+  const visibleEntries = entries
+    ? (activeTab === 'unread' ? entries.filter((item) => !item.read) : entries).slice(
+        0,
+        PREVIEW_LIMIT
+      )
+    : undefined;
 
   return (
     <div ref={containerRef} className="relative">
@@ -188,14 +196,7 @@ export default function NotificationBell({ loadNotifications }: NotificationBell
           className="absolute -right-11 top-full z-50 mt-2 flex w-[calc(100vw-2rem)] max-w-[360px] flex-col overflow-hidden rounded-2xl border border-gray-200/90 bg-white shadow-xl duration-150 animate-in fade-in-0 slide-in-from-top-1 sm:right-0 sm:w-96 sm:max-w-none"
         >
           <div className="flex h-11 items-center justify-between border-b border-gray-100 px-4">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-bold text-gray-900">알림</span>
-              {unread > 0 && (
-                <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-600">
-                  안 읽음 {unread > 99 ? '99+' : unread}
-                </span>
-              )}
-            </div>
+            <span className="text-sm font-bold text-gray-900">알림</span>
 
             {hasUnread && (
               <button
@@ -210,12 +211,50 @@ export default function NotificationBell({ loadNotifications }: NotificationBell
             )}
           </div>
 
+          <div
+            role="tablist"
+            aria-label="알림 필터"
+            className="flex items-center gap-4 border-b border-gray-100 px-4"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'unread'}
+              onClick={() => setActiveTab('unread')}
+              className={`inline-flex items-center gap-1.5 border-b-2 py-2.5 text-xs font-semibold transition-colors ${
+                activeTab === 'unread'
+                  ? 'border-indigo-600 text-indigo-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-800'
+              }`}
+            >
+              <span>안 읽음</span>
+              {unread > 0 && (
+                <span className="rounded-full bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-indigo-600">
+                  {unread > 99 ? '99+' : unread}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'all'}
+              onClick={() => setActiveTab('all')}
+              className={`border-b-2 py-2.5 text-xs font-semibold transition-colors ${
+                activeTab === 'all'
+                  ? 'border-indigo-600 text-indigo-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-800'
+              }`}
+            >
+              전체
+            </button>
+          </div>
+
           <div className="max-h-80 min-h-[216px] overflow-y-auto">
             {isPreviewPending && !entries ? (
               <NotificationPreviewSkeleton />
-            ) : entries && entries.length > 0 ? (
+            ) : visibleEntries && visibleEntries.length > 0 ? (
               <ul className="divide-y divide-gray-100">
-                {entries.map((entry) => (
+                {visibleEntries.map((entry) => (
                   <li key={entry.notificationId}>
                     <button
                       type="button"
@@ -247,9 +286,13 @@ export default function NotificationBell({ loadNotifications }: NotificationBell
                 <div className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-400">
                   <Bell className="h-4 w-4" />
                 </div>
-                <p className="text-xs font-semibold text-gray-700">도착한 알림이 없습니다</p>
+                <p className="text-xs font-semibold text-gray-700">
+                  {activeTab === 'unread' ? '읽지 않은 알림이 없습니다' : '도착한 알림이 없습니다'}
+                </p>
                 <p className="mt-1 break-keep text-[11px] text-gray-400">
-                  새 댓글이나 구독 블로그의 새 글 소식이 이곳에 표시됩니다.
+                  {activeTab === 'unread' && entries && entries.length > 0
+                    ? '모든 알림을 확인했습니다. 지나간 알림은 전체 탭에서 볼 수 있습니다.'
+                    : '새 댓글이나 구독 블로그의 새 글 소식이 이곳에 표시됩니다.'}
                 </p>
               </div>
             )}
