@@ -71,6 +71,22 @@ pre ::selection,
   color: #1f2937;
 }
 
+/* 홈 히어로 동영상 카드의 재생 중 파형 애니메이션입니다. */
+@keyframes hero-wave-bar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.hero-wave-bar {
+  transform-origin: center;
+  animation: hero-wave-bar 1.15s ease-in-out infinite;
+}
+
 /* 문자 인덱스(--i)에 비례한 지연 시간을 두어 물결 효과를 연출합니다. */
 .animate-wave .wave-char {
   animation-name: wave-jump-return;
