@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -34,7 +33,7 @@ const HERO_SLIDES: HeroSlide[] = [
     leadHighlight: '깊이 있는 글과 일상',
     leadAfter: '을 차곡차곡 기록하세요.',
     description:
-      '독서 노트, 여행기, 취향 기록까지 주제별 블로그에 담아 나만의 이야기를 쌓아갈 수 있습니다.',
+      '독서 노트, 기술 정리, 취향 기록까지 주제별 블로그에 담아 나만의 이야기를 쌓아갈 수 있습니다.',
     durationMs: 4800,
   },
   {
@@ -45,7 +44,7 @@ const HERO_SLIDES: HeroSlide[] = [
     leadAfter: '를 함께 전하세요.',
     description:
       '직접 담은 풍경과 일상의 순간을 글 상단에 바로 올려 현장감과 여운을 함께 전달합니다.',
-    durationMs: 6800,
+    durationMs: 6000,
   },
   {
     id: 'coffeechat',
@@ -60,6 +59,12 @@ const HERO_SLIDES: HeroSlide[] = [
 ];
 
 const VIDEO_TOTAL_SECONDS = 6;
+const WAVE_BAR_HEIGHTS = [38, 68, 52, 92, 60, 100, 76, 48, 86, 62, 74, 42];
+const VIDEO_CAPTIONS = [
+  '오후 다섯 시, 창밖 빛이 가장 좋은 시간',
+  '글만으로는 다 담기지 않는 현장의 분위기',
+  'HLS 스트리밍으로 끊김 없이 함께 전합니다',
+];
 
 function formatShortTime(seconds: number): string {
   const clamped = Math.max(0, Math.min(VIDEO_TOTAL_SECONDS, Math.floor(seconds)));
@@ -67,14 +72,13 @@ function formatShortTime(seconds: number): string {
 }
 
 /**
- * 비로그인 방문자에게 글·동영상·1:1 커피챗의 3가지 핵심 경험을 시그니처 인디고 톤과 입체 카드 순환으로 보여주는 상단 히어로 배너입니다.
+ * 비로그인 방문자에게 글·동영상·1:1 커피챗의 3가지 핵심 경험을 시그니처 인디고 톤과 입체 UI 카드 순환으로 보여주는 상단 히어로 배너입니다.
  */
 export default function GuestPlatformBanner() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [videoSecond, setVideoSecond] = useState(0);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
   const progressBarRef = useRef<HTMLDivElement | null>(null);
 
   const advanceSlide = useCallback(() => {
@@ -89,55 +93,37 @@ export default function GuestPlatformBanner() {
     return () => mediaQuery.removeEventListener('change', handleChange);
   }, []);
 
-  // 동영상 카드가 전면(index 1)에 오면 처음부터 재생하고, 모니터 주사율(rAF)에 맞춰 진행 바를 매끄럽게 갱신합니다.
+  // 동영상 카드가 전면(index 1)에 오면 6초 주기로 진행 바와 타임코드를 부드럽게 갱신합니다.
   useEffect(() => {
-    const video = videoRef.current;
     const setBarScale = (ratio: number) => {
       if (progressBarRef.current) {
         progressBarRef.current.style.transform = `scaleX(${ratio})`;
       }
     };
 
-    if (!video) return;
-
     if (activeIndex !== 1 || prefersReducedMotion) {
-      video.pause();
       setBarScale(0);
       setVideoSecond(0);
       return;
     }
 
-    video.currentTime = 0;
-    setBarScale(0);
-    setVideoSecond(0);
-
-    const playPromise = video.play();
-    if (playPromise !== undefined) {
-      playPromise.catch(() => {
-        // 브라우저 정책으로 자동 재생이 제한된 경우 슬라이드 타이머가 다음 카드로 넘깁니다.
-      });
-    }
-
+    const durationMs = VIDEO_TOTAL_SECONDS * 1000;
+    const startedAt = performance.now();
     let rafId = 0;
-    const syncProgress = () => {
-      const duration =
-        Number.isFinite(video.duration) && video.duration > 0
-          ? video.duration
-          : VIDEO_TOTAL_SECONDS;
-      const ratio = Math.min(1, Math.max(0, video.currentTime / duration));
+
+    const tick = (now: number) => {
+      const elapsed = (now - startedAt) % durationMs;
+      const ratio = Math.min(1, Math.max(0, elapsed / durationMs));
       setBarScale(ratio);
 
-      const sec = Math.min(VIDEO_TOTAL_SECONDS, Math.floor(video.currentTime));
+      const sec = Math.min(VIDEO_TOTAL_SECONDS, Math.floor(elapsed / 1000));
       setVideoSecond((prev) => (prev === sec ? prev : sec));
 
-      rafId = window.requestAnimationFrame(syncProgress);
+      rafId = window.requestAnimationFrame(tick);
     };
 
-    rafId = window.requestAnimationFrame(syncProgress);
-
-    return () => {
-      window.cancelAnimationFrame(rafId);
-    };
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
   }, [activeIndex, prefersReducedMotion]);
 
   // 활성 슬라이드 유지 시간마다 다음 카드로 자동 순환합니다.
@@ -149,6 +135,8 @@ export default function GuestPlatformBanner() {
   }, [activeIndex, isPaused, prefersReducedMotion, advanceSlide]);
 
   const activeSlide = HERO_SLIDES[activeIndex];
+  const isVideoPlaying = activeIndex === 1 && !prefersReducedMotion;
+  const currentCaption = VIDEO_CAPTIONS[Math.floor(videoSecond / 2) % VIDEO_CAPTIONS.length];
 
   const cardMotionClass = (cardIndex: number): string => {
     const slot = (cardIndex - activeIndex + HERO_SLIDES.length) % HERO_SLIDES.length;
@@ -241,110 +229,125 @@ export default function GuestPlatformBanner() {
           </div>
         </div>
 
-        {/* 우측: 3단 입체 순환 카드 스택 */}
+        {/* 우측: 3단 입체 순환 UI 카드 스택 */}
         <div className="relative mx-auto flex h-[250px] w-full max-w-[390px] items-center justify-center sm:h-[270px]">
-          {/* 카드 1: 글과 기록 (에세이·독서 노트) */}
+          {/* 카드 1: 글과 기록 (마크다운·에세이 UI 카드) */}
           <div
             onClick={() => handleCardClick(0)}
             aria-hidden={activeIndex !== 0}
-            className={`absolute w-[268px] overflow-hidden rounded-2xl border border-white/90 bg-white text-gray-900 transition-all duration-700 ease-out sm:w-[296px] ${cardMotionClass(0)}`}
+            className={`absolute w-[268px] overflow-hidden rounded-2xl border border-white/90 bg-white p-3.5 text-gray-900 transition-all duration-700 ease-out sm:w-[296px] sm:p-4 ${cardMotionClass(0)}`}
           >
-            <div className="relative h-28 w-full overflow-hidden sm:h-32">
-              <Image
-                src="/images/hero-essay-cover.jpg"
-                alt="창가 테이블 위의 드립 커피와 독서 노트"
-                fill
-                sizes="300px"
-                priority
-                className="object-cover"
-              />
-              <span className="absolute left-3 top-2.5 inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
-                <BookOpen className="h-3 w-3" />
-                일요일 아침의 서재
+            <div className="flex items-center justify-between border-b border-gray-100 pb-2.5">
+              <div className="flex items-center gap-1.5">
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+                  <BookOpen className="h-3.5 w-3.5" />
+                </span>
+                <span className="text-xs font-bold text-gray-900">글과 기록</span>
+              </div>
+              <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
+                독서 · 에세이
               </span>
             </div>
-            <div className="p-3.5 sm:p-4">
-              <p className="line-clamp-1 text-xs font-bold tracking-tight text-gray-900 sm:text-sm">
-                천천히 읽고 오래 남기는 독서 노트의 힘
+
+            <div className="mt-3">
+              <p className="line-clamp-1 text-xs font-bold tracking-tight text-gray-900 sm:text-[13px]">
+                천천히 읽고 오래 남기는 기록의 힘
               </p>
-              <p className="mt-1.5 line-clamp-2 border-l-2 border-indigo-500 pl-2.5 text-[11px] leading-relaxed text-gray-600">
+
+              <p className="mt-2 rounded-r-lg border-l-2 border-indigo-500 bg-slate-50/90 px-2.5 py-2 text-[11px] leading-relaxed text-gray-600">
                 밑줄 그은 문장 하나가 계절을 건너 다시 나를 붙잡아 줄 때가 있습니다.
               </p>
-              <div className="mt-2.5 flex items-center justify-between text-[10px] text-gray-400">
-                <span>독서 · 에세이</span>
-                <span className="inline-flex items-center gap-2 text-gray-500">
-                  <span className="inline-flex items-center gap-0.5">
-                    <Heart className="h-3 w-3 text-indigo-500" /> 48
-                  </span>
-                  <span className="inline-flex items-center gap-0.5">
-                    <MessageCircle className="h-3 w-3" /> 12
-                  </span>
+
+              <p className="mt-2 line-clamp-1 text-[11px] text-gray-500">
+                핵심 생각은{' '}
+                <code className="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-700">
+                  기록
+                </code>{' '}
+                태그로 모아 정리합니다.
+              </p>
+            </div>
+
+            <div className="mt-3 flex items-center justify-between border-t border-gray-100 pt-2.5 text-[10px] text-gray-400">
+              <span>일요일 아침의 서재 · 3분 읽기</span>
+              <span className="inline-flex items-center gap-2 text-gray-500">
+                <span className="inline-flex items-center gap-0.5">
+                  <Heart className="h-3 w-3 text-indigo-500" /> 48
                 </span>
-              </div>
+                <span className="inline-flex items-center gap-0.5">
+                  <MessageCircle className="h-3 w-3" /> 12
+                </span>
+              </span>
             </div>
           </div>
 
-          {/* 카드 2: 동영상 포스트 (차례가 되면 자동 재생) */}
+          {/* 카드 2: 동영상 포스트 (HLS 스트리밍 플레이어 UI 카드) */}
           <div
             onClick={() => handleCardClick(1)}
             aria-hidden={activeIndex !== 1}
             className={`absolute w-[268px] overflow-hidden rounded-2xl border border-white/20 bg-slate-950 text-white transition-all duration-700 ease-out sm:w-[296px] ${cardMotionClass(1)}`}
           >
-            <div className="relative aspect-video w-full overflow-hidden bg-slate-900">
-              <video
-                ref={videoRef}
-                src="/videos/hero-vlog-preview.mp4?v=2"
-                poster="/images/hero-vlog-poster.jpg"
-                muted
-                playsInline
-                preload="metadata"
-                onEnded={(event) => {
-                  if (progressBarRef.current) {
-                    progressBarRef.current.style.transform = 'scaleX(1)';
-                  }
-                  setVideoSecond(VIDEO_TOTAL_SECONDS);
-                  if (!isPaused) {
-                    advanceSlide();
-                  } else {
-                    // 마우스를 올려 배너 순환을 멈춘 상태에서는 영상을 처음부터 자연스럽게 반복 재생합니다.
-                    event.currentTarget.currentTime = 0;
-                    event.currentTarget.play().catch(() => {});
-                  }
-                }}
-                className="h-full w-full object-cover"
+            <div className="relative aspect-video w-full overflow-hidden bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900">
+              {/* 은은한 인디고 광원 및 격자 배경 */}
+              <div
+                aria-hidden="true"
+                className={`pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-indigo-500/30 blur-2xl ${
+                  isVideoPlaying ? 'animate-pulse' : ''
+                }`}
               />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20" />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-10 -left-6 h-28 w-28 rounded-full bg-sky-400/20 blur-2xl"
+              />
 
-              <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
-                {activeIndex === 1 && !prefersReducedMotion ? (
+              <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
+                {isVideoPlaying ? (
                   <>
-                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
-                    <span>재생 중</span>
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-indigo-300" />
+                    <span>재생 중 · HLS</span>
                   </>
                 ) : (
                   <>
-                    <Film className="h-3 w-3 text-white" />
+                    <Film className="h-3 w-3 text-indigo-200" />
                     <span>동영상 포스트</span>
                   </>
                 )}
               </span>
 
-              {activeIndex !== 1 && (
-                <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm">
+              {/* 중앙 파형 모션 또는 재생 아이콘 */}
+              <div className="relative flex h-full flex-col items-center justify-center px-5 pb-3 pt-4">
+                {isVideoPlaying ? (
+                  <>
+                    <div aria-hidden="true" className="flex h-10 items-center gap-1.5">
+                      {WAVE_BAR_HEIGHTS.map((height, index) => (
+                        <span
+                          key={index}
+                          className="hero-wave-bar w-1 rounded-full bg-gradient-to-t from-indigo-400 to-white/95"
+                          style={{
+                            height: `${height}%`,
+                            animationDelay: `${index * 90}ms`,
+                          }}
+                        />
+                      ))}
+                    </div>
+                    <p className="mt-2.5 max-w-full truncate rounded-full border border-white/10 bg-black/35 px-3 py-1 text-[10px] font-medium text-indigo-100/95 backdrop-blur-sm">
+                      {currentCaption}
+                    </p>
+                  </>
+                ) : (
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-sm">
                     <Play className="ml-0.5 h-4 w-4 fill-current" />
                   </span>
-                </div>
-              )}
+                )}
+              </div>
 
-              <span className="absolute bottom-2 right-2.5 rounded bg-black/75 px-1.5 py-0.5 font-mono text-[10px] font-medium text-white">
+              <span className="absolute bottom-2 right-2.5 rounded bg-black/60 px-1.5 py-0.5 font-mono text-[10px] font-medium text-indigo-100">
                 {formatShortTime(videoSecond)} / 0:06
               </span>
 
-              <div className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-white/25">
+              <div className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-white/20">
                 <div
                   ref={progressBarRef}
-                  className="h-full w-full origin-left bg-white will-change-transform"
+                  className="h-full w-full origin-left bg-indigo-300 will-change-transform"
                   style={{ transform: 'scaleX(0)' }}
                 />
               </div>
@@ -358,7 +361,7 @@ export default function GuestPlatformBanner() {
                 <p className="truncate text-xs font-bold text-white sm:text-[13px]">
                   오후 다섯 시, 제주 해안길 산책과 커피 기록
                 </p>
-                <p className="truncate text-[11px] text-slate-400">계절의 온도 · 여행 브이로그</p>
+                <p className="truncate text-[11px] text-slate-400">계절의 온도 · HLS 스트리밍</p>
               </div>
             </div>
           </div>
