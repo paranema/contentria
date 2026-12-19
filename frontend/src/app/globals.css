@@ -24,6 +24,19 @@ body {
   font-family: var(--font-pretendard);
 }
 
+/* 드래그 선택 영역을 브랜드 톤(연한 인디고)으로 맞추되 가독성과 명도 대비를 유지합니다. */
+::selection {
+  background-color: #e0e7ff;
+  color: #1e1b4b;
+}
+
+/* 코드 블록에서는 구문 강조 색상을 유지할 수 있도록 글자색을 덮지 않고 반투명 배경만 적용합니다. */
+pre ::selection,
+.cm-content ::selection {
+  background-color: rgba(99, 102, 241, 0.2);
+  color: inherit;
+}
+
 @layer utilities {
   .text-balance {
     text-wrap: balance;
@@ -247,7 +260,7 @@ body {
   margin-right: 0;
 }
 
-/* rehypeAutolinkHeadings가 감싼 제목 내부 <a> 태그에 prose-indigo 링크 스타일이 적용되지 않도록 초기화하고, 호버 시에만 밑줄을 표시합니다. */
+/* rehypeAutolinkHeadings가 감싼 제목 내부 <a> 태그에 prose-indigo 링크 스타일이 적용되지 않도록 초기화하고, 호버 시 우측에 은은한 # 앵커를 표시합니다. */
 .prose :is(h1, h2, h3, h4, h5, h6) a,
 .prose :is(h1, h2, h3, h4, h5, h6) a:visited {
   color: inherit;
@@ -255,10 +268,19 @@ body {
   font-weight: inherit;
 }
 
-.prose :is(h1, h2, h3, h4, h5, h6) a:hover {
-  text-decoration: underline;
-  text-decoration-color: currentColor;
-  text-underline-offset: 0.2em;
+.prose :is(h1, h2, h3, h4, h5, h6) a::after {
+  content: '#';
+  margin-left: 0.35em;
+  font-weight: 500;
+  color: #818cf8;
+  opacity: 0;
+  transition: opacity 150ms ease;
+  user-select: none;
+}
+
+.prose :is(h1, h2, h3, h4, h5, h6) a:hover::after,
+.prose :is(h1, h2, h3, h4, h5, h6) a:focus-visible::after {
+  opacity: 0.75;
 }
 
 /* 발행된 글 본문(.article-prose)의 한국어 장문 가독성을 위한 타이포그래피 규칙입니다. */
