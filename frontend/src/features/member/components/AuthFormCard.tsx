@@ -19,7 +19,7 @@ export default function AuthFormCard({ title, children }: AuthFormCardProps) {
         >
           <Image
             src="/contentria-icon.png"
-            alt="Contentria 로고"
+            alt=""
             width={500}
             height={500}
             className="h-24 w-24 object-contain"

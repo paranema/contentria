@@ -23,12 +23,21 @@ export const metadata: Metadata = {
     template: '%s | Contentria',
     default: 'Contentria',
   },
-  description: '생각을 기록하고 지식을 나누는 블로그 플랫폼, Contentria',
+  description:
+    '글과 영상, 1:1 커피챗으로 생각을 기록하고 독자와 소통하는 블로그 플랫폼 Contentria(컨텐트리아)입니다.',
   openGraph: {
     type: 'website',
     siteName: 'Contentria',
     locale: 'ko_KR',
   },
+};
+
+const WEBSITE_JSON_LD = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'Contentria',
+  alternateName: ['컨텐트리아', 'contentria.com'],
+  url: 'https://www.contentria.com/',
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -44,6 +53,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="ko">
       <body className={pretendard.className}>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(WEBSITE_JSON_LD) }}
+        />
         {/* 페이지 전환 시 이전 화면을 유지한 채 상단 진행 바만 표시합니다. */}
         <NextTopLoader color="#4f46e5" height={3} showSpinner={false} shadow={false} />
         <PublicConfigProvider config={publicConfig}>
