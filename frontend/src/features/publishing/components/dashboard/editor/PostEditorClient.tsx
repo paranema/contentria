@@ -46,6 +46,7 @@ import PublishPostDialog, { PublishDialogMode } from './PublishPostDialog';
 import { editorSyntaxHighlighting } from './editorCodeHighlight';
 import { codeFenceOnEnterPlugin } from './codeFenceOnEnterPlugin';
 import { inlineCodeExitPlugin } from './inlineCodeExitPlugin';
+import { keepCaretInViewPlugin } from './keepCaretInViewPlugin';
 import { mdxEditorKoTranslation } from './mdxEditorKoTranslation';
 import { Button } from '@/shared/ui/button';
 import {
@@ -550,7 +551,7 @@ export function PostEditorClient({
               placeholder="이야기를 자유롭게 적어 보세요. 마크다운 문법(#, -, >, ```)도 그대로 사용할 수 있습니다."
               spellCheck={false}
               translation={mdxEditorKoTranslation}
-              className="prose max-w-none flex-1 pb-8"
+              className="prose max-w-none flex-1 pb-32"
               plugins={[
                 headingsPlugin({ allowedHeadingLevels: [1, 2, 3] }),
                 quotePlugin(),
@@ -646,6 +647,7 @@ export function PostEditorClient({
                 markdownShortcutPlugin(),
                 codeFenceOnEnterPlugin(),
                 inlineCodeExitPlugin(),
+                keepCaretInViewPlugin(),
               ]}
             />
           </div>
