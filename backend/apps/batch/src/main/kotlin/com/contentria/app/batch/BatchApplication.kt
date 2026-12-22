@@ -2,6 +2,8 @@ package com.contentria.app.batch
 
 import com.contentria.analytics.config.AnalyticsBatchConfiguration
 import com.contentria.analytics.config.AnalyticsCoreConfiguration
+import com.contentria.curation.config.CurationBatchConfiguration
+import com.contentria.curation.config.CurationCoreConfiguration
 import com.contentria.media.config.MediaBatchConfiguration
 import com.contentria.media.config.MediaCoreConfiguration
 import org.springframework.boot.SpringApplication
@@ -24,6 +26,8 @@ import kotlin.system.exitProcess
     MediaBatchConfiguration::class,
     AnalyticsCoreConfiguration::class,
     AnalyticsBatchConfiguration::class,
+    CurationCoreConfiguration::class,
+    CurationBatchConfiguration::class,
 )
 class BatchApplication {
 

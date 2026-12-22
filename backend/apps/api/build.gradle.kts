@@ -10,6 +10,7 @@ dependencies {
     implementation(project(":contexts:media:media-core"))
     implementation(project(":contexts:analytics:analytics-core"))
     implementation(project(":contexts:coffeechat:coffeechat-core"))
+    implementation(project(":contexts:curation:curation-core"))
 
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-actuator")

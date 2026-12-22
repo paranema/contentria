@@ -6,6 +6,7 @@ dependencies {
     // 배치 잡을 제공하는 컨텍스트의 코어 모듈입니다.
     implementation(project(":contexts:media:media-core"))
     implementation(project(":contexts:analytics:analytics-core"))
+    implementation(project(":contexts:curation:curation-core"))
 
     implementation("org.springframework.boot:spring-boot-starter-batch")
     runtimeOnly("org.postgresql:postgresql")

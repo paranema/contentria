@@ -64,6 +64,10 @@ spec:
         - CREATE SCHEMA coffeechat AUTHORIZATION coffeechat_migrator
         - GRANT USAGE ON SCHEMA coffeechat TO api_app
         - ALTER DEFAULT PRIVILEGES FOR ROLE coffeechat_migrator IN SCHEMA coffeechat GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO api_app
+        - CREATE SCHEMA curation AUTHORIZATION curation_migrator
+        - GRANT USAGE ON SCHEMA curation TO api_app, batch_app
+        - ALTER DEFAULT PRIVILEGES FOR ROLE curation_migrator IN SCHEMA curation GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO api_app
+        - ALTER DEFAULT PRIVILEGES FOR ROLE curation_migrator IN SCHEMA curation GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO batch_app
 
   managed:
     roles:
@@ -102,6 +106,11 @@ spec:
         login: true
         passwordSecret:
           name: postgres-coffeechat-migrator
+      - name: curation_migrator
+        ensure: present
+        login: true
+        passwordSecret:
+          name: postgres-curation-migrator
       - name: api_app
         ensure: present
         login: true

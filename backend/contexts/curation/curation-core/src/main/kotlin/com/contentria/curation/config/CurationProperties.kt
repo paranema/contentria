@@ -1,0 +1,25 @@
+package com.contentria.curation.config
+
+import org.springframework.boot.context.properties.ConfigurationProperties
+
+@ConfigurationProperties("contentria.curation")
+data class CurationProperties(
+    val github: Github = Github(),
+    val llm: Llm = Llm(),
+) {
+    data class Github(
+        val trendingUrl: String = "https://github.com/trending?since=daily",
+        val apiBaseUrl: String = "https://api.github.com",
+        val token: String = "",
+    )
+
+    /**
+     * OpenAI 호환 Chat Completions API 설정입니다.
+     * `baseUrl`, `apiKey`, `model`만 바꾸면 OpenAI 호환 엔드포인트(Gemini 등)로도 전환할 수 있습니다.
+     */
+    data class Llm(
+        val baseUrl: String = "https://api.openai.com/v1",
+        val apiKey: String = "",
+        val model: String = "gpt-4.1-nano",
+    )
+}

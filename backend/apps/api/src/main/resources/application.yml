@@ -135,3 +135,10 @@ contentria:
       signup-notify-email: ${MEMBER_ADMIN_SIGNUP_NOTIFY_EMAIL:}
   notification:
     coffee-chat-url: ${NOTIFICATION_COFFEE_CHAT_URL:http://localhost:3000/dashboard/coffee-chats}
+  curation:
+    github:
+      token: ${CURATION_GITHUB_TOKEN:}
+    llm:
+      base-url: ${CURATION_LLM_BASE_URL:https://api.openai.com/v1}
+      api-key: ${OPENAI_API_KEY:}
+      model: ${OPENAI_MODEL:gpt-4.1-nano}
