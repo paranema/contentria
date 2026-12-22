@@ -148,7 +148,7 @@ export default function RecentPostsSection({
         </div>
       ) : (
         <div className={gridClassName}>
-          {posts.map((post) => {
+          {posts.map((post, index) => {
             const displayAuthor = post.authorName ?? `@${post.blogSlug}`;
             const hasMediaBanner = Boolean(post.thumbnailUrl || post.hasVideo);
             const summaryText = formatPostSummary(post.summary);
@@ -160,12 +160,13 @@ export default function RecentPostsSection({
                 className="group flex flex-col overflow-hidden rounded-2xl border border-gray-200/80 bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md"
               >
                 {hasMediaBanner && (
-                  <div className="relative aspect-video w-full overflow-hidden border-b border-gray-100 bg-slate-900">
+                  <div className="relative aspect-video w-full overflow-hidden border-b border-gray-100 bg-slate-100">
                     {post.thumbnailUrl ? (
                       <Image
                         src={post.thumbnailUrl}
                         alt={post.title}
                         fill
+                        priority={index < 3}
                         sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 420px"
                         className="object-cover transition duration-300 group-hover:scale-[1.02]"
                       />
