@@ -48,7 +48,6 @@ class OpenAiRepoSummarizer(
 
         val requestBody = mapOf(
             "model" to properties.llm.model,
-            "temperature" to 0.2,
             "response_format" to mapOf("type" to "json_object"),
             "messages" to listOf(
                 mapOf("role" to "system", "content" to SYSTEM_PROMPT),

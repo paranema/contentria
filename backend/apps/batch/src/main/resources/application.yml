@@ -36,4 +36,4 @@ contentria:
     llm:
       base-url: ${CURATION_LLM_BASE_URL:https://api.openai.com/v1}
       api-key: ${OPENAI_API_KEY:}
-      model: ${OPENAI_MODEL:gpt-4.1-nano}
+      model: ${OPENAI_MODEL:gpt-6-luna}
