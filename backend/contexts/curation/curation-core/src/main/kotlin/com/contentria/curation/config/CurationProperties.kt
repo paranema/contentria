@@ -20,6 +20,6 @@ data class CurationProperties(
     data class Llm(
         val baseUrl: String = "https://api.openai.com/v1",
         val apiKey: String = "",
-        val model: String = "gpt-4.1-nano",
+        val model: String = "gpt-6-luna",
     )
 }

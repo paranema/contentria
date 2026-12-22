@@ -137,8 +137,13 @@ class GithubTrendsService(
         val retentionCutoffDate = trendDate.minusDays(RETENTION_DAYS.toLong())
         val summaryRetentionCutoff = now.minus(Duration.ofDays(RETENTION_DAYS.toLong()))
 
-        val purgedCount = transactions.execute {
+        // Hibernate는 동일 트랜잭션 내에서 INSERT를 DELETE보다 먼저 플러시할 수 있으므로,
+        // 같은 날짜 재수집 시 유니크 제약 충돌을 막기 위해 기존 날짜 스냅샷 삭제를 먼저 커밋합니다.
+        transactions.executeWithoutResult {
             entryRepository.deleteByTrendDate(trendDate)
+        }
+
+        val purgedCount = transactions.execute {
             entryRepository.saveAll(preparedEntries)
             val removedEntries = entryRepository.deleteByTrendDateBefore(retentionCutoffDate).toInt()
             summaryRepository.deleteBySummarizedAtBefore(summaryRetentionCutoff)
