@@ -71,6 +71,33 @@ async function fetchRefreshedSession(refreshToken: string): Promise<RefreshedSes
   return promise;
 }
 
+/**
+ * 기존 요청 쿠키(activeBlogSlug, 고정 세션 쿠키 등)를 유지하면서
+ * 갱신된 세션 쿠키(accessToken, refreshToken)만 교체한 요청 헤더를 만듭니다.
+ */
+export function mergeRequestCookies(
+  existingCookies: ReadonlyArray<{ name: string; value: string }>,
+  session: RefreshedSession,
+  originalHeaders: Headers
+): Headers {
+  const cookieMap = new Map<string, string>();
+  for (const { name, value } of existingCookies) {
+    cookieMap.set(name, value);
+  }
+  for (const { name, value } of session) {
+    cookieMap.set(name, value);
+  }
+
+  const headers = new Headers(originalHeaders);
+  const serialized = Array.from(cookieMap.entries())
+    .map(([name, value]) => `${name}=${value}`)
+    .join('; ');
+  if (serialized) {
+    headers.set('cookie', serialized);
+  }
+  return headers;
+}
+
 export default async function proxy(request: NextRequest) {
   console.log('[Proxy] executed for path:', request.nextUrl.pathname);
 
@@ -104,14 +131,14 @@ export default async function proxy(request: NextRequest) {
   }
 
   if (!accessToken && refreshToken) {
-    const refreshResponse = await tryRefreshTokens(request, refreshToken);
-    if (refreshResponse.status === 307) {
-      return refreshResponse;
+    const refreshResult = await tryRefreshTokens(request, refreshToken);
+    if (refreshResult.ok) {
+      return refreshResult.response;
     }
     if (isProtectedPage) {
       return redirectToLogin(request, pathname);
     }
-    return refreshResponse;
+    return refreshResult.response;
   }
 
   if (isProtectedPage && !accessToken) {
@@ -123,22 +150,26 @@ export default async function proxy(request: NextRequest) {
   return NextResponse.next();
 }
 
-async function tryRefreshTokens(request: NextRequest, refreshToken: string): Promise<NextResponse> {
+async function tryRefreshTokens(
+  request: NextRequest,
+  refreshToken: string
+): Promise<{ ok: boolean; response: NextResponse }> {
   console.log('[Proxy] accessToken expired. Attempting refresh.');
 
   try {
     const session = await fetchRefreshedSession(refreshToken);
 
-    console.log('[Proxy] Refresh successful. Reloading...');
-    const response = NextResponse.redirect(request.url);
+    console.log('[Proxy] Refresh successful. Forwarding request with refreshed session.');
+    const requestHeaders = mergeRequestCookies(request.cookies.getAll(), session, request.headers);
+    const response = NextResponse.next({ request: { headers: requestHeaders } });
     session.forEach(({ name, value, ...options }) => response.cookies.set(name, value, options));
-    return response;
+    return { ok: true, response };
   } catch (error) {
     console.error('[Proxy] Refresh failed. Clearing cookies.', error);
     const response = NextResponse.next();
     response.cookies.delete('accessToken');
     response.cookies.delete('refreshToken');
-    return response;
+    return { ok: false, response };
   }
 }
 
