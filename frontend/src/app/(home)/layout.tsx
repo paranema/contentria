@@ -2,12 +2,22 @@ import Footer from '@/app/_components/Footer';
 import HomeHeader from '@/app/(home)/_components/header/HomeHeader';
 import { Metadata } from 'next';
 
+const HOME_DESCRIPTION =
+  '글과 영상, 1:1 커피챗으로 생각을 기록하고 독자와 소통하는 블로그 플랫폼 Contentria(컨텐트리아)입니다.';
+
 export const metadata: Metadata = {
   title: {
     absolute: 'Contentria',
   },
-  description:
-    '마크다운 글쓰기, 코드 하이라이팅, 동영상 스트리밍과 방문 통계를 제공하는 블로그 플랫폼입니다.',
+  description: HOME_DESCRIPTION,
+  alternates: {
+    canonical: 'https://www.contentria.com',
+  },
+  openGraph: {
+    title: 'Contentria',
+    description: HOME_DESCRIPTION,
+    url: 'https://www.contentria.com',
+  },
 };
 
 export default function HomeLayout({ children }: { children: React.ReactNode }) {

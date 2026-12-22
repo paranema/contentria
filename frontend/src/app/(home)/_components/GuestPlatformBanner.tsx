@@ -182,11 +182,11 @@ export default function GuestPlatformBanner() {
             <span>독립 창작자와 독자가 만나는 공간</span>
           </span>
 
-          <h2 className="mt-4 min-h-[4.25rem] break-keep text-2xl font-semibold leading-[1.32] tracking-tight text-indigo-100/75 sm:min-h-[4.75rem] sm:text-[1.75rem] lg:text-[1.9rem]">
+          <h1 className="mt-4 min-h-[4.25rem] break-keep text-2xl font-semibold leading-[1.32] tracking-tight text-indigo-100/75 sm:min-h-[4.75rem] sm:text-[1.75rem] lg:text-[1.9rem]">
             {activeSlide.leadBefore}
             <span className="font-extrabold text-white">{activeSlide.leadHighlight}</span>
             {activeSlide.leadAfter}
-          </h2>
+          </h1>
 
           <p className="mt-2.5 max-w-xl break-keep text-xs leading-relaxed text-indigo-100/90 sm:text-sm">
             {activeSlide.description}

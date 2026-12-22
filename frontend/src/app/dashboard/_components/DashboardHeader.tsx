@@ -38,7 +38,7 @@ export default function DashboardHeader({
           <Link href={PATHS.HOME} className="flex items-center gap-2.5">
             <Image
               src="/contentria-icon.png"
-              alt="Contentria 로고"
+              alt=""
               width={28}
               height={28}
               priority

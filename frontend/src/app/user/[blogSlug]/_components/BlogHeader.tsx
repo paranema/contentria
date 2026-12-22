@@ -40,7 +40,7 @@ export default function BlogHeader({ blogSlug }: BlogHeaderProps) {
           <Link href={PATHS.HOME} className="flex shrink-0 items-center gap-2">
             <Image
               src="/contentria-icon.png"
-              alt="Contentria 로고"
+              alt=""
               width={28}
               height={28}
               priority
