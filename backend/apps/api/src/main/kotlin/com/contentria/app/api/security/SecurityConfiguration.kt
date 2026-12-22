@@ -42,6 +42,8 @@ class SecurityConfiguration {
                 // 처리 실패 요청이 /error로 포워딩될 때 액세스 토큰 필터는 재실행되지 않으므로,
                 // 404·500 응답이 401로 바뀌어 세션 만료로 오인되지 않도록 /error를 열어 둡니다.
                 it.requestMatchers("/error").permitAll()
+                // 내부 관리 포트(8081)의 Kubernetes 헬스 프로브 및 Prometheus 메트릭 수집 경로입니다.
+                it.requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**", "/actuator/prometheus").permitAll()
                 it.requestMatchers("/auth/**").permitAll()
                 // 블로그와 카테고리 조회는 공개하며 변경만 인증을 요구합니다.
                 it.requestMatchers(HttpMethod.GET, "/blogs/**").permitAll()
