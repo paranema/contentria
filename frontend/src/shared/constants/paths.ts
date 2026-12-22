@@ -1,5 +1,6 @@
 export const PATHS = {
   HOME: '/',
+  TRENDS: '/trends',
   LOGIN: '/login',
   SIGNUP: '/signup',
   FORGOT_PASSWORD: '/password/forgot',

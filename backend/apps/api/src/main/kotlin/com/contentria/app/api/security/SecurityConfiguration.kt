@@ -61,6 +61,8 @@ class SecurityConfiguration {
                 it.requestMatchers(HttpMethod.GET, "/posts/*/video").permitAll()
                 // 게시글·댓글 작성자 표시를 위한 회원 공개 프로필입니다.
                 it.requestMatchers(HttpMethod.GET, "/members/profiles").permitAll()
+                // GitHub Trending 등 공개 IT 큐레이션 조회입니다.
+                it.requestMatchers(HttpMethod.GET, "/curation/**").permitAll()
                 // 플랫폼 운영자 콘솔 전용 API는 기발급 토큰의 정적 클레임 대신 현재 활성 계정과 ADMIN 보유 여부를 실시간으로 확인합니다.
                 it.requestMatchers("/admin/**").access { authentication, _ ->
                     val accountId = authentication.get()

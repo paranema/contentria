@@ -7,6 +7,7 @@ spring-dependency-management = "1.1.7"
 aws-sdk = "2.59.15"
 jjwt = "0.13.0"
 commonmark = "0.33.0"
+jsoup = "1.18.3"
 archunit = "1.5.1"
 
 [libraries]
@@ -24,3 +25,4 @@ jjwt-jackson = { module = "io.jsonwebtoken:jjwt-jackson", version.ref = "jjwt" }
 commonmark = { module = "org.commonmark:commonmark", version.ref = "commonmark" }
 commonmark-ext-gfm-tables = { module = "org.commonmark:commonmark-ext-gfm-tables", version.ref = "commonmark" }
 commonmark-ext-gfm-strikethrough = { module = "org.commonmark:commonmark-ext-gfm-strikethrough", version.ref = "commonmark" }
+jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }

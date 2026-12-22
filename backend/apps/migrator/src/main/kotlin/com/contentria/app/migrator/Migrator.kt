@@ -56,6 +56,7 @@ class Migrator(
             ContextSchema("media"),
             ContextSchema("analytics"),
             ContextSchema("coffeechat"),
+            ContextSchema("curation"),
         )
     }
 }

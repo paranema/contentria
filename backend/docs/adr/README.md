@@ -9,6 +9,7 @@
 | 0001 | [미디어 업로드 다층 보안 검증 및 메타데이터 제거](0001-media-upload-security-hardening.md) | Accepted | `media`       |
 | 0002 | [리프레시 토큰 동시 갱신 처리 및 유예 구간 보류](0002-refresh-token-concurrent-refresh.md) | Accepted | `member`      |
 | 0003 | [게시글 마크다운 본문의 PostgreSQL 저장 유지](0003-post-markdown-storage-in-postgresql.md) | Accepted | `publishing`  |
+| 0004 | [GitHub Trending 일간 큐레이션 배치와 LLM 출력 포트 설계](0004-curation-github-trends-batch-and-llm-port.md) | Accepted | `curation`    |
 
 ## 관리 원칙
 

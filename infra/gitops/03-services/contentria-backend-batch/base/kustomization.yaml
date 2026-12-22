@@ -6,3 +6,4 @@ resources:
   - analytics-daily-statistics-cronjob.yaml
   - media-image-cleanup-cronjob.yaml
   - media-video-cleanup-cronjob.yaml
+  - curation-github-trends-cronjob.yaml

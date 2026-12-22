@@ -21,6 +21,7 @@ dependencies {
     runtimeOnly(project(":contexts:media:media-core"))
     runtimeOnly(project(":contexts:analytics:analytics-core"))
     runtimeOnly(project(":contexts:coffeechat:coffeechat-core"))
+    runtimeOnly(project(":contexts:curation:curation-core"))
 
     testImplementation("org.assertj:assertj-core")
     testImplementation("org.testcontainers:testcontainers-postgresql")

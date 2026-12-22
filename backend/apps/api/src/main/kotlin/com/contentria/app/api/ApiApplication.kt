@@ -6,6 +6,8 @@ import com.contentria.coffeechat.config.CoffeeChatCoreConfiguration
 import com.contentria.coffeechat.config.CoffeeChatMessagingConfiguration
 import com.contentria.coffeechat.config.CoffeeChatSchedulingConfiguration
 import com.contentria.coffeechat.config.CoffeeChatWebConfiguration
+import com.contentria.curation.config.CurationCoreConfiguration
+import com.contentria.curation.config.CurationWebConfiguration
 import com.contentria.interaction.config.InteractionCoreConfiguration
 import com.contentria.interaction.config.InteractionMessagingConfiguration
 import com.contentria.interaction.config.InteractionWebConfiguration
@@ -48,6 +50,8 @@ import java.time.Duration
     CoffeeChatMessagingConfiguration::class,
     CoffeeChatWebConfiguration::class,
     CoffeeChatSchedulingConfiguration::class,
+    CurationCoreConfiguration::class,
+    CurationWebConfiguration::class,
     MessagingConfiguration::class,
 )
 class ApiApplication {

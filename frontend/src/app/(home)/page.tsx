@@ -1,6 +1,8 @@
 import GuestPlatformBanner from '@/app/(home)/_components/GuestPlatformBanner';
 import MemberHomeSidebar from '@/app/(home)/_components/MemberHomeSidebar';
 import { getHomeFeedPosts } from '@/app/_composition/posts';
+import { getGithubTrends } from '@/features/curation/api/trends';
+import GithubTrendsHomeSection from '@/features/curation/components/GithubTrendsHomeSection';
 import { getCounts, getMySubscriptions } from '@/features/interaction/api/interactions';
 import { getMyProfileOrNull } from '@/features/member/api/profile';
 import { getMyBlogs } from '@/features/publishing/api/blogs';
@@ -24,9 +26,10 @@ export default async function HomePage({
   const { filter: rawFilter } = await searchParams;
   const filter: HomeFeedFilter = rawFilter === 'video' ? 'video' : 'all';
 
-  const [user, feed] = await Promise.all([
+  const [user, feed, trends] = await Promise.all([
     getMyProfileOrNull(),
     getHomeFeedPosts({ limit: HOME_FEED_LIMIT, hasVideo: filter === 'video' }),
+    getGithubTrends({ limit: 10 }),
   ]);
 
   let sidebar: React.ReactNode = null;
@@ -62,6 +65,8 @@ export default async function HomePage({
     <div className="bg-gray-50/40 py-8 md:py-10">
       <div className="mx-auto max-w-6xl px-6">
         {!user && <GuestPlatformBanner />}
+
+        <GithubTrendsHomeSection page={trends} />
 
         {sidebar ? (
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_300px] lg:gap-10">

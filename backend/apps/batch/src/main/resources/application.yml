@@ -30,3 +30,10 @@ contentria:
       region: auto
       access-key-id: ${CLOUDFLARE_R2_ACCESS_KEY_ID}
       secret-access-key: ${CLOUDFLARE_R2_SECRET_ACCESS_KEY}
+  curation:
+    github:
+      token: ${CURATION_GITHUB_TOKEN:}
+    llm:
+      base-url: ${CURATION_LLM_BASE_URL:https://api.openai.com/v1}
+      api-key: ${OPENAI_API_KEY:}
+      model: ${OPENAI_MODEL:gpt-4.1-nano}
