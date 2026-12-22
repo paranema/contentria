@@ -75,7 +75,7 @@ export default function PostCard({ blogSlug, post, categoryName, counts, media }
           </div>
 
           {hasMedia && media && (
-            <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-xl border border-gray-200/80 bg-slate-900 sm:w-44 md:w-52">
+            <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-xl border border-gray-200/80 bg-slate-100 sm:w-44 md:w-52">
               {media.thumbnailUrl ? (
                 <Image
                   src={media.thumbnailUrl}
