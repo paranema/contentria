@@ -300,6 +300,7 @@ class MigratorIntegrationTest {
             "-v", "media_migrator_password=$MIGRATOR_PASSWORD",
             "-v", "analytics_migrator_password=$MIGRATOR_PASSWORD",
             "-v", "coffeechat_migrator_password=$MIGRATOR_PASSWORD",
+            "-v", "curation_migrator_password=$MIGRATOR_PASSWORD",
             "-v", "api_app_password=$APP_PASSWORD",
             "-v", "batch_app_password=$APP_PASSWORD",
             "-v", "worker_app_password=$APP_PASSWORD",

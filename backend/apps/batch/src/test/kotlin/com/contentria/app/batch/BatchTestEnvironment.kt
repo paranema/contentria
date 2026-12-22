@@ -21,7 +21,7 @@ object BatchTestEnvironment {
     /** apps/batch에서 실행되는 잡의 대상 컨텍스트 스키마만 컨텍스트별로 마이그레이션합니다. */
     private val postgres = PostgreSQLContainer("postgres:17").apply {
         start()
-        listOf("media", "analytics").forEach { context ->
+        listOf("media", "analytics", "curation").forEach { context ->
             Flyway.configure().dataSource(jdbcUrl, username, password)
                 .schemas(context).defaultSchema(context).locations("classpath:db/migration/$context").load().migrate()
         }
