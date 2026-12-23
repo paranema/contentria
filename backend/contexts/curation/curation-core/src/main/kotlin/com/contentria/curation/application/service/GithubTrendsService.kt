@@ -41,6 +41,7 @@ class GithubTrendsService(
         if (resolvedDate == null) {
             return GithubTrendsPage(
                 trendDate = null,
+                hasPreviousDate = false,
                 availableDates = emptyList(),
                 languages = emptyList(),
                 items = emptyList(),
@@ -48,6 +49,8 @@ class GithubTrendsService(
         }
 
         val allEntries = entryRepository.findByTrendDateOrderByRankAsc(resolvedDate)
+        val hasPreviousDate = availableDates.any { it.isBefore(resolvedDate) } ||
+            allEntries.any { it.previousRank != null }
         val languages = allEntries.mapNotNull { it.language?.takeIf(String::isNotBlank) }.distinct().sorted()
         val normalizedLanguage = language?.trim()?.takeIf(String::isNotEmpty)
         val clampedLimit = limit.coerceIn(1, MAX_ITEMS)
@@ -61,6 +64,7 @@ class GithubTrendsService(
             .map { entry ->
                 GithubTrendItem(
                     rank = entry.rank.toInt(),
+                    previousRank = entry.previousRank?.toInt(),
                     repoFullName = entry.repoFullName,
                     repoUrl = entry.repoUrl,
                     description = entry.description,
@@ -76,6 +80,7 @@ class GithubTrendsService(
 
         return GithubTrendsPage(
             trendDate = resolvedDate,
+            hasPreviousDate = hasPreviousDate,
             availableDates = availableDates,
             languages = languages,
             items = items,
@@ -97,6 +102,14 @@ class GithubTrendsService(
                 purgedEntriesCount = 0,
             )
         }
+
+        val retentionCutoffDate = trendDate.minusDays(RETENTION_DAYS.toLong())
+        val previousDate = entryRepository.findDistinctTrendDatesDesc()
+            .firstOrNull { it.isBefore(trendDate) && !it.isBefore(retentionCutoffDate) }
+        val previousRankByRepo: Map<String, Short> = previousDate
+            ?.let { entryRepository.findByTrendDateOrderByRankAsc(it) }
+            ?.associate { it.repoFullName to it.rank }
+            ?: emptyMap()
 
         val cacheCutoff = now.minus(SUMMARY_CACHE_TTL)
         var summarizedCount = 0
@@ -121,6 +134,7 @@ class GithubTrendsService(
             GithubTrendingEntry(
                 trendDate = trendDate,
                 rank = repo.rank.toShort(),
+                previousRank = previousRankByRepo[repo.repoFullName],
                 repoFullName = repo.repoFullName,
                 repoUrl = repo.repoUrl,
                 description = repo.description,
@@ -134,7 +148,6 @@ class GithubTrendsService(
             )
         }
 
-        val retentionCutoffDate = trendDate.minusDays(RETENTION_DAYS.toLong())
         val summaryRetentionCutoff = now.minus(Duration.ofDays(RETENTION_DAYS.toLong()))
 
         // Hibernate는 동일 트랜잭션 내에서 INSERT를 DELETE보다 먼저 플러시할 수 있으므로,

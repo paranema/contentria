@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Calendar, ExternalLink, Flame, GitFork, SquarePen, Star } from 'lucide-react';
 import { getGithubTrends } from '@/features/curation/api/trends';
+import RankDeltaBadge from '@/features/curation/components/RankDeltaBadge';
 import { getMyProfileOrNull } from '@/features/member/api/profile';
 import { PATHS } from '@/shared/constants/paths';
 
@@ -128,13 +129,20 @@ export default async function GithubTrendsPage({
                 >
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="flex min-w-0 items-start gap-3.5">
-                      <span
-                        className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold tabular-nums ${
-                          isTop3 ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600'
-                        }`}
-                      >
-                        {item.rank}
-                      </span>
+                      <div className="mt-0.5 flex w-8 shrink-0 flex-col items-center gap-1.5">
+                        <span
+                          className={`flex h-7 w-7 items-center justify-center rounded-lg text-xs font-bold tabular-nums ${
+                            isTop3 ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600'
+                          }`}
+                        >
+                          {item.rank}
+                        </span>
+                        <RankDeltaBadge
+                          rank={item.rank}
+                          previousRank={item.previousRank}
+                          hasPreviousDate={trends.hasPreviousDate}
+                        />
+                      </div>
 
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">

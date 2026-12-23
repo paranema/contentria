@@ -97,11 +97,100 @@ class GithubTrendsServiceTest {
 
         val page = service.getDailyTrends(language = "Kotlin")
         assertThat(page.trendDate).isEqualTo(LocalDate.of(2026, 12, 23))
+        assertThat(page.hasPreviousDate).isFalse()
         assertThat(page.languages).containsExactly("Kotlin", "Python")
         assertThat(page.items).hasSize(1)
         assertThat(page.items[0].repoFullName).isEqualTo("fresh/repo")
+        assertThat(page.items[0].previousRank).isNull()
         assertThat(page.items[0].summaryKo).isEqualTo("신규 한국어 요약")
         assertThat(page.items[0].tags).containsExactly("Kotlin", "오픈소스")
+    }
+
+    @Test
+    fun `직전 수집일이 있으면 수집 시점에 previousRank를 미리 계산해 저장하고 hasPreviousDate를 반환한다`() {
+        val prevDate = LocalDate.of(2026, 12, 22)
+        val entries = mutableListOf(
+            GithubTrendingEntry(
+                trendDate = prevDate,
+                rank = 1,
+                repoFullName = "stay/first",
+                repoUrl = "https://github.com/stay/first",
+                description = "stay",
+                language = "Kotlin",
+                totalStars = 1000,
+                starsToday = 100,
+                forks = 10,
+                summaryKo = "유지 요약",
+                tags = "Kotlin",
+                createdAt = fixedInstant.minusSeconds(86400),
+            ),
+            GithubTrendingEntry(
+                trendDate = prevDate,
+                rank = 4,
+                repoFullName = "rise/up",
+                repoUrl = "https://github.com/rise/up",
+                description = "rise",
+                language = "Python",
+                totalStars = 2000,
+                starsToday = 200,
+                forks = 20,
+                summaryKo = "상승 요약",
+                tags = "Python",
+                createdAt = fixedInstant.minusSeconds(86400),
+            ),
+            GithubTrendingEntry(
+                trendDate = prevDate,
+                rank = 2,
+                repoFullName = "drop/down",
+                repoUrl = "https://github.com/drop/down",
+                description = "drop",
+                language = "Rust",
+                totalStars = 3000,
+                starsToday = 50,
+                forks = 30,
+                summaryKo = "하락 요약",
+                tags = "Rust",
+                createdAt = fixedInstant.minusSeconds(86400),
+            ),
+        )
+
+        val entryRepo = InMemoryEntryRepository(entries)
+        val summaryRepo = InMemorySummaryRepository(mutableMapOf())
+
+        val service = GithubTrendsService(
+            entryRepository = entryRepo,
+            summaryRepository = summaryRepo,
+            trendingFetcher = object : GithubTrendingFetcher {
+                override fun fetchDailyTrending() = listOf(
+                    FetchedTrendingRepo(1, "stay/first", "https://github.com/stay/first", "stay", "Kotlin", 1100, 100, 11),
+                    FetchedTrendingRepo(2, "rise/up", "https://github.com/rise/up", "rise", "Python", 2500, 500, 25),
+                    FetchedTrendingRepo(3, "brand/new", "https://github.com/brand/new", "new", "Go", 500, 400, 5),
+                    FetchedTrendingRepo(4, "drop/down", "https://github.com/drop/down", "drop", "Rust", 3050, 50, 31),
+                )
+            },
+            readmeFetcher = object : GithubReadmeFetcher {
+                override fun fetchReadmeSnippet(repoFullName: String, maxChars: Int) = null
+            },
+            summarizer = object : RepoSummarizer {
+                override fun summarize(target: RepoSummaryTarget): RepoSummaryResult? = null
+            },
+            transactions = noopTxTemplate,
+            clock = clock,
+        )
+
+        service.collectDaily(targetDate = LocalDate.of(2026, 12, 23))
+
+        val todayPage = service.getDailyTrends(date = LocalDate.of(2026, 12, 23))
+        assertThat(todayPage.hasPreviousDate).isTrue()
+        assertThat(todayPage.items.map { it.repoFullName to it.previousRank }).containsExactly(
+            "stay/first" to 1,
+            "rise/up" to 4,
+            "brand/new" to null,
+            "drop/down" to 2,
+        )
+
+        val firstDayPage = service.getDailyTrends(date = prevDate)
+        assertThat(firstDayPage.hasPreviousDate).isFalse()
     }
 
     private class InMemoryEntryRepository(
