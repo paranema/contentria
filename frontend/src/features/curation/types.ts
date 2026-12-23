@@ -44,3 +44,22 @@ export interface HackerNewsPage {
   categories: string[];
   items: HackerNewsItem[];
 }
+
+export interface PolicyNewsItem {
+  rank: number;
+  newsId: string;
+  title: string;
+  ministry: string;
+  articleUrl: string;
+  category: string;
+  summaryKo: string | null;
+  tags: string[];
+  publishedAt: string | null;
+}
+
+export interface PolicyNewsPage {
+  trendDate: string | null;
+  availableDates: string[];
+  categories: string[];
+  items: PolicyNewsItem[];
+}

@@ -5,12 +5,19 @@ import org.springframework.boot.context.properties.ConfigurationProperties
 @ConfigurationProperties("contentria.curation")
 data class CurationProperties(
     val github: Github = Github(),
+    val policyNews: PolicyNews = PolicyNews(),
     val llm: Llm = Llm(),
 ) {
     data class Github(
         val trendingUrl: String = "https://github.com/trending?since=daily",
         val apiBaseUrl: String = "https://api.github.com",
         val token: String = "",
+    )
+
+    /** 공공데이터포털 대한민국 정책브리핑 정책뉴스 API 설정입니다. */
+    data class PolicyNews(
+        val baseUrl: String = "https://apis.data.go.kr/1371000/policyNewsService2",
+        val apiKey: String = "",
     )
 
     /**
