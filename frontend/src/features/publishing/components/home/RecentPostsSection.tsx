@@ -38,7 +38,7 @@ interface RecentPostsSectionProps {
   posts: RecentPostCard[];
   filter?: HomeFeedFilter;
   isSignedIn?: boolean;
-  columns?: 2 | 3;
+  columns?: 2 | 3 | 4;
 }
 
 function avatarSrc(url: string): string {
@@ -61,13 +61,16 @@ export default function RecentPostsSection({
   posts,
   filter = 'all',
   isSignedIn = false,
-  columns = 2,
+  columns = 4,
 }: RecentPostsSectionProps) {
   const isVideoFilter = filter === 'video';
+  const isCompact = columns === 4;
   const gridClassName =
-    columns === 3
-      ? 'grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3'
-      : 'grid grid-cols-1 gap-5 sm:grid-cols-2';
+    columns === 4
+      ? 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+      : columns === 3
+        ? 'grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3'
+        : 'grid grid-cols-1 gap-5 sm:grid-cols-2';
 
   return (
     <section>
@@ -166,8 +169,12 @@ export default function RecentPostsSection({
                         src={post.thumbnailUrl}
                         alt={post.title}
                         fill
-                        priority={index < 3}
-                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 420px"
+                        priority={index < (isCompact ? 4 : 3)}
+                        sizes={
+                          isCompact
+                            ? '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw'
+                            : '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 420px'
+                        }
                         className="object-cover transition duration-300 group-hover:scale-[1.02]"
                       />
                     ) : (
@@ -197,8 +204,12 @@ export default function RecentPostsSection({
                   </div>
                 )}
 
-                <div className="flex flex-1 flex-col p-5">
-                  <div className="mb-3 flex items-center justify-between gap-2 text-xs text-gray-500">
+                <div className={`flex flex-1 flex-col ${isCompact ? 'p-4' : 'p-5'}`}>
+                  <div
+                    className={`flex items-center justify-between gap-2 text-xs text-gray-500 ${
+                      isCompact ? 'mb-2.5' : 'mb-3'
+                    }`}
+                  >
                     <div className="flex min-w-0 items-center gap-2">
                       <div className="relative flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-gray-100">
                         {post.authorPictureUrl ? (
@@ -215,26 +226,38 @@ export default function RecentPostsSection({
                       </div>
                       <span className="truncate font-medium text-gray-800">{displayAuthor}</span>
                     </div>
-                    <span className="max-w-[130px] shrink-0 truncate rounded-md border border-indigo-100/80 bg-indigo-50/50 px-2 py-0.5 font-mono text-[11px] font-medium text-indigo-700">
+                    <span
+                      className={`shrink-0 truncate rounded-md border border-indigo-100/80 bg-indigo-50/50 px-1.5 py-0.5 font-mono text-[11px] font-medium text-indigo-700 ${
+                        isCompact ? 'max-w-[104px]' : 'max-w-[130px]'
+                      }`}
+                    >
                       @{post.blogSlug}
                     </span>
                   </div>
 
-                  <h2 className="mb-2 line-clamp-2 break-keep text-lg font-bold leading-snug tracking-tight text-gray-900 transition-colors group-hover:text-indigo-600">
+                  <h2
+                    className={`line-clamp-2 break-keep font-bold leading-snug tracking-tight text-gray-900 transition-colors group-hover:text-indigo-600 ${
+                      isCompact ? 'mb-1.5 text-base' : 'mb-2 text-lg'
+                    }`}
+                  >
                     {post.title}
                   </h2>
 
                   {summaryText && (
                     <p
-                      className={`mb-5 break-keep text-sm leading-relaxed text-gray-600 ${
-                        hasMediaBanner ? 'line-clamp-2' : 'line-clamp-3'
-                      }`}
+                      className={`break-keep leading-relaxed text-gray-600 ${
+                        isCompact ? 'mb-4 text-xs' : 'mb-5 text-sm'
+                      } ${hasMediaBanner ? 'line-clamp-2' : 'line-clamp-3'}`}
                     >
                       {summaryText}
                     </p>
                   )}
 
-                  <div className="mt-auto flex items-center justify-between border-t border-gray-100 pt-3.5 text-xs text-gray-400">
+                  <div
+                    className={`mt-auto flex items-center justify-between border-t border-gray-100 text-xs text-gray-400 ${
+                      isCompact ? 'pt-3' : 'pt-3.5'
+                    }`}
+                  >
                     <span>{post.publishedAt ? formatPostDate(post.publishedAt) : ''}</span>
                     <div className="flex items-center gap-3 text-gray-500">
                       <span
