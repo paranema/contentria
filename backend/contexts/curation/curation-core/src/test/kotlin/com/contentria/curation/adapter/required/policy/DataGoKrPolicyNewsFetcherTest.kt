@@ -14,8 +14,8 @@ class DataGoKrPolicyNewsFetcherTest {
             <?xml version="1.0" encoding="UTF-8"?>
             <response>
               <header>
-                <resultCode>00</resultCode>
-                <resultMsg>NORMAL SERVICE.</resultMsg>
+                <resultCode>0</resultCode>
+                <resultMsg>NORMAL_SERVICE</resultMsg>
               </header>
               <body>
                 <NewsItem>
