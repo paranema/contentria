@@ -11,20 +11,20 @@ const SkeletonMain = () => {
           <div className="h-9 w-44 animate-pulse rounded-xl bg-gray-200" />
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
           {Array.from({ length: 8 }).map((_, index) => (
             <div
               key={index}
-              className="flex flex-col overflow-hidden rounded-2xl border border-gray-200/80 bg-white"
+              className="flex flex-row-reverse items-start gap-3.5 overflow-hidden rounded-2xl border border-gray-200/80 bg-white p-3.5 sm:flex-col sm:items-stretch sm:gap-0 sm:p-0"
             >
-              <div className="aspect-video w-full animate-pulse bg-gray-100" />
-              <div className="space-y-3 p-4">
+              <div className="mt-0.5 h-20 w-24 shrink-0 animate-pulse rounded-xl bg-gray-100 sm:mt-0 sm:aspect-video sm:h-auto sm:w-full sm:rounded-none" />
+              <div className="min-w-0 flex-1 space-y-2.5 sm:space-y-3 sm:p-4">
                 <div className="flex items-center gap-2">
-                  <div className="h-6 w-6 animate-pulse rounded-full bg-gray-200" />
-                  <div className="h-4 w-24 animate-pulse rounded bg-gray-200" />
+                  <div className="h-4 w-4 animate-pulse rounded-full bg-gray-200 sm:h-6 sm:w-6" />
+                  <div className="h-3.5 w-20 animate-pulse rounded bg-gray-200 sm:h-4 sm:w-24" />
                 </div>
-                <div className="h-5 w-4/5 animate-pulse rounded bg-gray-200" />
-                <div className="h-4 w-full animate-pulse rounded bg-gray-100" />
+                <div className="h-4 w-4/5 animate-pulse rounded bg-gray-200 sm:h-5" />
+                <div className="h-3.5 w-full animate-pulse rounded bg-gray-100 sm:h-4" />
               </div>
             </div>
           ))}

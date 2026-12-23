@@ -67,14 +67,14 @@ export default function RecentPostsSection({
   const isCompact = columns === 4;
   const gridClassName =
     columns === 4
-      ? 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+      ? 'grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4'
       : columns === 3
-        ? 'grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3'
-        : 'grid grid-cols-1 gap-5 sm:grid-cols-2';
+        ? 'grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3'
+        : 'grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5';
 
   return (
     <section>
-      <div className="mb-6 flex flex-col gap-4 border-b border-gray-200/80 pb-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mb-4 flex flex-col gap-3 border-b border-gray-200/80 pb-3.5 sm:mb-6 sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:pb-4">
         <div>
           <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-indigo-600">
             <Compass className="h-3.5 w-3.5" />
@@ -83,7 +83,7 @@ export default function RecentPostsSection({
           <h1 className="mt-1 text-xl font-bold tracking-tight text-gray-900 sm:text-2xl">
             {isVideoFilter ? '동영상이 담긴 최신 글' : '전체 블로그 최신 글'}
           </h1>
-          <p className="mt-1 break-keep text-sm text-gray-500">
+          <p className="mt-0.5 break-keep text-xs text-gray-500 sm:mt-1 sm:text-sm">
             {isVideoFilter
               ? '글과 고화질 영상을 함께 담아 발행된 포스트를 모아봅니다.'
               : '여러 블로거가 각자의 공간에서 새로 발행한 이야기를 모아봅니다.'}
@@ -160,10 +160,10 @@ export default function RecentPostsSection({
               <Link
                 key={post.postId}
                 href={`/@${post.blogSlug}/${post.slug}`}
-                className="group flex flex-col overflow-hidden rounded-2xl border border-gray-200/80 bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md"
+                className="group flex flex-row-reverse items-start gap-3.5 overflow-hidden rounded-2xl border border-gray-200/80 bg-white p-3.5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md sm:flex-col sm:items-stretch sm:gap-0 sm:p-0"
               >
                 {hasMediaBanner && (
-                  <div className="relative aspect-video w-full overflow-hidden border-b border-gray-100 bg-slate-100">
+                  <div className="relative mt-0.5 h-20 w-24 shrink-0 overflow-hidden rounded-xl border border-gray-100 bg-slate-100 sm:mt-0 sm:aspect-video sm:h-auto sm:w-full sm:rounded-none sm:border-x-0 sm:border-b sm:border-t-0">
                     {post.thumbnailUrl ? (
                       <Image
                         src={post.thumbnailUrl}
@@ -172,14 +172,14 @@ export default function RecentPostsSection({
                         priority={index < (isCompact ? 4 : 3)}
                         sizes={
                           isCompact
-                            ? '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw'
-                            : '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 420px'
+                            ? '(max-width: 640px) 96px, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw'
+                            : '(max-width: 640px) 96px, (max-width: 1024px) 50vw, 420px'
                         }
                         className="object-cover transition duration-300 group-hover:scale-[1.02]"
                       />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-800 to-slate-900 text-slate-400">
-                        <Film className="h-8 w-8" />
+                        <Film className="h-6 w-6 sm:h-8 sm:w-8" />
                       </div>
                     )}
 
@@ -188,13 +188,13 @@ export default function RecentPostsSection({
                         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
                         {post.isVideoReady && (
                           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition duration-200 group-hover:scale-110 group-hover:bg-indigo-600/90">
-                              <Play className="ml-0.5 h-5 w-5 fill-current" />
+                            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition duration-200 group-hover:scale-110 group-hover:bg-indigo-600/90 sm:h-11 sm:w-11">
+                              <Play className="ml-0.5 h-3.5 w-3.5 fill-current sm:h-5 sm:w-5" />
                             </span>
                           </div>
                         )}
-                        <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-md bg-black/75 px-2 py-0.5 font-mono text-[11px] font-medium text-white backdrop-blur-sm">
-                          <Play className="h-2.5 w-2.5 fill-current" />
+                        <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-0.5 rounded-md bg-black/75 px-1.5 py-0.5 font-mono text-[10px] font-medium text-white backdrop-blur-sm sm:bottom-2.5 sm:right-2.5 sm:gap-1 sm:px-2 sm:text-[11px]">
+                          <Play className="h-2 w-2 fill-current sm:h-2.5 sm:w-2.5" />
                           {post.isVideoReady
                             ? formatDuration(post.videoDurationMs)
                             : '동영상 준비 중'}
@@ -204,14 +204,14 @@ export default function RecentPostsSection({
                   </div>
                 )}
 
-                <div className={`flex flex-1 flex-col ${isCompact ? 'p-4' : 'p-5'}`}>
+                <div className={`flex min-w-0 flex-1 flex-col ${isCompact ? 'sm:p-4' : 'sm:p-5'}`}>
                   <div
-                    className={`flex items-center justify-between gap-2 text-xs text-gray-500 ${
-                      isCompact ? 'mb-2.5' : 'mb-3'
+                    className={`mb-1.5 flex items-center justify-between gap-2 text-[11px] text-gray-500 sm:text-xs ${
+                      isCompact ? 'sm:mb-2.5' : 'sm:mb-3'
                     }`}
                   >
-                    <div className="flex min-w-0 items-center gap-2">
-                      <div className="relative flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-gray-100">
+                    <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+                      <div className="relative flex h-4 w-4 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-gray-100 sm:h-6 sm:w-6">
                         {post.authorPictureUrl ? (
                           <Image
                             src={avatarSrc(post.authorPictureUrl)}
@@ -221,14 +221,16 @@ export default function RecentPostsSection({
                             className="object-cover"
                           />
                         ) : (
-                          <User className="h-3.5 w-3.5 text-gray-500" />
+                          <User className="h-2.5 w-2.5 text-gray-500 sm:h-3.5 sm:w-3.5" />
                         )}
                       </div>
                       <span className="truncate font-medium text-gray-800">{displayAuthor}</span>
                     </div>
                     <span
-                      className={`shrink-0 truncate rounded-md border border-indigo-100/80 bg-indigo-50/50 px-1.5 py-0.5 font-mono text-[11px] font-medium text-indigo-700 ${
-                        isCompact ? 'max-w-[104px]' : 'max-w-[130px]'
+                      className={`shrink-0 truncate rounded-md border border-indigo-100/80 bg-indigo-50/50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-indigo-700 sm:text-[11px] ${
+                        isCompact
+                          ? 'max-w-[92px] sm:max-w-[104px]'
+                          : 'max-w-[92px] sm:max-w-[130px]'
                       }`}
                     >
                       @{post.blogSlug}
@@ -236,8 +238,8 @@ export default function RecentPostsSection({
                   </div>
 
                   <h2
-                    className={`line-clamp-2 break-keep font-bold leading-snug tracking-tight text-gray-900 transition-colors group-hover:text-indigo-600 ${
-                      isCompact ? 'mb-1.5 text-base' : 'mb-2 text-lg'
+                    className={`mb-1 line-clamp-2 break-keep text-[15px] font-bold leading-snug tracking-tight text-gray-900 transition-colors group-hover:text-indigo-600 ${
+                      isCompact ? 'sm:mb-1.5 sm:text-base' : 'sm:mb-2 sm:text-lg'
                     }`}
                   >
                     {post.title}
@@ -245,8 +247,8 @@ export default function RecentPostsSection({
 
                   {summaryText && (
                     <p
-                      className={`break-keep leading-relaxed text-gray-600 ${
-                        isCompact ? 'mb-4 text-xs' : 'mb-5 text-sm'
+                      className={`mb-2.5 break-keep text-xs leading-relaxed text-gray-600 ${
+                        isCompact ? 'sm:mb-4 sm:text-xs' : 'sm:mb-5 sm:text-sm'
                       } ${hasMediaBanner ? 'line-clamp-2' : 'line-clamp-3'}`}
                     >
                       {summaryText}
@@ -254,8 +256,8 @@ export default function RecentPostsSection({
                   )}
 
                   <div
-                    className={`mt-auto flex items-center justify-between border-t border-gray-100 text-xs text-gray-400 ${
-                      isCompact ? 'pt-3' : 'pt-3.5'
+                    className={`mt-auto flex items-center justify-between text-[11px] text-gray-400 sm:border-t sm:border-gray-100 sm:text-xs ${
+                      isCompact ? 'sm:pt-3' : 'sm:pt-3.5'
                     }`}
                   >
                     <span>{post.publishedAt ? formatPostDate(post.publishedAt) : ''}</span>
