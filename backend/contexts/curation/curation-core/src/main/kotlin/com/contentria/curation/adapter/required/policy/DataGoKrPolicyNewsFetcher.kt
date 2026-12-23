@@ -65,7 +65,7 @@ class DataGoKrPolicyNewsFetcher(
     internal fun parseXml(xml: String, limit: Int): List<FetchedPolicyNews> {
         val doc = Jsoup.parse(xml, "", Parser.xmlParser())
         val resultCode = doc.selectFirst("header > resultCode")?.text()?.trim()
-        if (!resultCode.isNullOrBlank() && resultCode != "00") {
+        if (!resultCode.isNullOrBlank() && resultCode !in SUCCESS_RESULT_CODES) {
             val resultMsg = doc.selectFirst("header > resultMsg")?.text()?.trim().orEmpty()
             log.warn("Policy news API returned non-success resultCode={} ({})", resultCode, resultMsg)
             return emptyList()
@@ -138,6 +138,7 @@ class DataGoKrPolicyNewsFetcher(
     }
 
     companion object {
+        private val SUCCESS_RESULT_CODES = setOf("0", "00")
         private const val USER_AGENT = "ContentriaCurationBot/1.0 (+https://www.contentria.com)"
         private const val DEFAULT_MINISTRY = "대한민국 정부"
         private const val FALLBACK_VIEW_URL = "https://www.korea.kr/news/policyNewsView.do?newsId="
