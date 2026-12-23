@@ -20,10 +20,11 @@ export default function AuthFormCard({ title, children }: AuthFormCardProps) {
           <Image
             src="/contentria-icon.png"
             alt=""
-            width={500}
-            height={500}
+            width={96}
+            height={96}
             className="h-24 w-24 object-contain"
             priority
+            decoding="sync"
           />
         </Link>
       </div>
