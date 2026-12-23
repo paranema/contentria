@@ -1,11 +1,8 @@
 import GuestPlatformBanner from '@/app/(home)/_components/GuestPlatformBanner';
-import MemberHomeSidebar from '@/app/(home)/_components/MemberHomeSidebar';
 import { getHomeFeedPosts } from '@/app/_composition/posts';
 import { getGithubTrends } from '@/features/curation/api/trends';
 import GithubTrendsHomeSection from '@/features/curation/components/GithubTrendsHomeSection';
-import { getCounts, getMySubscriptions } from '@/features/interaction/api/interactions';
 import { getMyProfileOrNull } from '@/features/member/api/profile';
-import { getMyBlogs } from '@/features/publishing/api/blogs';
 import RecentPostsSection, {
   HomeFeedFilter,
 } from '@/features/publishing/components/home/RecentPostsSection';
@@ -14,9 +11,9 @@ import RecentPostsSection, {
 const HOME_FEED_LIMIT = 12;
 
 /**
- * 플랫폼 홈 화면입니다.
- * 비로그인 방문자에게는 상단 배너 아래 3열 전체 폭 탐색 피드를 제공하고,
- * 로그인 회원에게는 좌측 2열 탐색 피드와 우측 내 블로그·구독 사이드바를 제공합니다.
+ * 플랫폼 통합 홈 화면입니다.
+ * 비로그인 방문자에게는 상단 소개 배너를 함께 표시하고,
+ * 모든 사용자에게 전체 폭(max-w-7xl) 기반의 GitHub 트렌드 Top 10과 4열 블로그 최신 글 피드를 제공합니다.
  */
 export default async function HomePage({
   searchParams,
@@ -32,50 +29,19 @@ export default async function HomePage({
     getGithubTrends({ limit: 10 }),
   ]);
 
-  let sidebar: React.ReactNode = null;
-
-  if (user) {
-    const [blogs, subscriptions] = await Promise.all([
-      getMyBlogs().catch(() => []),
-      getMySubscriptions().catch(() => []),
-    ]);
-    const subscribedBlogIds = subscriptions.slice(0, 5).map((sub) => sub.blogId);
-    const subscriberCounts: Record<string, number> =
-      subscribedBlogIds.length > 0
-        ? (
-            await getCounts({ blogIds: subscribedBlogIds }).catch(() => ({
-              likes: {},
-              comments: {},
-              subscribers: {} as Record<string, number>,
-            }))
-          ).subscribers
-        : {};
-
-    sidebar = (
-      <MemberHomeSidebar
-        user={user}
-        blogs={blogs}
-        subscriptions={subscriptions}
-        subscriberCounts={subscriberCounts}
-      />
-    );
-  }
-
   return (
     <div className="bg-gray-50/40 py-8 md:py-10">
-      <div className="mx-auto max-w-6xl px-6">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
         {!user && <GuestPlatformBanner />}
 
         <GithubTrendsHomeSection page={trends} />
 
-        {sidebar ? (
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_300px] lg:gap-10">
-            <RecentPostsSection posts={feed.posts} filter={filter} isSignedIn columns={2} />
-            {sidebar}
-          </div>
-        ) : (
-          <RecentPostsSection posts={feed.posts} filter={filter} isSignedIn={false} columns={3} />
-        )}
+        <RecentPostsSection
+          posts={feed.posts}
+          filter={filter}
+          isSignedIn={Boolean(user)}
+          columns={4}
+        />
       </div>
     </div>
   );
