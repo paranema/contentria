@@ -12,7 +12,7 @@ patches:
 
 images:
   - name: ghcr.io/paranema/contentria-api
-    newTag: sha-e544f1076e69
+    newTag: sha-6543f5417f2f
 
 replicas:
   - name: contentria-backend-api
