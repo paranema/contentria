@@ -10,6 +10,7 @@
 | 0002 | [리프레시 토큰 동시 갱신 처리 및 유예 구간 보류](0002-refresh-token-concurrent-refresh.md) | Accepted | `member`      |
 | 0003 | [게시글 마크다운 본문의 PostgreSQL 저장 유지](0003-post-markdown-storage-in-postgresql.md) | Accepted | `publishing`  |
 | 0004 | [GitHub Trending 일간 큐레이션 배치와 LLM 출력 포트 설계](0004-curation-github-trends-batch-and-llm-port.md) | Accepted | `curation`    |
+| 0005 | [Hacker News 공식 REST API 수집과 공개 메타 기반 요약 및 순위 변동 사전 저장](0005-curation-hacker-news-api-and-meta-summary.md) | Accepted | `curation`    |
 
 ## 관리 원칙
 

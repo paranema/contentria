@@ -16,10 +16,12 @@ export default function HomeHeader() {
   const { data: user } = useMyProfile();
   const pathname = usePathname();
   const isTrends = pathname?.startsWith(PATHS.TRENDS) ?? false;
+  const isNews = pathname?.startsWith(PATHS.NEWS) ?? false;
 
   const navItems = [
-    { href: PATHS.HOME, label: '홈', active: !isTrends },
+    { href: PATHS.HOME, label: '홈', active: !isTrends && !isNews },
     { href: PATHS.TRENDS, label: 'GitHub 트렌드', active: isTrends },
+    { href: PATHS.NEWS, label: '개발 뉴스', active: isNews },
   ];
 
   return (

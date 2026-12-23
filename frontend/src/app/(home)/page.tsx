@@ -1,7 +1,8 @@
 import GuestPlatformBanner from '@/app/(home)/_components/GuestPlatformBanner';
 import { getHomeFeedPosts } from '@/app/_composition/posts';
+import { getHackerNews } from '@/features/curation/api/news';
 import { getGithubTrends } from '@/features/curation/api/trends';
-import GithubTrendsHomeSection from '@/features/curation/components/GithubTrendsHomeSection';
+import HomeCurationSection from '@/features/curation/components/HomeCurationSection';
 import { getMyProfileOrNull } from '@/features/member/api/profile';
 import RecentPostsSection, {
   HomeFeedFilter,
@@ -13,7 +14,7 @@ const HOME_FEED_LIMIT = 12;
 /**
  * 플랫폼 통합 홈 화면입니다.
  * 비로그인 방문자에게는 상단 소개 배너를 함께 표시하고,
- * 모든 사용자에게 전체 폭(max-w-7xl) 기반의 GitHub 트렌드 Top 10과 4열 블로그 최신 글 피드를 제공합니다.
+ * 모든 사용자에게 전체 폭(max-w-7xl) 기반의 일간 IT 큐레이션(GitHub 트렌드 · 개발 뉴스)과 4열 블로그 최신 글 피드를 제공합니다.
  */
 export default async function HomePage({
   searchParams,
@@ -23,10 +24,11 @@ export default async function HomePage({
   const { filter: rawFilter } = await searchParams;
   const filter: HomeFeedFilter = rawFilter === 'video' ? 'video' : 'all';
 
-  const [user, feed, trends] = await Promise.all([
+  const [user, feed, trends, news] = await Promise.all([
     getMyProfileOrNull(),
     getHomeFeedPosts({ limit: HOME_FEED_LIMIT, hasVideo: filter === 'video' }),
     getGithubTrends({ limit: 10 }),
+    getHackerNews({ limit: 10 }),
   ]);
 
   return (
@@ -34,7 +36,7 @@ export default async function HomePage({
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         {!user && <GuestPlatformBanner />}
 
-        <GithubTrendsHomeSection page={trends} />
+        <HomeCurationSection trends={trends} news={news} />
 
         <RecentPostsSection
           posts={feed.posts}
