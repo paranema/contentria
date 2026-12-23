@@ -30,6 +30,9 @@ class GithubTrendingEntry(
     @Column(name = "rank", nullable = false)
     val rank: Short,
 
+    @Column(name = "previous_rank")
+    val previousRank: Short? = null,
+
     @Column(name = "repo_full_name", nullable = false, length = 255)
     val repoFullName: String,
 

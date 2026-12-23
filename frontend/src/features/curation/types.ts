@@ -1,5 +1,6 @@
 export interface GithubTrendItem {
   rank: number;
+  previousRank?: number | null;
   repoFullName: string;
   repoUrl: string;
   description: string | null;
@@ -13,6 +14,7 @@ export interface GithubTrendItem {
 
 export interface GithubTrendsPage {
   trendDate: string | null;
+  hasPreviousDate?: boolean;
   availableDates: string[];
   languages: string[];
   items: GithubTrendItem[];

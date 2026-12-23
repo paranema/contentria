@@ -14,6 +14,7 @@ interface CollectGithubTrendsUseCase {
 
 data class GithubTrendsPage(
     val trendDate: LocalDate?,
+    val hasPreviousDate: Boolean = false,
     val availableDates: List<LocalDate>,
     val languages: List<String>,
     val items: List<GithubTrendItem>,
@@ -21,6 +22,7 @@ data class GithubTrendsPage(
 
 data class GithubTrendItem(
     val rank: Int,
+    val previousRank: Int? = null,
     val repoFullName: String,
     val repoUrl: String,
     val description: String?,

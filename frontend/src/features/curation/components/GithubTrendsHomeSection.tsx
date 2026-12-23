@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowRight, ExternalLink, Flame, Star } from 'lucide-react';
 import { PATHS } from '@/shared/constants/paths';
 import { GithubTrendsPage } from '../types';
+import RankDeltaBadge from './RankDeltaBadge';
 
 interface GithubTrendsHomeSectionProps {
   page: GithubTrendsPage;
@@ -59,15 +60,22 @@ export default function GithubTrendsHomeSection({ page }: GithubTrendsHomeSectio
               rel="noopener noreferrer"
               className="group flex items-start gap-3 rounded-xl border border-gray-100 bg-gray-50/50 px-3.5 py-2.5 transition-colors hover:border-indigo-200 hover:bg-indigo-50/30"
             >
-              <span
-                className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-bold tabular-nums ${
-                  isTop3
-                    ? 'bg-indigo-600 text-white'
-                    : 'bg-white text-gray-500 ring-1 ring-inset ring-gray-200'
-                }`}
-              >
-                {item.rank}
-              </span>
+              <div className="mt-0.5 flex w-7 shrink-0 flex-col items-center gap-1">
+                <span
+                  className={`flex h-6 w-6 items-center justify-center rounded-md text-xs font-bold tabular-nums ${
+                    isTop3
+                      ? 'bg-indigo-600 text-white'
+                      : 'bg-white text-gray-500 ring-1 ring-inset ring-gray-200'
+                  }`}
+                >
+                  {item.rank}
+                </span>
+                <RankDeltaBadge
+                  rank={item.rank}
+                  previousRank={item.previousRank}
+                  hasPreviousDate={page.hasPreviousDate}
+                />
+              </div>
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">

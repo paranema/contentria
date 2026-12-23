@@ -3,6 +3,7 @@ import { GithubTrendsPage } from '../types';
 
 const EMPTY_TRENDS_PAGE: GithubTrendsPage = {
   trendDate: null,
+  hasPreviousDate: false,
   availableDates: [],
   languages: [],
   items: [],
