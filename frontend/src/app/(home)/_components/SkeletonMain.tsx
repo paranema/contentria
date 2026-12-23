@@ -1,6 +1,28 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+
+const SKELETON_DELAY_MS = 200;
+
+/**
+ * 홈·트렌드 전환 시 빠른 응답(200ms 미만)에서 스켈레톤이 번쩍이는 현상(Flash of Loading State)을 막기 위해
+ * 지연 후 부드럽게 노출하는 로딩 스켈레톤입니다.
+ */
 const SkeletonMain = () => {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setVisible(true), SKELETON_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   return (
-    <div className="bg-gray-50/40 py-8 md:py-10">
+    <div
+      aria-busy="true"
+      className={`min-h-[70vh] bg-gray-50/40 py-8 transition-opacity duration-150 md:py-10 ${
+        visible ? 'opacity-100' : 'opacity-0'
+      }`}
+    >
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="mb-6 flex flex-col gap-4 border-b border-gray-200/80 pb-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-2">
