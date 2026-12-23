@@ -6,18 +6,14 @@ Next.js App Router 기반의 Contentria 웹 프론트엔드입니다. 공개 블
 
 ## 기술 스택
 
-| 분류        | 기술                                              |
-| ----------- | ------------------------------------------------- |
-| 프레임워크  | Next.js 16 (App Router, Turbopack)                |
-| 언어        | TypeScript 7, React 19                            |
-| 스타일링    | Tailwind CSS 3                                    |
-| UI 컴포넌트 | shadcn/ui (Radix UI)                              |
-| 서버 상태   | TanStack Query 5                                  |
-| 폼 검증     | React Hook Form, Zod 4                            |
-| 에디터      | MDXEditor (CodeMirror)                            |
-| 마크다운    | `react-markdown`, `remark-gfm`, `rehype-sanitize` |
-| 영상 재생   | `hls.js`                                          |
-| 테스트      | Vitest                                            |
+| 분류         | 기술                                    |
+| ------------ | --------------------------------------- |
+| 프레임워크   | Next.js (App Router)                    |
+| 언어 · UI    | TypeScript, React                       |
+| 스타일링     | Tailwind CSS, shadcn/ui                 |
+| 상태 · 폼    | TanStack Query, React Hook Form, Zod    |
+| 에디터 · 영상 | MDXEditor, hls.js                      |
+| 테스트       | Vitest                                  |
 
 ## 프로젝트 구조
 
@@ -25,7 +21,7 @@ Next.js App Router 기반의 Contentria 웹 프론트엔드입니다. 공개 블
 
 ### 기능 모듈
 
-화면 코드는 백엔드의 7개 바운디드 컨텍스트와 1:1로 대응하는 기능 모듈로 분리되어 있습니다.
+화면 코드는 백엔드의 8개 바운디드 컨텍스트와 1:1로 대응하는 기능 모듈로 분리되어 있습니다.
 
 | 기능 모듈      | 담당 도메인                                                                               |
 | -------------- | ----------------------------------------------------------------------------------------- |
@@ -36,6 +32,7 @@ Next.js App Router 기반의 Contentria 웹 프론트엔드입니다. 공개 블
 | `media`        | 이미지·영상 직접 업로드, HLS 영상 재생 ([미디어 처리 설계](docs/engineering/media-handling.md)) |
 | `analytics`    | 방문 기록 수집, 통계 대시보드                                                             |
 | `coffeechat`   | 블로그별 커피챗 설정, 1:1 신청·수락·거절·종료 관리, SSE 실시간 채팅                       |
+| `curation`     | GitHub 트렌드 일간 순위·한국어 AI 요약·전일 대비 순위 변동 조회                           |
 
 ### 디렉터리 구조
 
@@ -83,4 +80,4 @@ npm test           # 단위 테스트 실행
 
 `Dockerfile`은 멀티 스테이지 빌드를 통해 Next.js `standalone` 결과물만 이미지에 포함하며, 보안을 위해 non-root 사용자(`1001:1001`)로 서버(포트 `3000`)를 실행합니다.
 
-`main` 브랜치에 프론트엔드 변경이 반영되면 GitHub Actions(`.github/workflows/frontend-images.yml`)가 정적 검사와 단위 테스트를 수행한 뒤 멀티 아키텍처 이미지를 `ghcr.io/paranema/contentria-frontend`에 게시합니다. 클러스터 배포는 `infra/gitops/03-services/contentria-frontend-web` 매니페스트를 통해 Argo CD가 동기화합니다.
+`main` 브랜치에 프론트엔드 변경이 반영되면 GitHub Actions(`.github/workflows/frontend-images.yml`)가 정적 검사와 단위 테스트를 수행한 뒤 `linux/amd64` 이미지를 `ghcr.io/paranema/contentria-frontend`에 게시합니다. 클러스터 배포는 `infra/gitops/03-services/contentria-frontend-web` 매니페스트를 통해 Argo CD가 동기화합니다.

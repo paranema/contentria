@@ -14,6 +14,7 @@
 | [media](docs/spec/contexts/media/README.md) (미디어)               | 헥사고날      | 이미지·영상 업로드, 파일 검증, HLS 변환, 게시글 연결 및 미사용 파일 정리      |
 | [analytics](docs/spec/contexts/analytics/README.md) (분석)         | 레이어드      | 방문 기록 수집, 일별 통계 집계, 조회수 관리                                   |
 | [coffeechat](docs/spec/contexts/coffeechat/README.md) (커피챗)     | 헥사고날      | 블로그별 커피챗 설정, 1:1 신청·수락·거절·종료 관리 및 실시간 메시지 대화      |
+| [curation](docs/adr/0004-curation-github-trends-batch-and-llm-port.md) (큐레이션) | 헥사고날      | GitHub Trending 일간 수집, AI 요약 캐싱, 전일 대비 순위 변동 저장 및 공개 조회 |
 
 컨텍스트 경계를 나눈 기준은 [docs/spec/02-bounded-contexts.md](docs/spec/02-bounded-contexts.md)에서, 컨텍스트별 내부 아키텍처 선정 이유는 [docs/engineering/02-context-architecture.md](docs/engineering/02-context-architecture.md)에서 확인할 수 있습니다.
 
@@ -56,10 +57,11 @@ backend/
 | `contexts:media:media-core`               | 라이브러리                   | `media-api`                                                                                          |
 | `contexts:analytics:analytics-core`       | 라이브러리                   | `analytics-api`, `publishing-api`                                                                    |
 | `contexts:coffeechat:coffeechat-core`     | 라이브러리                   | `coffeechat-api`, `member-api`, `publishing-api`, `interaction-api`, `messaging`                     |
-| `apps:api`                                | 실행 모듈 (API 서버)         | 7개 컨텍스트의 `-core`, `messaging`                                                                  |
-| `apps:batch`                              | 실행 모듈 (배치)             | `media-core`, `analytics-core`                                                                       |
+| `contexts:curation:curation-core`         | 라이브러리                   | `curation-api`                                                                                       |
+| `apps:api`                                | 실행 모듈 (API 서버)         | 8개 컨텍스트의 `-core`, `messaging`                                                                  |
+| `apps:batch`                              | 실행 모듈 (배치)             | `media-core`, `analytics-core`, `curation-core`                                                      |
 | `apps:worker`                             | 실행 모듈 (상주 워커)        | `media-core`                                                                                         |
-| `apps:migrator`                           | 실행 모듈 (마이그레이션 Job) | 7개 컨텍스트의 `-core` (마이그레이션 SQL만 참조, `runtimeOnly`)                                      |
+| `apps:migrator`                           | 실행 모듈 (마이그레이션 Job) | 8개 컨텍스트의 `-core` (마이그레이션 SQL만 참조, `runtimeOnly`)                                      |
 
 - 모든 `-core` 모듈은 `shared-kernel`을 기본으로 의존합니다.
 - `-core` 모듈끼리는 직접 의존할 수 없으며, 다른 컨텍스트를 참조할 때는 반드시 상대 컨텍스트의 `-api` 모듈만 의존해야 합니다. 이 규칙은 빌드 시 ArchUnit 테스트로 검증합니다.
@@ -79,7 +81,7 @@ backend/
 | 프로세스        | 역할                                                                                         | PostgreSQL 계정 (Role) | 외부 의존성                                                  |
 | --------------- | -------------------------------------------------------------------------------------------- | ---------------------- | ------------------------------------------------------------ |
 | `apps/api`      | HTTP API 제공, Outbox 이벤트 릴레이, 이벤트 소비                                             | `api_app`              | PostgreSQL, Kafka, Cloudflare R2, SMTP, Google OAuth         |
-| `apps/batch`    | 단발성 배치 작업 실행 (`mediaImageCleanup`, `mediaVideoCleanup`, `analyticsDailyStatistics`) | `batch_app`            | PostgreSQL, Cloudflare R2                                    |
+| `apps/batch`    | 단발성 배치 작업 실행 (`mediaImageCleanup`, `mediaVideoCleanup`, `analyticsDailyStatistics`, `curationGithubTrends`) | `batch_app`            | PostgreSQL, Cloudflare R2, GitHub, OpenAI API                |
 | `apps/worker`   | Cloudflare Queues에서 R2 업로드 이벤트 알림을 가져와(Pull) 영상을 HLS로 변환                 | `worker_app`           | PostgreSQL, Cloudflare R2, Cloudflare Queues, FFmpeg·FFprobe |
 | `apps/migrator` | 컨텍스트별 마이그레이션 전용 계정으로 Flyway 스키마 마이그레이션 실행                        | `<컨텍스트>_migrator`  | PostgreSQL                                                   |
 
