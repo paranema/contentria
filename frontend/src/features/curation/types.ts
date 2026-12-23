@@ -19,3 +19,28 @@ export interface GithubTrendsPage {
   languages: string[];
   items: GithubTrendItem[];
 }
+
+export interface HackerNewsItem {
+  rank: number;
+  previousRank?: number | null;
+  hnItemId: number;
+  titleEn: string;
+  titleKo: string | null;
+  articleUrl: string;
+  sourceDomain: string;
+  hnUrl: string;
+  score: number;
+  commentCount: number;
+  category: string;
+  summaryKo: string | null;
+  tags: string[];
+  postedAt: string | null;
+}
+
+export interface HackerNewsPage {
+  trendDate: string | null;
+  hasPreviousDate?: boolean;
+  availableDates: string[];
+  categories: string[];
+  items: HackerNewsItem[];
+}
