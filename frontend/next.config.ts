@@ -10,6 +10,13 @@ const nextConfig: NextConfig = {
   // 라우트 페이지로 인식할 파일 확장자를 지정합니다.
   pageExtensions: ['js', 'jsx', 'md', 'mdx', 'ts', 'tsx'],
 
+  // 동적 라우트(홈·트렌드 등) 탭 전환 시 매번 서버를 재요청해 스켈레톤이 깜빡이지 않도록 클라이언트 라우터 캐시를 30초 유지합니다.
+  experimental: {
+    staleTimes: {
+      dynamic: 30,
+    },
+  },
+
   // next/image 최적화에 허용할 외부 도메인(Google 프로필, 미디어 스토리지)과 반응형 크기를 설정합니다.
   images: {
     remotePatterns: [
