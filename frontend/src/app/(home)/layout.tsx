@@ -5,6 +5,8 @@ import { Metadata } from 'next';
 const HOME_DESCRIPTION =
   '글과 영상, 1:1 커피챗으로 생각을 기록하고 독자와 소통하는 블로그 플랫폼 Contentria(컨텐트리아)입니다.';
 
+// openGraph는 Next.js Metadata에서 얕은 병합(shallow merge)되므로 여기서 재선언하면
+// 루트 layout의 openGraph 및 app/opengraph-image.tsx(og:image)가 덮어씌워져 사라집니다.
 export const metadata: Metadata = {
   title: {
     absolute: 'Contentria',
@@ -12,11 +14,6 @@ export const metadata: Metadata = {
   description: HOME_DESCRIPTION,
   alternates: {
     canonical: 'https://www.contentria.com',
-  },
-  openGraph: {
-    title: 'Contentria',
-    description: HOME_DESCRIPTION,
-    url: 'https://www.contentria.com',
   },
 };
 
