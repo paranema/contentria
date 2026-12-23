@@ -138,6 +138,8 @@ contentria:
   curation:
     github:
       token: ${CURATION_GITHUB_TOKEN:}
+    policy-news:
+      api-key: ${DATA_GO_KR_SERVICE_KEY:}
     llm:
       base-url: ${CURATION_LLM_BASE_URL:https://api.openai.com/v1}
       api-key: ${OPENAI_API_KEY:}

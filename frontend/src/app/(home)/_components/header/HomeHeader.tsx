@@ -17,11 +17,13 @@ export default function HomeHeader() {
   const pathname = usePathname();
   const isTrends = pathname?.startsWith(PATHS.TRENDS) ?? false;
   const isNews = pathname?.startsWith(PATHS.NEWS) ?? false;
+  const isBriefing = pathname?.startsWith(PATHS.BRIEFING) ?? false;
 
   const navItems = [
-    { href: PATHS.HOME, label: '홈', active: !isTrends && !isNews },
+    { href: PATHS.HOME, label: '홈', active: !isTrends && !isNews && !isBriefing },
     { href: PATHS.TRENDS, label: 'GitHub 트렌드', active: isTrends },
     { href: PATHS.NEWS, label: '개발 뉴스', active: isNews },
+    { href: PATHS.BRIEFING, label: '정책 브리핑', active: isBriefing },
   ];
 
   return (
@@ -93,7 +95,7 @@ export default function HomeHeader() {
       {/* 모바일에서는 상단 바 혼잡과 세로 줄바꿈을 막기 위해 2단 네비게이션으로 분리합니다. */}
       <nav
         aria-label="주요 서비스 모바일"
-        className="border-t border-gray-100 bg-white/95 px-4 sm:hidden"
+        className="overflow-x-auto border-t border-gray-100 bg-white/95 px-4 sm:hidden"
       >
         <div className="flex items-center gap-1">
           {navItems.map((item) => (

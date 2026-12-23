@@ -11,6 +11,7 @@
 | 0003 | [게시글 마크다운 본문의 PostgreSQL 저장 유지](0003-post-markdown-storage-in-postgresql.md) | Accepted | `publishing`  |
 | 0004 | [GitHub Trending 일간 큐레이션 배치와 LLM 출력 포트 설계](0004-curation-github-trends-batch-and-llm-port.md) | Accepted | `curation`    |
 | 0005 | [Hacker News 공식 REST API 수집과 공개 메타 기반 요약 및 순위 변동 사전 저장](0005-curation-hacker-news-api-and-meta-summary.md) | Accepted | `curation`    |
+| 0006 | [공공데이터포털 대한민국 정책브리핑 OpenAPI 연동 및 중립 요약 설계](0006-curation-policy-news-data-go-kr-api.md) | Accepted | `curation`    |
 
 ## 관리 원칙
 

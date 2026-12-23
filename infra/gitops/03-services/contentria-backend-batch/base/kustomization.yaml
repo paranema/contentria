@@ -8,3 +8,4 @@ resources:
   - media-video-cleanup-cronjob.yaml
   - curation-github-trends-cronjob.yaml
   - curation-hacker-news-cronjob.yaml
+  - curation-policy-news-cronjob.yaml
