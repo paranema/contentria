@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ExternalLink, Flame, GitFork, Star } from 'lucide-react';
+import { Flame } from 'lucide-react';
 import { getGithubTrends } from '@/features/curation/api/trends';
 import CurationDatePicker from '@/features/curation/components/CurationDatePicker';
-import RankDeltaBadge from '@/features/curation/components/RankDeltaBadge';
+import GithubTrendsList from '@/features/curation/components/GithubTrendsList';
 import { PATHS } from '@/shared/constants/paths';
 
 export const metadata: Metadata = {
@@ -42,8 +42,8 @@ export default async function GithubTrendsPage({
               GitHub 트렌드
             </h1>
             <p className="mt-0.5 break-keep text-sm text-gray-500">
-              매일 오전 7시(KST) 수집되는 일간 인기 오픈소스 Top 25를 한국어 요약과 함께 최근 30일간
-              살펴볼 수 있습니다.
+              매일 오전 7시(KST) 수집되는 일간 인기 오픈소스 Top 25입니다. 항목을 클릭하면 등장
+              배경과 활용 사례를 확인할 수 있습니다.
             </p>
           </div>
 
@@ -97,88 +97,7 @@ export default async function GithubTrendsPage({
             </p>
           </div>
         ) : (
-          <ol className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200/80 bg-white shadow-sm">
-            {trends.items.map((item) => {
-              const isTop3 = item.rank <= 3;
-              const summary = item.summaryKo || item.description;
-
-              return (
-                <li
-                  key={item.repoFullName}
-                  className="px-4 py-3.5 transition-colors hover:bg-gray-50/70 sm:px-5"
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="mt-0.5 flex w-7 shrink-0 flex-col items-center gap-1">
-                      <span
-                        className={`flex h-6 w-6 items-center justify-center rounded-md text-xs font-bold tabular-nums ${
-                          isTop3 ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600'
-                        }`}
-                      >
-                        {item.rank}
-                      </span>
-                      <RankDeltaBadge
-                        rank={item.rank}
-                        previousRank={item.previousRank}
-                        hasPreviousDate={trends.hasPreviousDate}
-                      />
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                        <div className="flex min-w-0 flex-wrap items-center gap-2">
-                          <a
-                            href={item.repoUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 break-all text-sm font-bold text-gray-900 transition-colors hover:text-indigo-600 sm:text-[15px]"
-                          >
-                            <span>{item.repoFullName}</span>
-                            <ExternalLink className="h-3.5 w-3.5 shrink-0 text-gray-400" />
-                          </a>
-                          {item.language && (
-                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                              {item.language}
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="flex shrink-0 items-center gap-3 text-xs tabular-nums text-gray-500">
-                          <span className="inline-flex items-center gap-1 font-semibold text-amber-600">
-                            <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />+
-                            {item.starsToday.toLocaleString()} today
-                          </span>
-                          <span>★ {item.totalStars.toLocaleString()}</span>
-                          <span className="hidden items-center gap-0.5 sm:inline-flex">
-                            <GitFork className="h-3.5 w-3.5 text-gray-400" />
-                            {item.forks.toLocaleString()}
-                          </span>
-                        </div>
-                      </div>
-
-                      {summary && (
-                        <p className="mt-1 break-keep text-[13px] leading-relaxed text-gray-600">
-                          {summary}
-                        </p>
-                      )}
-
-                      {item.tags.length > 0 && (
-                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                          {item.tags.map((tag) => (
-                            <span
-                              key={tag}
-                              className="rounded-md bg-indigo-50/70 px-2 py-0.5 text-[11px] font-medium text-indigo-700"
-                            >
-                              #{tag}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
+          <GithubTrendsList items={trends.items} hasPreviousDate={trends.hasPreviousDate} />
         )}
       </div>
     </div>

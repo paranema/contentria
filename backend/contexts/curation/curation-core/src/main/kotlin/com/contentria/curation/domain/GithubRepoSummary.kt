@@ -19,6 +19,12 @@ class GithubRepoSummary(
     @Column(name = "summary_ko", nullable = false, columnDefinition = "TEXT")
     var summaryKo: String,
 
+    @Column(name = "background_ko", columnDefinition = "TEXT")
+    var backgroundKo: String? = null,
+
+    @Column(name = "use_cases", nullable = false, columnDefinition = "TEXT")
+    var useCases: String = "",
+
     @Column(name = "tags", nullable = false, columnDefinition = "TEXT")
     var tags: String,
 
@@ -28,8 +34,19 @@ class GithubRepoSummary(
     fun tagList(): List<String> =
         tags.split(',').map(String::trim).filter(String::isNotEmpty)
 
-    fun refresh(summaryKo: String, tags: List<String>, now: Instant) {
+    fun useCaseList(): List<String> =
+        useCases.split('\n').map(String::trim).filter(String::isNotEmpty)
+
+    fun refresh(
+        summaryKo: String,
+        backgroundKo: String?,
+        useCases: List<String>,
+        tags: List<String>,
+        now: Instant,
+    ) {
         this.summaryKo = summaryKo
+        this.backgroundKo = backgroundKo?.trim()?.takeIf(String::isNotEmpty)
+        this.useCases = GithubTrendingEntry.serializeUseCases(useCases)
         this.tags = GithubTrendingEntry.serializeTags(tags)
         this.summarizedAt = now
     }

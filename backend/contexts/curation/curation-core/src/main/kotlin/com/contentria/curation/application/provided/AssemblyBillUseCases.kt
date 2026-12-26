@@ -24,6 +24,7 @@ data class AssemblyBillItem(
     val billId: String,
     val billNo: String,
     val billName: String,
+    val easyTitle: String? = null,
     val proposer: String,
     val committee: String,
     val proposeDate: LocalDate?,

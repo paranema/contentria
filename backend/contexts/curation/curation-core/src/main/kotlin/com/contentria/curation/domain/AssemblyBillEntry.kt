@@ -39,6 +39,9 @@ class AssemblyBillEntry(
     @Column(name = "bill_name", nullable = false, columnDefinition = "TEXT")
     val billName: String,
 
+    @Column(name = "easy_title", columnDefinition = "TEXT")
+    val easyTitle: String? = null,
+
     @Column(name = "proposer", nullable = false, length = 255)
     val proposer: String,
 

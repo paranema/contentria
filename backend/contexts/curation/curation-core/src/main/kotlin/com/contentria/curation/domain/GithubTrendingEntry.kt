@@ -57,6 +57,12 @@ class GithubTrendingEntry(
     @Column(name = "summary_ko", columnDefinition = "TEXT")
     val summaryKo: String?,
 
+    @Column(name = "background_ko", columnDefinition = "TEXT")
+    val backgroundKo: String? = null,
+
+    @Column(name = "use_cases", nullable = false, columnDefinition = "TEXT")
+    val useCases: String = "",
+
     @Column(name = "tags", nullable = false, columnDefinition = "TEXT")
     val tags: String,
 
@@ -67,8 +73,15 @@ class GithubTrendingEntry(
     fun tagList(): List<String> =
         tags.split(',').map(String::trim).filter(String::isNotEmpty)
 
+    /** 줄바꿈으로 직렬화된 활용 사례 문자열을 정리된 목록으로 반환합니다. */
+    fun useCaseList(): List<String> =
+        useCases.split('\n').map(String::trim).filter(String::isNotEmpty)
+
     companion object {
         fun serializeTags(tags: List<String>): String =
             tags.map(String::trim).filter(String::isNotEmpty).distinct().take(3).joinToString(",")
+
+        fun serializeUseCases(items: List<String>): String =
+            items.map(String::trim).filter(String::isNotEmpty).distinct().take(3).joinToString("\n")
     }
 }

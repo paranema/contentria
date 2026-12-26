@@ -9,6 +9,8 @@ export interface GithubTrendItem {
   starsToday: number;
   forks: number;
   summaryKo: string | null;
+  backgroundKo?: string | null;
+  useCases?: string[];
   tags: string[];
 }
 
@@ -69,6 +71,7 @@ export interface AssemblyBillItem {
   billId: string;
   billNo: string;
   billName: string;
+  easyTitle?: string | null;
   proposer: string;
   committee: string;
   proposeDate: string | null;

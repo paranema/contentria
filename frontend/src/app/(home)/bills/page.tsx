@@ -135,8 +135,12 @@ export default async function AssemblyBillsPage({
                     rel="noopener noreferrer"
                     className="mt-2 block break-keep text-[15px] font-bold leading-snug text-gray-900 transition-colors hover:text-indigo-600"
                   >
-                    {item.billName}
+                    {item.easyTitle || item.billName}
                   </a>
+
+                  {item.easyTitle && (
+                    <p className="mt-0.5 break-keep text-xs text-gray-400">{item.billName}</p>
+                  )}
 
                   <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-gray-500">
                     <AssemblyTermBadge

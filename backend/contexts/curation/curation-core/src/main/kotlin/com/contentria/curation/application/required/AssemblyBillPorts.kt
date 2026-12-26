@@ -55,6 +55,7 @@ data class AssemblyBillSummaryTarget(
 )
 
 data class AssemblyBillSummaryResult(
+    val easyTitle: String? = null,
     val summaryKo: String,
     val category: String,
     val tags: List<String>,

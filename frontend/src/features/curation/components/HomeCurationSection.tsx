@@ -351,7 +351,7 @@ export default function HomeCurationSection({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate text-sm font-semibold text-gray-900 transition-colors group-hover:text-indigo-600">
-                      {item.billName}
+                      {item.easyTitle || item.billName}
                     </span>
                     <span className="shrink-0 truncate rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
                       {statusLabel}
