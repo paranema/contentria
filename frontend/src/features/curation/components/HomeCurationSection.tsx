@@ -230,9 +230,9 @@ export default function HomeCurationSection({
                     </span>
                     <span
                       title={`${item.totalStars.toLocaleString()} stars`}
-                      className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold tabular-nums text-amber-600"
+                      className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium tabular-nums text-gray-500"
                     >
-                      <Star className="h-3 w-3 fill-amber-400 text-amber-500" />
+                      <Star className="h-3 w-3 text-gray-400" />
                       {formatCompactCount(item.totalStars)}
                     </span>
                   </div>
@@ -241,7 +241,9 @@ export default function HomeCurationSection({
 
                   <div className="mt-1 flex items-center gap-2 text-[11px] text-gray-400">
                     {item.language && (
-                      <span className="font-medium text-gray-500">{item.language}</span>
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-700">
+                        {item.language}
+                      </span>
                     )}
                     <ExternalLink className="ml-auto h-3 w-3 opacity-0 transition-opacity group-hover:opacity-100" />
                   </div>
