@@ -14,6 +14,7 @@ import {
   Star,
 } from 'lucide-react';
 import { PATHS } from '@/shared/constants/paths';
+import { simplifyCommittee, simplifyProcResult } from '../lib/assemblyTerms';
 import { AssemblyBillPage, GithubTrendsPage, HackerNewsPage, PolicyNewsPage } from '../types';
 import RankDeltaBadge from './RankDeltaBadge';
 
@@ -335,7 +336,9 @@ export default function HomeCurationSection({
       ) : (
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
           {assemblyBills.items.map((item) => {
-            const summary = item.summaryKo || `${item.proposer} 발의 · ${item.committee}`;
+            const committeeLabel = simplifyCommittee(item.committee).label;
+            const statusLabel = simplifyProcResult(item.procResult).label;
+            const summary = item.summaryKo || `${item.proposer} 발의 · ${committeeLabel}`;
 
             return (
               <a
@@ -350,8 +353,8 @@ export default function HomeCurationSection({
                     <span className="truncate text-sm font-semibold text-gray-900 transition-colors group-hover:text-indigo-600">
                       {item.billName}
                     </span>
-                    <span className="shrink-0 truncate rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
-                      {item.procResult}
+                    <span className="shrink-0 truncate rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                      {statusLabel}
                     </span>
                   </div>
 
@@ -361,7 +364,7 @@ export default function HomeCurationSection({
                     <span className="rounded bg-indigo-50/80 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700">
                       {item.category}
                     </span>
-                    <span className="truncate font-medium text-gray-500">{item.committee}</span>
+                    <span className="truncate font-medium text-gray-500">{committeeLabel}</span>
                     <span className="hidden truncate sm:inline">{item.proposer}</span>
                     <ExternalLink className="ml-auto h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
                   </div>
