@@ -6,6 +6,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties
 data class CurationProperties(
     val github: Github = Github(),
     val policyNews: PolicyNews = PolicyNews(),
+    val assembly: Assembly = Assembly(),
     val llm: Llm = Llm(),
 ) {
     data class Github(
@@ -18,6 +19,13 @@ data class CurationProperties(
     data class PolicyNews(
         val baseUrl: String = "https://apis.data.go.kr/1371000/policyNewsService2",
         val apiKey: String = "",
+    )
+
+    /** 대한민국 국회 열린국회정보 Open API 설정입니다. */
+    data class Assembly(
+        val baseUrl: String = "https://open.assembly.go.kr/portal/openapi",
+        val apiKey: String = "",
+        val age: Int = 22,
     )
 
     /**

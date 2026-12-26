@@ -9,3 +9,4 @@ resources:
   - curation-github-trends-cronjob.yaml
   - curation-hacker-news-cronjob.yaml
   - curation-policy-news-cronjob.yaml
+  - curation-assembly-bills-cronjob.yaml

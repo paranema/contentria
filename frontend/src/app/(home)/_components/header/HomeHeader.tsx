@@ -18,12 +18,14 @@ export default function HomeHeader() {
   const isTrends = pathname?.startsWith(PATHS.TRENDS) ?? false;
   const isNews = pathname?.startsWith(PATHS.NEWS) ?? false;
   const isBriefing = pathname?.startsWith(PATHS.BRIEFING) ?? false;
+  const isBills = pathname?.startsWith(PATHS.BILLS) ?? false;
 
   const navItems = [
-    { href: PATHS.HOME, label: '홈', active: !isTrends && !isNews && !isBriefing },
+    { href: PATHS.HOME, label: '홈', active: !isTrends && !isNews && !isBriefing && !isBills },
     { href: PATHS.TRENDS, label: 'GitHub 트렌드', active: isTrends },
     { href: PATHS.NEWS, label: '개발 뉴스', active: isNews },
     { href: PATHS.BRIEFING, label: '정책 브리핑', active: isBriefing },
+    { href: PATHS.BILLS, label: '국회 법안', active: isBills },
   ];
 
   return (
