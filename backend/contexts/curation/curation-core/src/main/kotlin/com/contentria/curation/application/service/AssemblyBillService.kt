@@ -67,6 +67,7 @@ class AssemblyBillService(
                     billId = entry.billId,
                     billNo = entry.billNo,
                     billName = entry.billName,
+                    easyTitle = entry.easyTitle,
                     proposer = entry.proposer,
                     committee = entry.committee,
                     proposeDate = entry.proposeDate,
@@ -114,6 +115,7 @@ class AssemblyBillService(
             val summary = if (cached != null) {
                 cachedSummaryCount++
                 AssemblyBillSummaryResult(
+                    easyTitle = cached.easyTitle,
                     summaryKo = cached.summaryKo,
                     category = cached.category,
                     tags = cached.tagList(),
@@ -133,6 +135,7 @@ class AssemblyBillService(
                 billId = bill.billId,
                 billNo = bill.billNo,
                 billName = bill.billName,
+                easyTitle = summary?.easyTitle,
                 proposer = bill.proposer,
                 committee = bill.committee,
                 proposeDate = bill.proposeDate,
@@ -197,12 +200,13 @@ class AssemblyBillService(
         transactions.executeWithoutResult {
             val existing = summaryRepository.findByBillId(billId)
             if (existing != null) {
-                existing.refresh(result.summaryKo, result.category, result.tags, now)
+                existing.refresh(result.easyTitle, result.summaryKo, result.category, result.tags, now)
                 summaryRepository.save(existing)
             } else {
                 summaryRepository.save(
                     AssemblyBillSummary(
                         billId = billId,
+                        easyTitle = result.easyTitle,
                         summaryKo = result.summaryKo,
                         category = AssemblyBillEntry.normalizeCategory(result.category),
                         tags = AssemblyBillEntry.serializeTags(result.tags),

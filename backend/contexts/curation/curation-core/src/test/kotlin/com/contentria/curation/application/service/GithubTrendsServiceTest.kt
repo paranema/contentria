@@ -79,7 +79,12 @@ class GithubTrendsServiceTest {
             summarizer = object : RepoSummarizer {
                 override fun summarize(target: RepoSummaryTarget): RepoSummaryResult {
                     summarizeCalls++
-                    return RepoSummaryResult("신규 한국어 요약", listOf("Kotlin", "오픈소스"))
+                    return RepoSummaryResult(
+                        summaryKo = "신규 한국어 요약",
+                        backgroundKo = "기존 도구들의 설정 복잡도를 줄이기 위해 등장한 프로젝트입니다.",
+                        useCases = listOf("백엔드 개발자", "CI 자동화 팀"),
+                        tags = listOf("Kotlin", "오픈소스"),
+                    )
                 }
             },
             transactions = noopTxTemplate,
@@ -103,6 +108,8 @@ class GithubTrendsServiceTest {
         assertThat(page.items[0].repoFullName).isEqualTo("fresh/repo")
         assertThat(page.items[0].previousRank).isNull()
         assertThat(page.items[0].summaryKo).isEqualTo("신규 한국어 요약")
+        assertThat(page.items[0].backgroundKo).contains("설정 복잡도")
+        assertThat(page.items[0].useCases).containsExactly("백엔드 개발자", "CI 자동화 팀")
         assertThat(page.items[0].tags).containsExactly("Kotlin", "오픈소스")
     }
 

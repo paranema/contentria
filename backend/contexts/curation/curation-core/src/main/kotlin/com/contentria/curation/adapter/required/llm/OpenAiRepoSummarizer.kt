@@ -75,13 +75,26 @@ class OpenAiRepoSummarizer(
             val summaryKo = payload.path("summaryKo").asText("").trim()
             if (summaryKo.isBlank()) return null
 
+            val backgroundKo = payload.path("backgroundKo").asText("").trim().takeIf(String::isNotEmpty)
+            val useCasesNode = payload.path("useCases")
+            val useCases = if (useCasesNode.isArray) {
+                useCasesNode.mapNotNull { it.asText("").trim().takeIf(String::isNotEmpty) }.take(3)
+            } else {
+                emptyList()
+            }
+
             val tagsNode = payload.path("tags")
             val tags = if (tagsNode.isArray) {
                 tagsNode.mapNotNull { it.asText("").trim().takeIf(String::isNotEmpty) }.take(3)
             } else {
                 emptyList()
             }
-            RepoSummaryResult(summaryKo = summaryKo, tags = tags)
+            RepoSummaryResult(
+                summaryKo = summaryKo,
+                backgroundKo = backgroundKo,
+                useCases = useCases,
+                tags = tags,
+            )
         } catch (ex: Exception) {
             log.warn("Failed to parse LLM summary response: {}", ex.message)
             null
@@ -93,11 +106,15 @@ class OpenAiRepoSummarizer(
             당신은 개발자용 오픈소스 큐레이션 에디터입니다.
             주어진 GitHub 저장소 정보를 바탕으로 다음 JSON 객체만 응답하세요.
             {
-              "summaryKo": "한국어로 2~3문장(120~200자)의 간결하고 객관적인 소개. 무엇을 하는 프로젝트인지와 핵심 특징을 담습니다.",
+              "summaryKo": "한국어로 1~2문장(90~150자)의 간결하고 객관적인 핵심 소개. 목록 카드에서 한눈에 파악할 수 있게 무엇을 하는 프로젝트인지 정리합니다.",
+              "backgroundKo": "한국어로 2~3문장(140~240자). 기존에 어떤 불편이나 한계가 있어서 이 오픈소스가 등장했고, 어떤 방식으로 문제를 해결하는지 맥락을 설명합니다.",
+              "useCases": ["주요 활용 사례 또는 추천 대상 1 (짧은 한 문장)", "주요 활용 사례 또는 추천 대상 2 (짧은 한 문장)"],
               "tags": ["핵심키워드1", "핵심키워드2", "핵심키워드3"]
             }
             규칙:
             - 과장된 수식어나 감탄사 없이 담백하게 작성합니다.
+            - 주어진 정보에 없는 기능이나 수치를 지어내지 않습니다.
+            - useCases는 2~3개의 짧은 한국어 문장으로 작성합니다.
             - tags는 2~3개의 짧은 한국어 또는 영문 기술 키워드로 작성합니다.
         """.trimIndent()
     }

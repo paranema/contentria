@@ -31,6 +31,8 @@ data class GithubTrendItem(
     val starsToday: Int,
     val forks: Int,
     val summaryKo: String?,
+    val backgroundKo: String? = null,
+    val useCases: List<String> = emptyList(),
     val tags: List<String>,
 )
 

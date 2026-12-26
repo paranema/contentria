@@ -101,6 +101,7 @@ class AssemblyBillServiceTest {
                 override fun summarize(target: AssemblyBillSummaryTarget): AssemblyBillSummaryResult {
                     summarizeCalls++
                     return AssemblyBillSummaryResult(
+                        easyTitle = "고위험 AI 안전성 검증 기준·사업자 의무 명확화",
                         summaryKo = "고위험 AI 서비스의 안전성 검증 기준과 사업자 의무를 명확히 하는 개정안입니다.",
                         category = "IT",
                         tags = listOf("AI기본법", "안전성"),
@@ -125,6 +126,7 @@ class AssemblyBillServiceTest {
         assertThat(page.categories).containsExactly("경제", "IT")
         assertThat(page.items).hasSize(1)
         assertThat(page.items[0].billNo).isEqualTo("2200202")
+        assertThat(page.items[0].easyTitle).isEqualTo("고위험 AI 안전성 검증 기준·사업자 의무 명확화")
         assertThat(page.items[0].summaryKo).contains("고위험 AI")
     }
 

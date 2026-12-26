@@ -11,6 +11,7 @@ import com.contentria.curation.application.required.GithubRepoSummaryRepository
 import com.contentria.curation.application.required.GithubTrendingEntryRepository
 import com.contentria.curation.application.required.GithubTrendingFetcher
 import com.contentria.curation.application.required.RepoSummarizer
+import com.contentria.curation.application.required.RepoSummaryResult
 import com.contentria.curation.application.required.RepoSummaryTarget
 import com.contentria.curation.domain.GithubRepoSummary
 import com.contentria.curation.domain.GithubTrendingEntry
@@ -73,6 +74,8 @@ class GithubTrendsService(
                     starsToday = entry.starsToday,
                     forks = entry.forks,
                     summaryKo = entry.summaryKo,
+                    backgroundKo = entry.backgroundKo,
+                    useCases = entry.useCaseList(),
                     tags = entry.tagList(),
                 )
             }
@@ -119,14 +122,19 @@ class GithubTrendsService(
             val cached = summaryRepository.findByRepoFullName(repo.repoFullName)
                 ?.takeIf { !it.summarizedAt.isBefore(cacheCutoff) }
 
-            val summaryPair = if (cached != null) {
+            val summary = if (cached != null) {
                 cachedSummaryCount++
-                cached.summaryKo to cached.tagList()
+                RepoSummaryResult(
+                    summaryKo = cached.summaryKo,
+                    backgroundKo = cached.backgroundKo,
+                    useCases = cached.useCaseList(),
+                    tags = cached.tagList(),
+                )
             } else {
                 val fresh = summarizeRepoSafely(repo)
                 if (fresh != null) {
                     summarizedCount++
-                    saveSummaryCache(repo.repoFullName, fresh.first, fresh.second, now)
+                    saveSummaryCache(repo.repoFullName, fresh, now)
                 }
                 fresh
             }
@@ -142,8 +150,10 @@ class GithubTrendsService(
                 totalStars = repo.totalStars,
                 starsToday = repo.starsToday,
                 forks = repo.forks,
-                summaryKo = summaryPair?.first,
-                tags = GithubTrendingEntry.serializeTags(summaryPair?.second ?: emptyList()),
+                summaryKo = summary?.summaryKo,
+                backgroundKo = summary?.backgroundKo,
+                useCases = GithubTrendingEntry.serializeUseCases(summary?.useCases ?: emptyList()),
+                tags = GithubTrendingEntry.serializeTags(summary?.tags ?: emptyList()),
                 createdAt = now,
             )
         }
@@ -181,10 +191,10 @@ class GithubTrendsService(
         )
     }
 
-    private fun summarizeRepoSafely(repo: FetchedTrendingRepo): Pair<String, List<String>>? =
+    private fun summarizeRepoSafely(repo: FetchedTrendingRepo): RepoSummaryResult? =
         try {
             val readme = readmeFetcher.fetchReadmeSnippet(repo.repoFullName, README_MAX_CHARS)
-            val result = summarizer.summarize(
+            summarizer.summarize(
                 RepoSummaryTarget(
                     repoFullName = repo.repoFullName,
                     description = repo.description,
@@ -192,24 +202,25 @@ class GithubTrendsService(
                     readmeSnippet = readme,
                 )
             )
-            result?.let { it.summaryKo to it.tags }
         } catch (ex: Exception) {
             log.warn("Failed to summarize repository {}: {}", repo.repoFullName, ex.message)
             null
         }
 
-    private fun saveSummaryCache(repoFullName: String, summaryKo: String, tags: List<String>, now: java.time.Instant) {
+    private fun saveSummaryCache(repoFullName: String, result: RepoSummaryResult, now: java.time.Instant) {
         transactions.executeWithoutResult {
             val existing = summaryRepository.findByRepoFullName(repoFullName)
             if (existing != null) {
-                existing.refresh(summaryKo, tags, now)
+                existing.refresh(result.summaryKo, result.backgroundKo, result.useCases, result.tags, now)
                 summaryRepository.save(existing)
             } else {
                 summaryRepository.save(
                     GithubRepoSummary(
                         repoFullName = repoFullName,
-                        summaryKo = summaryKo,
-                        tags = GithubTrendingEntry.serializeTags(tags),
+                        summaryKo = result.summaryKo,
+                        backgroundKo = result.backgroundKo,
+                        useCases = GithubTrendingEntry.serializeUseCases(result.useCases),
+                        tags = GithubTrendingEntry.serializeTags(result.tags),
                         summarizedAt = now,
                     )
                 )

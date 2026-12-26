@@ -16,6 +16,9 @@ class AssemblyBillSummary(
     @Column(name = "bill_id", nullable = false, length = 64, updatable = false)
     val billId: String,
 
+    @Column(name = "easy_title", columnDefinition = "TEXT")
+    var easyTitle: String? = null,
+
     @Column(name = "summary_ko", nullable = false, columnDefinition = "TEXT")
     var summaryKo: String,
 
@@ -31,7 +34,14 @@ class AssemblyBillSummary(
     fun tagList(): List<String> =
         tags.split(',').map(String::trim).filter(String::isNotEmpty)
 
-    fun refresh(summaryKo: String, category: String, tags: List<String>, now: Instant) {
+    fun refresh(
+        easyTitle: String?,
+        summaryKo: String,
+        category: String,
+        tags: List<String>,
+        now: Instant,
+    ) {
+        this.easyTitle = easyTitle?.trim()?.takeIf(String::isNotEmpty)
         this.summaryKo = summaryKo
         this.category = AssemblyBillEntry.normalizeCategory(category)
         this.tags = AssemblyBillEntry.serializeTags(tags)
