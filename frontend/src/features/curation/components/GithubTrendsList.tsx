@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ExternalLink, GitFork, Star, X } from 'lucide-react';
 import { formatCompactCount } from '../lib/formatCount';
 import type { GithubTrendItem } from '../types';
+import LanguageBadge from './LanguageBadge';
 import RankDeltaBadge from './RankDeltaBadge';
 
 interface GithubTrendsListProps {
@@ -78,11 +79,7 @@ export default function GithubTrendsList({ items, hasPreviousDate }: GithubTrend
                       >
                         {item.repoFullName}
                       </button>
-                      {item.language && (
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                          {item.language}
-                        </span>
-                      )}
+                      {item.language && <LanguageBadge language={item.language} size="sm" />}
                     </div>
 
                     <div className="flex shrink-0 items-center gap-3 text-xs tabular-nums text-gray-500">
@@ -90,8 +87,12 @@ export default function GithubTrendsList({ items, hasPreviousDate }: GithubTrend
                         <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />+
                         {formatCompactCount(item.starsToday)} today
                       </span>
-                      <span title={`${item.totalStars.toLocaleString()} stars`}>
-                        ★ {formatCompactCount(item.totalStars)}
+                      <span
+                        title={`${item.totalStars.toLocaleString()} stars`}
+                        className="inline-flex items-center gap-1"
+                      >
+                        <Star className="h-3.5 w-3.5 fill-gray-400 text-gray-400" />
+                        {formatCompactCount(item.totalStars)}
                       </span>
                       <span
                         title={`${item.forks.toLocaleString()} forks`}
@@ -159,20 +160,17 @@ export default function GithubTrendsList({ items, hasPreviousDate }: GithubTrend
                   <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-indigo-600 px-1.5 text-xs font-bold tabular-nums text-white">
                     #{selected.rank}
                   </span>
-                  {selected.language && (
-                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
-                      {selected.language}
-                    </span>
-                  )}
+                  {selected.language && <LanguageBadge language={selected.language} size="sm" />}
                   <span className="inline-flex items-center gap-1 text-xs font-semibold tabular-nums text-amber-600">
                     <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />+
                     {formatCompactCount(selected.starsToday)} today
                   </span>
                   <span
                     title={`${selected.totalStars.toLocaleString()} stars`}
-                    className="text-xs tabular-nums text-gray-500"
+                    className="inline-flex items-center gap-1 text-xs tabular-nums text-gray-500"
                   >
-                    ★ {formatCompactCount(selected.totalStars)}
+                    <Star className="h-3.5 w-3.5 fill-gray-400 text-gray-400" />
+                    {formatCompactCount(selected.totalStars)}
                   </span>
                   <span
                     title={`${selected.forks.toLocaleString()} forks`}
