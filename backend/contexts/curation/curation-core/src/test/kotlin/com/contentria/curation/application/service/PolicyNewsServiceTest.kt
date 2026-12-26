@@ -42,7 +42,7 @@ class PolicyNewsServiceTest {
                 title = "오래된 정책",
                 ministry = "기획재정부",
                 articleUrl = "https://www.korea.kr/news/policyNewsView.do?newsId=old-1",
-                category = "경제·금융",
+                category = "경제",
                 summaryKo = "오래된 요약",
                 tags = "경제",
                 publishedAt = fixedInstant.minusSeconds(86400 * 33L),
@@ -53,7 +53,7 @@ class PolicyNewsServiceTest {
             "cached-1" to PolicyNewsSummary(
                 newsId = "cached-1",
                 summaryKo = "캐시된 정책 요약",
-                category = "경제·금융",
+                category = "경제",
                 tags = "금융,세제",
                 summarizedAt = fixedInstant.minusSeconds(86400),
             )
@@ -91,7 +91,7 @@ class PolicyNewsServiceTest {
                     summarizeCalls++
                     return PolicyNewsSummaryResult(
                         summaryKo = "과기정통부가 AI 반도체 연구개발 예산을 확대합니다.",
-                        category = "과학·IT",
+                        category = "IT",
                         tags = listOf("AI반도체", "R&D"),
                     )
                 }
@@ -109,9 +109,9 @@ class PolicyNewsServiceTest {
         assertThat(result.purgedEntriesCount).isEqualTo(1)
         assertThat(summarizeCalls).isEqualTo(1)
 
-        val page = service.getDailyPolicyNews(category = "과학·IT")
+        val page = service.getDailyPolicyNews(category = "IT")
         assertThat(page.trendDate).isEqualTo(LocalDate.of(2026, 12, 23))
-        assertThat(page.categories).containsExactly("경제·금융", "과학·IT")
+        assertThat(page.categories).containsExactly("경제", "IT")
         assertThat(page.items).hasSize(1)
         assertThat(page.items[0].ministry).isEqualTo("과학기술정보통신부")
         assertThat(page.items[0].summaryKo).contains("AI 반도체")

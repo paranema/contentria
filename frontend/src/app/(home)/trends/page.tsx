@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Calendar, ExternalLink, Flame, GitFork, SquarePen, Star } from 'lucide-react';
+import { ExternalLink, Flame, GitFork, SquarePen, Star } from 'lucide-react';
 import { getGithubTrends } from '@/features/curation/api/trends';
+import CurationDatePicker from '@/features/curation/components/CurationDatePicker';
 import RankDeltaBadge from '@/features/curation/components/RankDeltaBadge';
 import { getMyProfileOrNull } from '@/features/member/api/profile';
 import { PATHS } from '@/shared/constants/paths';
@@ -51,30 +52,12 @@ export default async function GithubTrendsPage({
             </p>
           </div>
 
-          {trends.availableDates.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 inline-flex items-center gap-1 text-xs font-medium text-gray-500">
-                <Calendar className="h-3.5 w-3.5" />
-                날짜
-              </span>
-              {trends.availableDates.slice(0, 7).map((d) => {
-                const isSelected = d === trends.trendDate;
-                return (
-                  <Link
-                    key={d}
-                    href={buildTrendsHref({ date: d, language: activeLanguage })}
-                    className={`rounded-lg px-2.5 py-1 text-xs font-medium tabular-nums transition-colors ${
-                      isSelected
-                        ? 'bg-indigo-600 text-white shadow-sm'
-                        : 'border border-gray-200 bg-white text-gray-600 hover:border-indigo-200 hover:text-indigo-600'
-                    }`}
-                  >
-                    {d.slice(5)}
-                  </Link>
-                );
-              })}
-            </div>
-          )}
+          <CurationDatePicker
+            basePath={PATHS.TRENDS}
+            availableDates={trends.availableDates}
+            selectedDate={trends.trendDate}
+            extraParams={{ language: activeLanguage }}
+          />
         </div>
 
         {trends.languages.length > 0 && (
@@ -170,10 +153,6 @@ export default async function GithubTrendsPage({
                             {item.description}
                           </p>
                         ) : null}
-
-                        {item.summaryKo && item.description && (
-                          <p className="mt-1.5 text-xs text-gray-400">{item.description}</p>
-                        )}
 
                         {item.tags.length > 0 && (
                           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">

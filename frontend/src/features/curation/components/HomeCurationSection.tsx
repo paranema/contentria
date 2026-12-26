@@ -299,7 +299,6 @@ export default function HomeCurationSection({
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
           {policyNews.items.map((item) => {
             const summary = item.summaryKo || item.title;
-            const isTop3 = item.rank <= 3;
 
             return (
               <a
@@ -309,16 +308,6 @@ export default function HomeCurationSection({
                 rel="noopener noreferrer"
                 className="group flex items-start gap-3 rounded-xl border border-gray-100 bg-gray-50/50 px-3.5 py-2.5 transition-colors hover:border-indigo-200 hover:bg-indigo-50/30"
               >
-                <span
-                  className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-bold tabular-nums ${
-                    isTop3
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-white text-gray-500 ring-1 ring-inset ring-gray-200'
-                  }`}
-                >
-                  {item.rank}
-                </span>
-
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate text-sm font-semibold text-gray-900 transition-colors group-hover:text-indigo-600">
@@ -347,7 +336,6 @@ export default function HomeCurationSection({
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
           {assemblyBills.items.map((item) => {
             const summary = item.summaryKo || `${item.proposer} 발의 · ${item.committee}`;
-            const isTop3 = item.rank <= 3;
 
             return (
               <a
@@ -357,16 +345,6 @@ export default function HomeCurationSection({
                 rel="noopener noreferrer"
                 className="group flex items-start gap-3 rounded-xl border border-gray-100 bg-gray-50/50 px-3.5 py-2.5 transition-colors hover:border-indigo-200 hover:bg-indigo-50/30"
               >
-                <span
-                  className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-bold tabular-nums ${
-                    isTop3
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-white text-gray-500 ring-1 ring-inset ring-gray-200'
-                  }`}
-                >
-                  {item.rank}
-                </span>
-
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate text-sm font-semibold text-gray-900 transition-colors group-hover:text-indigo-600">

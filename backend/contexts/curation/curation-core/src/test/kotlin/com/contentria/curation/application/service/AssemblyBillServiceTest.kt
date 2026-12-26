@@ -47,7 +47,7 @@ class AssemblyBillServiceTest {
                 proposeDate = LocalDate.of(2026, 11, 19),
                 procResult = "계류",
                 detailUrl = "https://likms.assembly.go.kr/bill/billDetail.do?billId=PRC_OLD",
-                category = "경제·금융",
+                category = "경제",
                 summaryKo = "오래된 요약",
                 tags = "경제",
                 createdAt = fixedInstant.minusSeconds(86400 * 36L),
@@ -57,7 +57,7 @@ class AssemblyBillServiceTest {
             "PRC_CACHED" to AssemblyBillSummary(
                 billId = "PRC_CACHED",
                 summaryKo = "캐시된 법률안 요약",
-                category = "경제·금융",
+                category = "경제",
                 tags = "세제,기업",
                 summarizedAt = fixedInstant.minusSeconds(86400),
             )
@@ -102,7 +102,7 @@ class AssemblyBillServiceTest {
                     summarizeCalls++
                     return AssemblyBillSummaryResult(
                         summaryKo = "고위험 AI 서비스의 안전성 검증 기준과 사업자 의무를 명확히 하는 개정안입니다.",
-                        category = "과학·IT",
+                        category = "IT",
                         tags = listOf("AI기본법", "안전성"),
                     )
                 }
@@ -120,9 +120,9 @@ class AssemblyBillServiceTest {
         assertThat(result.purgedEntriesCount).isEqualTo(1)
         assertThat(summarizeCalls).isEqualTo(1)
 
-        val page = service.getDailyBills(category = "과학·IT")
+        val page = service.getDailyBills(category = "IT")
         assertThat(page.trendDate).isEqualTo(LocalDate.of(2026, 12, 26))
-        assertThat(page.categories).containsExactly("경제·금융", "과학·IT")
+        assertThat(page.categories).containsExactly("경제", "IT")
         assertThat(page.items).hasSize(1)
         assertThat(page.items[0].billNo).isEqualTo("2200202")
         assertThat(page.items[0].summaryKo).contains("고위험 AI")
