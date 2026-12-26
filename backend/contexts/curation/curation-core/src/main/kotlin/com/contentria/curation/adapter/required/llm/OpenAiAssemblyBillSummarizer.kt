@@ -1,0 +1,111 @@
+package com.contentria.curation.adapter.required.llm
+
+import com.contentria.curation.application.required.AssemblyBillSummarizer
+import com.contentria.curation.application.required.AssemblyBillSummaryResult
+import com.contentria.curation.application.required.AssemblyBillSummaryTarget
+import com.contentria.curation.config.CurationProperties
+import com.contentria.curation.domain.AssemblyBillEntry
+import org.slf4j.LoggerFactory
+import org.springframework.http.HttpHeaders
+import org.springframework.http.MediaType
+import org.springframework.stereotype.Component
+import org.springframework.web.client.RestClient
+import tools.jackson.databind.ObjectMapper
+
+/**
+ * 국회 발의 법률안을 일반 국민이 이해하기 쉬운 중립적 2~3줄 요약과 분야 카테고리로 정리하는 어댑터입니다.
+ */
+@Component
+class OpenAiAssemblyBillSummarizer(
+    private val properties: CurationProperties,
+    private val objectMapper: ObjectMapper,
+) : AssemblyBillSummarizer {
+
+    private val log = LoggerFactory.getLogger(javaClass)
+
+    private val client: RestClient by lazy {
+        RestClient.builder()
+            .baseUrl(properties.llm.baseUrl.trimEnd('/'))
+            .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer ${properties.llm.apiKey}")
+            .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            .build()
+    }
+
+    override fun summarize(target: AssemblyBillSummaryTarget): AssemblyBillSummaryResult? {
+        if (properties.llm.apiKey.isBlank()) {
+            return null
+        }
+
+        val userPrompt = buildString {
+            appendLine("법률안명: ${target.billName}")
+            appendLine("제안자: ${target.proposer}")
+            appendLine("소관위원회: ${target.committee}")
+            if (!target.reasonSnippet.isNullOrBlank()) {
+                appendLine("제안이유 및 주요내용 발췌:")
+                appendLine(target.reasonSnippet)
+            }
+        }
+
+        val requestBody = mapOf(
+            "model" to properties.llm.model,
+            "response_format" to mapOf("type" to "json_object"),
+            "messages" to listOf(
+                mapOf("role" to "system", "content" to SYSTEM_PROMPT),
+                mapOf("role" to "user", "content" to userPrompt),
+            ),
+        )
+
+        val responseBody = client.post()
+            .uri("/chat/completions")
+            .body(requestBody)
+            .retrieve()
+            .body(String::class.java)
+            ?: return null
+
+        return parseCompletionJson(responseBody)
+    }
+
+    internal fun parseCompletionJson(responseBody: String): AssemblyBillSummaryResult? =
+        try {
+            val root = objectMapper.readTree(responseBody)
+            val content = root.path("choices").path(0).path("message").path("content").asText("")
+            if (content.isBlank()) return null
+
+            val payload = objectMapper.readTree(content)
+            val summaryKo = payload.path("summaryKo").asText("").trim()
+            if (summaryKo.isBlank()) return null
+
+            val category = AssemblyBillEntry.normalizeCategory(payload.path("category").asText(""))
+            val tagsNode = payload.path("tags")
+            val tags = if (tagsNode.isArray) {
+                tagsNode.mapNotNull { it.asText("").trim().takeIf(String::isNotEmpty) }.take(3)
+            } else {
+                emptyList()
+            }
+
+            AssemblyBillSummaryResult(
+                summaryKo = summaryKo,
+                category = category,
+                tags = tags,
+            )
+        } catch (ex: Exception) {
+            log.warn("Failed to parse LLM assembly bill summary response: {}", ex.message)
+            null
+        }
+
+    companion object {
+        private val SYSTEM_PROMPT = """
+            당신은 국회 발의 법률안을 일반 시민이 이해하기 쉽게 정리하는 중립적 입법 정보 에디터입니다.
+            주어진 법률안 정보를 바탕으로 다음 JSON 객체만 응답하세요.
+            {
+              "summaryKo": "한국어로 2~3문장(110~190자)의 객관적 요약. 어떤 배경에서 발의되었고 통과되면 무엇이 달라지는지를 일상 용어로 알기 쉽게 설명합니다.",
+              "category": "경제·금융 | 복지·노동 | 주거·교통 | 교육·문화 | 과학·IT | 사법·행정 | 외교·안보 중 정확히 1개",
+              "tags": ["핵심키워드1", "핵심키워드2", "핵심키워드3"]
+            }
+            규칙:
+            - 발의 의원이나 정당에 대한 평가, 찬반 논평, 정치적 의도 추측을 일절 배제하고 객관적 개정 내용만 담백하게 작성합니다.
+            - 주어진 정보에 없는 조항이나 수치를 추측해 지어내지 않습니다.
+            - tags는 2~3개의 짧은 한국어 입법·정책 키워드로 작성합니다.
+        """.trimIndent()
+    }
+}

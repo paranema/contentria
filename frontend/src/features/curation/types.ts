@@ -63,3 +63,25 @@ export interface PolicyNewsPage {
   categories: string[];
   items: PolicyNewsItem[];
 }
+
+export interface AssemblyBillItem {
+  rank: number;
+  billId: string;
+  billNo: string;
+  billName: string;
+  proposer: string;
+  committee: string;
+  proposeDate: string | null;
+  procResult: string;
+  detailUrl: string;
+  category: string;
+  summaryKo: string | null;
+  tags: string[];
+}
+
+export interface AssemblyBillPage {
+  trendDate: string | null;
+  availableDates: string[];
+  categories: string[];
+  items: AssemblyBillItem[];
+}

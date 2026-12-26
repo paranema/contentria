@@ -3,6 +3,7 @@ export const PATHS = {
   TRENDS: '/trends',
   NEWS: '/news',
   BRIEFING: '/briefing',
+  BILLS: '/bills',
   LOGIN: '/login',
   SIGNUP: '/signup',
   FORGOT_PASSWORD: '/password/forgot',
