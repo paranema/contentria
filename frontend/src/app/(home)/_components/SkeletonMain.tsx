@@ -5,8 +5,8 @@ import { useEffect, useState } from 'react';
 const SKELETON_DELAY_MS = 200;
 
 /**
- * 홈·트렌드 전환 시 빠른 응답(200ms 미만)에서 스켈레톤이 번쩍이는 현상(Flash of Loading State)을 막기 위해
- * 지연 후 부드럽게 노출하는 로딩 스켈레톤입니다.
+ * 홈 화면(`/`) 레이아웃(상단 2열 큐레이션 + 하단 4열 블로그 피드)에 맞춘 로딩 스켈레톤입니다.
+ * 200ms 미만 빠른 응답에서는 노출을 지연해 깜빡임(Flash of Loading State)을 방지합니다.
  */
 const SkeletonMain = () => {
   const [visible, setVisible] = useState(false);
@@ -24,6 +24,38 @@ const SkeletonMain = () => {
       }`}
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <div className="mb-10 sm:mb-12">
+          <div className="mb-4 flex flex-col gap-3 border-b border-gray-200/80 pb-3.5 sm:mb-5 sm:flex-row sm:items-end sm:justify-between sm:pb-4">
+            <div className="space-y-2">
+              <div className="h-3.5 w-24 animate-pulse rounded bg-indigo-100" />
+              <div className="h-7 w-40 animate-pulse rounded-md bg-gray-200" />
+              <div className="h-4 w-72 max-w-full animate-pulse rounded-md bg-gray-100" />
+            </div>
+            <div className="h-5 w-36 animate-pulse rounded bg-gray-200" />
+          </div>
+
+          <div className="mb-4 h-10 w-80 max-w-full animate-pulse rounded-xl bg-gray-200/80" />
+
+          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+            {Array.from({ length: 6 }).map((_, index) => (
+              <div
+                key={index}
+                className="shadow-xs flex items-start gap-3 rounded-xl border border-gray-200/80 bg-white px-4 py-3"
+              >
+                <div className="mt-0.5 h-6 w-6 shrink-0 animate-pulse rounded-md bg-gray-200" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="h-4 w-2/3 animate-pulse rounded bg-gray-200" />
+                    <div className="h-3.5 w-12 animate-pulse rounded bg-gray-100" />
+                  </div>
+                  <div className="h-3.5 w-full animate-pulse rounded bg-gray-100" />
+                  <div className="h-4 w-16 animate-pulse rounded-full bg-gray-100" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
         <div className="mb-6 flex flex-col gap-4 border-b border-gray-200/80 pb-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-2">
             <div className="h-3.5 w-24 animate-pulse rounded bg-indigo-100" />
@@ -34,7 +66,7 @@ const SkeletonMain = () => {
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
-          {Array.from({ length: 8 }).map((_, index) => (
+          {Array.from({ length: 4 }).map((_, index) => (
             <div
               key={index}
               className="flex flex-row-reverse items-start gap-3.5 overflow-hidden rounded-2xl border border-gray-200/80 bg-white p-3.5 sm:flex-col sm:items-stretch sm:gap-0 sm:p-0"
