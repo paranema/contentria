@@ -21,7 +21,7 @@ export default function RankDeltaBadge({
     return (
       <span
         aria-label="신규 진입"
-        title="어제 순위권에 없던 신규 진입 저장소"
+        title="어제 순위권에 없던 신규 진입"
         className="rounded bg-emerald-50 px-1 py-0.5 text-[9px] font-bold leading-none tracking-tight text-emerald-700 ring-1 ring-inset ring-emerald-200/70"
       >
         NEW
@@ -36,7 +36,7 @@ export default function RankDeltaBadge({
       <span
         aria-label={`전일 대비 ${delta}계단 상승`}
         title={`전일 ${previousRank}위에서 ${delta}계단 상승`}
-        className="inline-flex items-center text-[10px] font-bold tabular-nums leading-none text-emerald-600"
+        className="inline-flex items-center text-[10px] font-bold tabular-nums leading-none text-rose-600"
       >
         ▲{delta}
       </span>
@@ -49,7 +49,7 @@ export default function RankDeltaBadge({
       <span
         aria-label={`전일 대비 ${drop}계단 하락`}
         title={`전일 ${previousRank}위에서 ${drop}계단 하락`}
-        className="inline-flex items-center text-[10px] font-bold tabular-nums leading-none text-rose-500"
+        className="inline-flex items-center text-[10px] font-bold tabular-nums leading-none text-blue-600"
       >
         ▼{drop}
       </span>
