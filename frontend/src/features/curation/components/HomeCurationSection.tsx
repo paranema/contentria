@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { PATHS } from '@/shared/constants/paths';
 import { simplifyCommittee, simplifyProcResult } from '../lib/assemblyTerms';
+import { formatCompactCount } from '../lib/formatCount';
 import { AssemblyBillPage, GithubTrendsPage, HackerNewsPage, PolicyNewsPage } from '../types';
 import RankDeltaBadge from './RankDeltaBadge';
 
@@ -227,9 +228,12 @@ export default function HomeCurationSection({
                     <span className="truncate text-sm font-semibold text-gray-900 transition-colors group-hover:text-indigo-600">
                       {item.repoFullName}
                     </span>
-                    <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold tabular-nums text-amber-600">
-                      <Star className="h-3 w-3 fill-amber-400 text-amber-500" />+
-                      {item.starsToday.toLocaleString()}
+                    <span
+                      title={`${item.totalStars.toLocaleString()} stars`}
+                      className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold tabular-nums text-amber-600"
+                    >
+                      <Star className="h-3 w-3 fill-amber-400 text-amber-500" />
+                      {formatCompactCount(item.totalStars)}
                     </span>
                   </div>
 
@@ -239,7 +243,6 @@ export default function HomeCurationSection({
                     {item.language && (
                       <span className="font-medium text-gray-500">{item.language}</span>
                     )}
-                    <span className="tabular-nums">★ {item.totalStars.toLocaleString()}</span>
                     <ExternalLink className="ml-auto h-3 w-3 opacity-0 transition-opacity group-hover:opacity-100" />
                   </div>
                 </div>
