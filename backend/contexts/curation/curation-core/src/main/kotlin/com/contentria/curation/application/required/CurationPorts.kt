@@ -66,6 +66,7 @@ data class RepoSummaryTarget(
 data class RepoSummaryResult(
     val summaryKo: String,
     val backgroundKo: String? = null,
+    val problemKo: String? = null,
     val useCases: List<String> = emptyList(),
     val tags: List<String>,
 )

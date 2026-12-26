@@ -81,8 +81,9 @@ class GithubTrendsServiceTest {
                     summarizeCalls++
                     return RepoSummaryResult(
                         summaryKo = "신규 한국어 요약",
-                        backgroundKo = "기존 도구들의 설정 복잡도를 줄이기 위해 등장한 프로젝트입니다.",
-                        useCases = listOf("백엔드 개발자", "CI 자동화 팀"),
+                        backgroundKo = "빌드 설정이 복잡해진 최신 백엔드 생태계에서 등장했습니다.",
+                        problemKo = "반복적인 보일러플레이트 설정과 수동 파이프라인 구성을 자동화합니다.",
+                        useCases = listOf("멀티 모듈 CI 파이프라인 구축", "모노레포 빌드 캐시 적용"),
                         tags = listOf("Kotlin", "오픈소스"),
                     )
                 }
@@ -108,8 +109,9 @@ class GithubTrendsServiceTest {
         assertThat(page.items[0].repoFullName).isEqualTo("fresh/repo")
         assertThat(page.items[0].previousRank).isNull()
         assertThat(page.items[0].summaryKo).isEqualTo("신규 한국어 요약")
-        assertThat(page.items[0].backgroundKo).contains("설정 복잡도")
-        assertThat(page.items[0].useCases).containsExactly("백엔드 개발자", "CI 자동화 팀")
+        assertThat(page.items[0].backgroundKo).contains("백엔드 생태계")
+        assertThat(page.items[0].problemKo).contains("보일러플레이트")
+        assertThat(page.items[0].useCases).containsExactly("멀티 모듈 CI 파이프라인 구축", "모노레포 빌드 캐시 적용")
         assertThat(page.items[0].tags).containsExactly("Kotlin", "오픈소스")
     }
 

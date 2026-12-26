@@ -75,6 +75,7 @@ class GithubTrendsService(
                     forks = entry.forks,
                     summaryKo = entry.summaryKo,
                     backgroundKo = entry.backgroundKo,
+                    problemKo = entry.problemKo,
                     useCases = entry.useCaseList(),
                     tags = entry.tagList(),
                 )
@@ -127,6 +128,7 @@ class GithubTrendsService(
                 RepoSummaryResult(
                     summaryKo = cached.summaryKo,
                     backgroundKo = cached.backgroundKo,
+                    problemKo = cached.problemKo,
                     useCases = cached.useCaseList(),
                     tags = cached.tagList(),
                 )
@@ -152,6 +154,7 @@ class GithubTrendsService(
                 forks = repo.forks,
                 summaryKo = summary?.summaryKo,
                 backgroundKo = summary?.backgroundKo,
+                problemKo = summary?.problemKo,
                 useCases = GithubTrendingEntry.serializeUseCases(summary?.useCases ?: emptyList()),
                 tags = GithubTrendingEntry.serializeTags(summary?.tags ?: emptyList()),
                 createdAt = now,
@@ -211,7 +214,14 @@ class GithubTrendsService(
         transactions.executeWithoutResult {
             val existing = summaryRepository.findByRepoFullName(repoFullName)
             if (existing != null) {
-                existing.refresh(result.summaryKo, result.backgroundKo, result.useCases, result.tags, now)
+                existing.refresh(
+                    result.summaryKo,
+                    result.backgroundKo,
+                    result.problemKo,
+                    result.useCases,
+                    result.tags,
+                    now,
+                )
                 summaryRepository.save(existing)
             } else {
                 summaryRepository.save(
@@ -219,6 +229,7 @@ class GithubTrendsService(
                         repoFullName = repoFullName,
                         summaryKo = result.summaryKo,
                         backgroundKo = result.backgroundKo,
+                        problemKo = result.problemKo,
                         useCases = GithubTrendingEntry.serializeUseCases(result.useCases),
                         tags = GithubTrendingEntry.serializeTags(result.tags),
                         summarizedAt = now,

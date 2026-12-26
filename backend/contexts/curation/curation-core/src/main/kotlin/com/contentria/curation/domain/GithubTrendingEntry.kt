@@ -60,6 +60,9 @@ class GithubTrendingEntry(
     @Column(name = "background_ko", columnDefinition = "TEXT")
     val backgroundKo: String? = null,
 
+    @Column(name = "problem_ko", columnDefinition = "TEXT")
+    val problemKo: String? = null,
+
     @Column(name = "use_cases", nullable = false, columnDefinition = "TEXT")
     val useCases: String = "",
 
