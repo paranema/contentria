@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowUp, Calendar, ExternalLink, MessageSquare, Newspaper, SquarePen } from 'lucide-react';
+import { ArrowUp, ExternalLink, MessageSquare, Newspaper, SquarePen } from 'lucide-react';
 import { getHackerNews } from '@/features/curation/api/news';
+import CurationDatePicker from '@/features/curation/components/CurationDatePicker';
 import RankDeltaBadge from '@/features/curation/components/RankDeltaBadge';
 import { getMyProfileOrNull } from '@/features/member/api/profile';
 import { PATHS } from '@/shared/constants/paths';
@@ -51,30 +52,12 @@ export default async function DevNewsPage({
             </p>
           </div>
 
-          {news.availableDates.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 inline-flex items-center gap-1 text-xs font-medium text-gray-500">
-                <Calendar className="h-3.5 w-3.5" />
-                날짜
-              </span>
-              {news.availableDates.slice(0, 7).map((d) => {
-                const isSelected = d === news.trendDate;
-                return (
-                  <Link
-                    key={d}
-                    href={buildNewsHref({ date: d, category: activeCategory })}
-                    className={`rounded-lg px-2.5 py-1 text-xs font-medium tabular-nums transition-colors ${
-                      isSelected
-                        ? 'bg-indigo-600 text-white shadow-sm'
-                        : 'border border-gray-200 bg-white text-gray-600 hover:border-indigo-200 hover:text-indigo-600'
-                    }`}
-                  >
-                    {d.slice(5)}
-                  </Link>
-                );
-              })}
-            </div>
-          )}
+          <CurationDatePicker
+            basePath={PATHS.NEWS}
+            availableDates={news.availableDates}
+            selectedDate={news.trendDate}
+            extraParams={{ category: activeCategory }}
+          />
         </div>
 
         {news.categories.length > 0 && (

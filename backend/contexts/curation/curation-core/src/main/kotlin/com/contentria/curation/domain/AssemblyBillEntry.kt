@@ -71,18 +71,30 @@ class AssemblyBillEntry(
 
     companion object {
         val ALLOWED_CATEGORIES: List<String> = listOf(
-            "경제·금융",
-            "복지·노동",
-            "주거·교통",
-            "교육·문화",
-            "과학·IT",
-            "사법·행정",
-            "외교·안보",
+            "경제",
+            "금융",
+            "복지",
+            "주거",
+            "교육",
+            "IT",
+            "외교",
+            "행정",
+        )
+
+        private val LEGACY_CATEGORY_MAP: Map<String, String> = mapOf(
+            "경제·금융" to "경제",
+            "복지·노동" to "복지",
+            "주거·교통" to "주거",
+            "교육·문화" to "교육",
+            "과학·IT" to "IT",
+            "사법·행정" to "행정",
+            "외교·안보" to "외교",
         )
 
         fun normalizeCategory(raw: String?): String {
-            val trimmed = raw?.trim() ?: return "사법·행정"
-            return ALLOWED_CATEGORIES.firstOrNull { it.equals(trimmed, ignoreCase = true) } ?: "사법·행정"
+            val trimmed = raw?.trim() ?: return "행정"
+            LEGACY_CATEGORY_MAP[trimmed]?.let { return it }
+            return ALLOWED_CATEGORIES.firstOrNull { it.equals(trimmed, ignoreCase = true) } ?: "행정"
         }
 
         fun serializeTags(tags: List<String>): String =
