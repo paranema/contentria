@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { CheckCircle2, ExternalLink, GitFork, Lightbulb, Sparkles, Star, X } from 'lucide-react';
+import { ExternalLink, GitFork, Star, X } from 'lucide-react';
 import type { GithubTrendItem } from '../types';
 import RankDeltaBadge from './RankDeltaBadge';
 
@@ -11,7 +11,8 @@ interface GithubTrendsListProps {
 }
 
 /**
- * GitHub 트렌드 컴팩트 리스트 및 상세 맥락(등장 배경·활용 대상) 팝업 모달 컴포넌트입니다.
+ * GitHub 트렌드 컴팩트 리스트 및 상세 팝업 모달 컴포넌트입니다.
+ * 팝업은 요약, 배경, 해결하는 문제, 활용 사례의 4개 단일 관심사 절로 구성됩니다.
  */
 export default function GithubTrendsList({ items, hasPreviousDate }: GithubTrendsListProps) {
   const [selected, setSelected] = useState<GithubTrendItem | null>(null);
@@ -98,11 +99,10 @@ export default function GithubTrendsList({ items, hasPreviousDate }: GithubTrend
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        title="GitHub에서 바로 열기"
-                        aria-label={`${item.repoFullName} GitHub 저장소 열기`}
-                        className="inline-flex items-center rounded-md p-1 text-gray-400 transition-colors hover:bg-white hover:text-indigo-600"
+                        className="inline-flex items-center gap-1 font-medium text-gray-400 transition-colors hover:text-indigo-600"
                       >
-                        <ExternalLink className="h-3.5 w-3.5" />
+                        <span>원문</span>
+                        <ExternalLink className="h-3 w-3" />
                       </a>
                     </div>
                   </div>
@@ -124,7 +124,7 @@ export default function GithubTrendsList({ items, hasPreviousDate }: GithubTrend
                         </span>
                       ))}
                       <span className="ml-auto hidden text-[11px] font-medium text-indigo-500 opacity-0 transition-opacity group-hover:opacity-100 sm:inline">
-                        클릭해서 배경·활용처 보기
+                        클릭해서 상세 보기
                       </span>
                     </div>
                   )}
@@ -189,42 +189,37 @@ export default function GithubTrendsList({ items, hasPreviousDate }: GithubTrend
               </button>
             </div>
 
-            <div className="space-y-4 px-5 py-5">
+            <div className="divide-y divide-gray-100 px-5">
               {(selected.summaryKo || selected.description) && (
-                <div>
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-600">
-                    <Sparkles className="h-3.5 w-3.5" />
-                    <span>핵심 요약</span>
-                  </div>
-                  <p className="mt-1.5 break-keep text-sm leading-relaxed text-gray-800">
+                <section className="py-4">
+                  <h3 className="text-xs font-bold text-gray-900">요약</h3>
+                  <p className="mt-1.5 break-keep text-sm leading-relaxed text-gray-700">
                     {selected.summaryKo || selected.description}
                   </p>
-                </div>
+                </section>
               )}
 
-              <div className="rounded-xl border border-indigo-100/80 bg-indigo-50/40 p-4">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-700">
-                  <Lightbulb className="h-3.5 w-3.5" />
-                  <span>등장 배경 및 해결하는 문제</span>
-                </div>
-                {selected.backgroundKo ? (
+              {selected.backgroundKo && (
+                <section className="py-4">
+                  <h3 className="text-xs font-bold text-gray-900">배경</h3>
                   <p className="mt-1.5 break-keep text-sm leading-relaxed text-gray-700">
                     {selected.backgroundKo}
                   </p>
-                ) : (
-                  <p className="mt-1.5 break-keep text-xs leading-relaxed text-gray-500">
-                    이전 배치에서 수집된 항목이라 상세 배경 정보가 아직 생성되지 않았습니다. 다음
-                    수집부터 자동으로 채워집니다.
+                </section>
+              )}
+
+              {selected.problemKo && (
+                <section className="py-4">
+                  <h3 className="text-xs font-bold text-gray-900">해결하는 문제</h3>
+                  <p className="mt-1.5 break-keep text-sm leading-relaxed text-gray-700">
+                    {selected.problemKo}
                   </p>
-                )}
-              </div>
+                </section>
+              )}
 
               {selected.useCases && selected.useCases.length > 0 && (
-                <div>
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-gray-800">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                    <span>주요 활용 대상 및 추천 사례</span>
-                  </div>
+                <section className="py-4">
+                  <h3 className="text-xs font-bold text-gray-900">활용 사례</h3>
                   <ul className="mt-2 space-y-1.5">
                     {selected.useCases.map((useCase) => (
                       <li
@@ -236,20 +231,11 @@ export default function GithubTrendsList({ items, hasPreviousDate }: GithubTrend
                       </li>
                     ))}
                   </ul>
-                </div>
-              )}
-
-              {selected.description && (
-                <div className="border-t border-gray-100 pt-3">
-                  <p className="text-[11px] font-semibold text-gray-400">GitHub 원문 설명</p>
-                  <p className="mt-1 text-xs leading-relaxed text-gray-500">
-                    {selected.description}
-                  </p>
-                </div>
+                </section>
               )}
 
               {selected.tags.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                <div className="flex flex-wrap items-center gap-1.5 py-4">
                   {selected.tags.map((tag) => (
                     <span
                       key={tag}

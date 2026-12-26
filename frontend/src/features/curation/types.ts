@@ -10,6 +10,7 @@ export interface GithubTrendItem {
   forks: number;
   summaryKo: string | null;
   backgroundKo?: string | null;
+  problemKo?: string | null;
   useCases?: string[];
   tags: string[];
 }

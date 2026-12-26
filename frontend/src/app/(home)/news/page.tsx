@@ -147,6 +147,15 @@ export default async function DevNewsPage({
                             <MessageSquare className="h-3.5 w-3.5" />
                             <span>HN 토론 {item.commentCount.toLocaleString()}</span>
                           </a>
+                          <a
+                            href={item.articleUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-medium text-gray-400 transition-colors hover:text-indigo-600"
+                          >
+                            <span>원문</span>
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
                         </div>
                       </div>
 
@@ -154,10 +163,9 @@ export default async function DevNewsPage({
                         href={item.articleUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-1 inline-flex items-center gap-1 break-keep text-sm font-bold leading-snug text-gray-900 transition-colors hover:text-indigo-600 sm:text-[15px]"
+                        className="mt-1 block break-keep text-sm font-bold leading-snug text-gray-900 transition-colors hover:text-indigo-600 sm:text-[15px]"
                       >
-                        <span>{headline}</span>
-                        <ExternalLink className="h-3.5 w-3.5 shrink-0 text-gray-400" />
+                        {headline}
                       </a>
 
                       {item.titleKo && (

@@ -22,6 +22,9 @@ class GithubRepoSummary(
     @Column(name = "background_ko", columnDefinition = "TEXT")
     var backgroundKo: String? = null,
 
+    @Column(name = "problem_ko", columnDefinition = "TEXT")
+    var problemKo: String? = null,
+
     @Column(name = "use_cases", nullable = false, columnDefinition = "TEXT")
     var useCases: String = "",
 
@@ -40,12 +43,14 @@ class GithubRepoSummary(
     fun refresh(
         summaryKo: String,
         backgroundKo: String?,
+        problemKo: String?,
         useCases: List<String>,
         tags: List<String>,
         now: Instant,
     ) {
         this.summaryKo = summaryKo
         this.backgroundKo = backgroundKo?.trim()?.takeIf(String::isNotEmpty)
+        this.problemKo = problemKo?.trim()?.takeIf(String::isNotEmpty)
         this.useCases = GithubTrendingEntry.serializeUseCases(useCases)
         this.tags = GithubTrendingEntry.serializeTags(tags)
         this.summarizedAt = now
