@@ -133,19 +133,22 @@ export default async function DevNewsPage({
                         </div>
 
                         <div className="flex shrink-0 items-center gap-3 text-xs tabular-nums text-gray-500">
-                          <span className="inline-flex items-center gap-0.5 font-semibold text-amber-600">
-                            <ArrowUp className="h-3.5 w-3.5" />
-                            {item.score.toLocaleString()}
+                          <span
+                            title="Hacker News 추천 수"
+                            className="inline-flex items-center gap-1 font-medium text-gray-500"
+                          >
+                            <ArrowUp className="h-3.5 w-3.5 text-gray-400" />
+                            <span>추천 {item.score.toLocaleString()}</span>
                           </span>
                           <a
                             href={item.hnUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 text-gray-500 transition-colors hover:text-indigo-600"
-                            title="Hacker News 토론 보기"
+                            title="Hacker News 댓글 보기"
                           >
-                            <MessageSquare className="h-3.5 w-3.5" />
-                            <span>HN 토론 {item.commentCount.toLocaleString()}</span>
+                            <MessageSquare className="h-3.5 w-3.5 text-gray-400" />
+                            <span>댓글 {item.commentCount.toLocaleString()}개</span>
                           </a>
                           <a
                             href={item.articleUrl}
@@ -167,10 +170,6 @@ export default async function DevNewsPage({
                       >
                         {headline}
                       </a>
-
-                      {item.titleKo && (
-                        <p className="mt-0.5 break-words text-xs text-gray-400">{item.titleEn}</p>
-                      )}
 
                       {item.summaryKo && (
                         <p className="mt-1 break-keep text-[13px] leading-relaxed text-gray-600">
