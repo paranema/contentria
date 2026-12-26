@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { ExternalLink, GitFork, Star, X } from 'lucide-react';
+import { formatCompactCount } from '../lib/formatCount';
 import type { GithubTrendItem } from '../types';
 import RankDeltaBadge from './RankDeltaBadge';
 
@@ -87,12 +88,17 @@ export default function GithubTrendsList({ items, hasPreviousDate }: GithubTrend
                     <div className="flex shrink-0 items-center gap-3 text-xs tabular-nums text-gray-500">
                       <span className="inline-flex items-center gap-1 font-semibold text-amber-600">
                         <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />+
-                        {item.starsToday.toLocaleString()} today
+                        {formatCompactCount(item.starsToday)} today
                       </span>
-                      <span>★ {item.totalStars.toLocaleString()}</span>
-                      <span className="hidden items-center gap-0.5 sm:inline-flex">
+                      <span title={`${item.totalStars.toLocaleString()} stars`}>
+                        ★ {formatCompactCount(item.totalStars)}
+                      </span>
+                      <span
+                        title={`${item.forks.toLocaleString()} forks`}
+                        className="hidden items-center gap-0.5 sm:inline-flex"
+                      >
                         <GitFork className="h-3.5 w-3.5 text-gray-400" />
-                        {item.forks.toLocaleString()}
+                        {formatCompactCount(item.forks)}
                       </span>
                       <a
                         href={item.repoUrl}
@@ -160,14 +166,20 @@ export default function GithubTrendsList({ items, hasPreviousDate }: GithubTrend
                   )}
                   <span className="inline-flex items-center gap-1 text-xs font-semibold tabular-nums text-amber-600">
                     <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />+
-                    {selected.starsToday.toLocaleString()} today
+                    {formatCompactCount(selected.starsToday)} today
                   </span>
-                  <span className="text-xs tabular-nums text-gray-500">
-                    ★ {selected.totalStars.toLocaleString()}
+                  <span
+                    title={`${selected.totalStars.toLocaleString()} stars`}
+                    className="text-xs tabular-nums text-gray-500"
+                  >
+                    ★ {formatCompactCount(selected.totalStars)}
                   </span>
-                  <span className="inline-flex items-center gap-0.5 text-xs tabular-nums text-gray-500">
+                  <span
+                    title={`${selected.forks.toLocaleString()} forks`}
+                    className="inline-flex items-center gap-0.5 text-xs tabular-nums text-gray-500"
+                  >
                     <GitFork className="h-3.5 w-3.5 text-gray-400" />
-                    {selected.forks.toLocaleString()}
+                    {formatCompactCount(selected.forks)}
                   </span>
                 </div>
 
