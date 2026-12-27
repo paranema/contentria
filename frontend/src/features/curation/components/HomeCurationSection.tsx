@@ -264,22 +264,15 @@ export default function HomeCurationSection({
                 rel="noopener noreferrer"
                 className="shadow-xs group flex items-start gap-3 rounded-xl border border-gray-200/80 bg-white px-4 py-3 transition-colors hover:border-indigo-200 hover:bg-indigo-50/20"
               >
-                <div className="mt-0.5 flex w-7 shrink-0 flex-col items-center gap-1">
-                  <span
-                    className={`flex h-6 w-6 items-center justify-center rounded-md text-xs font-bold tabular-nums ${
-                      isTop3
-                        ? 'bg-indigo-600 text-white'
-                        : 'bg-white text-gray-500 ring-1 ring-inset ring-gray-200'
-                    }`}
-                  >
-                    {item.rank}
-                  </span>
-                  <RankDeltaBadge
-                    rank={item.rank}
-                    previousRank={item.previousRank}
-                    hasPreviousDate={news.hasPreviousDate}
-                  />
-                </div>
+                <span
+                  className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-bold tabular-nums ${
+                    isTop3
+                      ? 'bg-indigo-600 text-white'
+                      : 'bg-white text-gray-500 ring-1 ring-inset ring-gray-200'
+                  }`}
+                >
+                  {item.rank}
+                </span>
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
