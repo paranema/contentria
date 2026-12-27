@@ -10,6 +10,7 @@ describe('runtimeConfig', () => {
       publicApiBaseUrl: '',
       recaptchaV3SiteKey: '',
       recaptchaV2SiteKey: '',
+      kakaoMapAppKey: '',
     });
   });
 
@@ -19,6 +20,7 @@ describe('runtimeConfig', () => {
       PUBLIC_API_BASE_URL: 'https://dev.contentria.com/',
       RECAPTCHA_V3_SITE_KEY: 'v3-key',
       RECAPTCHA_V2_SITE_KEY: 'v2-key',
+      KAKAO_MAP_APP_KEY: 'kakao-js-key',
     } as unknown as NodeJS.ProcessEnv;
 
     expect(getApiBaseUrl(env)).toBe('http://contentria-backend-api:8080');
@@ -26,6 +28,7 @@ describe('runtimeConfig', () => {
       publicApiBaseUrl: 'https://dev.contentria.com',
       recaptchaV3SiteKey: 'v3-key',
       recaptchaV2SiteKey: 'v2-key',
+      kakaoMapAppKey: 'kakao-js-key',
     });
   });
 });

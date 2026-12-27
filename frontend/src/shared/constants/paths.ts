@@ -4,6 +4,7 @@ export const PATHS = {
   NEWS: '/news',
   BRIEFING: '/briefing',
   BILLS: '/bills',
+  JOBS: '/jobs',
   LOGIN: '/login',
   SIGNUP: '/signup',
   FORGOT_PASSWORD: '/password/forgot',
