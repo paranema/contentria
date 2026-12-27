@@ -85,9 +85,9 @@ class JobPosting(
         val ALLOWED_FAMILIES: List<String> = listOf(
             "백엔드",
             "프론트엔드",
-            "AI·ML",
+            "AI",
             "데이터",
-            "인프라·DevOps",
+            "인프라",
             "모바일",
             "보안",
             "QA",

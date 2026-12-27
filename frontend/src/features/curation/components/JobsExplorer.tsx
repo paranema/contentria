@@ -24,9 +24,9 @@ interface JobsExplorerProps {
 
 const FAMILY_ORDER = [
   '백엔드',
-  '인프라·DevOps',
+  '인프라',
   '프론트엔드',
-  'AI·ML',
+  'AI',
   '데이터',
   '모바일',
   '보안',
@@ -229,8 +229,8 @@ export default function JobsExplorer({
         </div>
       )}
 
-      {/* 본문: PC는 좌측 2단계 목록 + 우측 고정 카카오맵, 모바일은 탭 전환 */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_440px] lg:items-start">
+      {/* 본문: PC는 좌측 2단계 목록(440~460px) + 우측 확장된 고정 카카오맵, 모바일은 탭 전환 */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[440px_minmax(0,1fr)] lg:items-start xl:grid-cols-[460px_minmax(0,1fr)]">
         <div className={mobileView === 'map' ? 'hidden lg:block' : 'block'}>
           {selectedEntry ? (
             /* 2단계: 선택한 기업의 세부 공고 목록 */
