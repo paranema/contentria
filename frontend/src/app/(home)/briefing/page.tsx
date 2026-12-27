@@ -42,7 +42,8 @@ export default async function PolicyBriefingPage({
             </h1>
             <p className="mt-0.5 break-keep text-sm text-gray-500">
               매일 오전 7시 20분(KST) 대한민국 정책브리핑(공공누리 제1유형) 공식 API에서 수집한
-              부처별 정책 발표를 중립적 핵심 요약과 함께 최근 30일간 제공합니다.
+              부처별 정책 발표를 중립적 핵심 요약과 함께 최근 30일간 제공합니다. 주말·공휴일 등 신규
+              발표가 없는 날은 수집을 건너뛰고 가장 최근 발표일을 표시합니다.
             </p>
           </div>
 

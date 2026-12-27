@@ -92,7 +92,7 @@ export default function HomeCurationSection({
           : '전체 보기 (국회 법안)';
 
   return (
-    <section aria-label="오늘의 주요 소식" className="mb-10 sm:mb-12">
+    <section aria-label="오늘의 주요 소식" className="mb-10 overflow-x-clip sm:mb-12">
       <div className="mb-4 flex flex-col gap-3 border-b border-gray-200/80 pb-3.5 sm:mb-5 sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:pb-4">
         <div>
           <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-indigo-600">
@@ -123,11 +123,11 @@ export default function HomeCurationSection({
         </div>
       </div>
 
-      <div className="mb-4 flex items-center">
+      <div className="mb-4">
         <div
           role="tablist"
           aria-label="큐레이션 종류"
-          className="inline-flex max-w-full items-center overflow-x-auto rounded-xl bg-gray-100 p-1"
+          className="grid w-full grid-cols-2 gap-1 rounded-xl bg-gray-100 p-1 sm:inline-flex sm:w-auto sm:items-center"
         >
           <button
             type="button"
@@ -135,7 +135,7 @@ export default function HomeCurationSection({
             aria-selected={currentTab === 'trends'}
             onClick={() => setActiveTab('trends')}
             disabled={!hasTrends}
-            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold transition-colors sm:text-sm ${
+            className={`inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold transition-colors sm:justify-start sm:text-sm ${
               currentTab === 'trends'
                 ? 'bg-white text-indigo-600 shadow-sm'
                 : 'text-gray-600 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-40'
@@ -150,7 +150,7 @@ export default function HomeCurationSection({
             aria-selected={currentTab === 'news'}
             onClick={() => setActiveTab('news')}
             disabled={!hasNews}
-            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold transition-colors sm:text-sm ${
+            className={`inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold transition-colors sm:justify-start sm:text-sm ${
               currentTab === 'news'
                 ? 'bg-white text-indigo-600 shadow-sm'
                 : 'text-gray-600 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-40'
@@ -165,7 +165,7 @@ export default function HomeCurationSection({
             aria-selected={currentTab === 'briefing'}
             onClick={() => setActiveTab('briefing')}
             disabled={!hasPolicyNews}
-            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold transition-colors sm:text-sm ${
+            className={`inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold transition-colors sm:justify-start sm:text-sm ${
               currentTab === 'briefing'
                 ? 'bg-white text-indigo-600 shadow-sm'
                 : 'text-gray-600 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-40'
@@ -180,7 +180,7 @@ export default function HomeCurationSection({
             aria-selected={currentTab === 'bills'}
             onClick={() => setActiveTab('bills')}
             disabled={!hasBills}
-            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold transition-colors sm:text-sm ${
+            className={`inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold transition-colors sm:justify-start sm:text-sm ${
               currentTab === 'bills'
                 ? 'bg-white text-indigo-600 shadow-sm'
                 : 'text-gray-600 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-40'
@@ -286,9 +286,12 @@ export default function HomeCurationSection({
                     <span className="truncate text-sm font-semibold text-gray-900 transition-colors group-hover:text-indigo-600">
                       {headline}
                     </span>
-                    <span className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-semibold tabular-nums text-amber-600">
-                      <ArrowUp className="h-3 w-3" />
-                      {item.score.toLocaleString()}
+                    <span
+                      title="Hacker News 추천 수"
+                      className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-medium tabular-nums text-gray-500"
+                    >
+                      <ArrowUp className="h-3 w-3 text-gray-400" />
+                      <span>추천 {item.score.toLocaleString()}</span>
                     </span>
                   </div>
 
@@ -301,7 +304,7 @@ export default function HomeCurationSection({
                     <span className="truncate font-medium text-gray-500">{item.sourceDomain}</span>
                     <span className="inline-flex shrink-0 items-center gap-0.5 tabular-nums">
                       <MessageSquare className="h-2.5 w-2.5" />
-                      {item.commentCount.toLocaleString()}
+                      <span>댓글 {item.commentCount.toLocaleString()}개</span>
                     </span>
                     <ExternalLink className="ml-auto h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
                   </div>
