@@ -28,6 +28,9 @@ spec:
           envFrom:
             - configMapRef:
                 name: contentria-frontend-web
+            - secretRef:
+                name: contentria-frontend-web
+                optional: true
           resources:
             requests:
               cpu: "250m"
