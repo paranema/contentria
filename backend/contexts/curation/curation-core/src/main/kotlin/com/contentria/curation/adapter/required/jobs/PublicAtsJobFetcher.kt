@@ -42,7 +42,7 @@ class PublicAtsJobFetcher(
                 ?: return emptyList()
 
             when (company.atsType) {
-                AtsType.GREENHOUSE -> parseGreenhouseJson(body)
+                AtsType.GREENHOUSE -> parseGreenhouseJson(body, company.slug, company.boardSlug)
                 AtsType.ASHBY -> parseAshbyJson(body)
                 AtsType.LEVER -> parseLeverJson(body)
             }
@@ -52,7 +52,11 @@ class PublicAtsJobFetcher(
         }
     }
 
-    internal fun parseGreenhouseJson(json: String): List<FetchedTechJob> {
+    internal fun parseGreenhouseJson(
+        json: String,
+        companySlug: String = "",
+        boardSlug: String = "",
+    ): List<FetchedTechJob> {
         val root = objectMapper.readTree(json)
         val jobsNode = root.path("jobs")
         if (!jobsNode.isArray) return emptyList()
@@ -60,8 +64,9 @@ class PublicAtsJobFetcher(
         return jobsNode.mapNotNull { node ->
             val externalId = node.path("id").asText("").trim()
             val title = node.path("title").asText("").trim()
-            val applyUrl = node.path("absolute_url").asText("").trim()
-            if (externalId.isBlank() || title.isBlank() || applyUrl.isBlank()) return@mapNotNull null
+            val rawUrl = node.path("absolute_url").asText("").trim()
+            if (externalId.isBlank() || title.isBlank() || rawUrl.isBlank()) return@mapNotNull null
+            val applyUrl = resolveGreenhouseApplyUrl(companySlug, boardSlug, externalId, rawUrl)
 
             val locationRaw = node.path("location").path("name").asText("").trim()
             val departments = node.path("departments")
@@ -138,6 +143,24 @@ class PublicAtsJobFetcher(
                 publishedAt = publishedAt,
             )
         }
+    }
+
+    /**
+     * 일부 기업은 Greenhouse 설정의 Custom Job Board URL이 구 도메인/메인 페이지로 남아 있어
+     * `absolute_url`을 그대로 열면 개별 공고가 아닌 회사 홈페이지로 이동합니다.
+     * 확인된 예외 기업은 실제 공고 상세 페이지 URL로 정규화합니다.
+     */
+    internal fun resolveGreenhouseApplyUrl(
+        companySlug: String,
+        boardSlug: String,
+        externalId: String,
+        rawUrl: String,
+    ): String = when {
+        companySlug == "daangn" && rawUrl.contains("about.daangn.com") ->
+            "https://careers.daangn.com/jobs/role/$externalId/"
+        companySlug == "sendbird" && rawUrl.contains("sendbird.com/careers") ->
+            "https://boards.greenhouse.io/embed/job_app?for=${boardSlug.ifBlank { "sendbird" }}&token=$externalId"
+        else -> rawUrl
     }
 
     private fun parseIsoInstant(raw: String?): Instant? {
