@@ -1,18 +1,74 @@
 import Link from 'next/link';
-import { ArrowRight, Briefcase, ExternalLink, MapPin } from 'lucide-react';
+import { ArrowRight, Briefcase, ChevronRight, MapPin } from 'lucide-react';
 import { PATHS } from '@/shared/constants/paths';
-import { TechJobsPage } from '../types';
+import { JobCompanySummary, TechJobItem, TechJobsPage } from '../types';
 
 interface HomeTechJobsSectionProps {
   jobs: TechJobsPage;
 }
 
+const FULLSTACK_REGEX = /full[\s-]?stack|풀스택/i;
+
+/**
+ * 홈 화면 대표 공고 선정 우선순위입니다.
+ * 1. 백엔드 -> 2. 인프라·DevOps / 풀스택 -> 3. 프론트엔드 -> 4. 그 외 -> 5. QA
+ */
+function getJobPriority(job: TechJobItem): number {
+  if (job.jobFamily === '백엔드') return 1;
+  if (job.jobFamily === '인프라·DevOps' || FULLSTACK_REGEX.test(job.title)) return 2;
+  if (job.jobFamily === '프론트엔드') return 3;
+  if (job.jobFamily === 'QA') return 5;
+  return 4;
+}
+
+interface CompanyRepresentativeJob {
+  company: JobCompanySummary;
+  job: TechJobItem;
+}
+
+function pickRepresentativeJobs(
+  jobs: TechJobsPage,
+  maxCompanies: number
+): CompanyRepresentativeJob[] {
+  const jobsByCompany = new Map<string, TechJobItem[]>();
+  for (const item of jobs.items) {
+    const list = jobsByCompany.get(item.companySlug);
+    if (list) {
+      list.push(item);
+    } else {
+      jobsByCompany.set(item.companySlug, [item]);
+    }
+  }
+
+  const picked: CompanyRepresentativeJob[] = [];
+  for (const company of jobs.companies) {
+    if (picked.length >= maxCompanies) break;
+    const companyJobs = jobsByCompany.get(company.slug);
+    if (!companyJobs || companyJobs.length === 0) continue;
+
+    let best = companyJobs[0];
+    let bestPriority = getJobPriority(best);
+    for (let i = 1; i < companyJobs.length; i += 1) {
+      const candidate = companyJobs[i];
+      const priority = getJobPriority(candidate);
+      if (priority < bestPriority) {
+        best = candidate;
+        bestPriority = priority;
+      }
+    }
+    picked.push({ company, job: best });
+  }
+
+  return picked;
+}
+
 /**
  * 홈 화면 두 번째 섹션으로 노출하는 테크 기업 엔지니어링 채용 미리보기입니다.
- * 2열 × 3줄(최대 6건)로 컴팩트하게 보여주고 `/jobs` 목록 및 지도 뷰로 연결합니다.
+ * 서로 다른 6개 기업의 대표 공고를 1건씩(2열 × 3줄) 보여주고 `/jobs` 기업별 목록·지도 뷰로 연결합니다.
  */
 export default function HomeTechJobsSection({ jobs }: HomeTechJobsSectionProps) {
-  if (jobs.items.length === 0) {
+  const featured = pickRepresentativeJobs(jobs, 6);
+  if (featured.length === 0) {
     return null;
   }
 
@@ -57,62 +113,35 @@ export default function HomeTechJobsSection({ jobs }: HomeTechJobsSectionProps) 
         </div>
       </div>
 
-      {jobs.topTechTags.length > 0 && (
-        <div className="mb-3 flex flex-wrap items-center gap-1.5 sm:mb-4">
-          {jobs.topTechTags.slice(0, 8).map((item) => (
-            <Link
-              key={item.tag}
-              href={`${PATHS.JOBS}?tech=${encodeURIComponent(item.tag)}`}
-              className="inline-flex items-center gap-1 rounded-full border border-gray-200/80 bg-white px-2.5 py-0.5 text-[11px] font-medium text-gray-600 transition-colors hover:border-indigo-200 hover:text-indigo-600"
-            >
-              <span>#{item.tag}</span>
-              <span className="tabular-nums text-gray-400">{item.count}</span>
-            </Link>
-          ))}
-        </div>
-      )}
-
       <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
-        {jobs.items.slice(0, 6).map((job) => (
-          <a
-            key={job.id}
-            href={job.applyUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="shadow-xs group flex items-start justify-between gap-3 rounded-xl border border-gray-200/80 bg-white px-3.5 py-2.5 transition-colors hover:border-indigo-200 hover:bg-indigo-50/20 sm:px-4 sm:py-3"
+        {featured.map(({ company, job }) => (
+          <Link
+            key={company.slug}
+            href={`${PATHS.JOBS}?company=${encodeURIComponent(company.slug)}`}
+            className="shadow-xs group flex items-center justify-between gap-3 rounded-xl border border-gray-200/80 bg-white px-3.5 py-3 transition-colors hover:border-indigo-200 hover:bg-indigo-50/20 sm:px-4"
           >
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                <span className="font-bold text-gray-900">{job.companyNameKo}</span>
+                <span className="font-bold text-gray-900">{company.nameKo}</span>
                 <span className="rounded bg-indigo-50/80 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700">
                   {job.jobFamily}
                 </span>
                 <span className="inline-flex items-center gap-0.5 text-gray-400">
                   <MapPin className="h-3 w-3" />
-                  {job.officeRegion}
+                  {company.officeRegion}
                 </span>
+                {company.openCount > 1 && (
+                  <span className="tabular-nums text-gray-400">외 {company.openCount - 1}건</span>
+                )}
               </div>
 
               <p className="mt-1 truncate text-sm font-semibold text-gray-900 transition-colors group-hover:text-indigo-600">
                 {job.title}
               </p>
-
-              {job.techTags.length > 0 && (
-                <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                  {job.techTags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600"
-                    >
-                      #{tag}
-                    </span>
-                  ))}
-                </div>
-              )}
             </div>
 
-            <ExternalLink className="mt-1 h-3.5 w-3.5 shrink-0 text-gray-300 transition-colors group-hover:text-indigo-600" />
-          </a>
+            <ChevronRight className="h-4 w-4 shrink-0 text-gray-300 transition-colors group-hover:text-indigo-600" />
+          </Link>
         ))}
       </div>
     </section>
