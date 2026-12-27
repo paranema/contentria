@@ -39,7 +39,7 @@ export default async function HomePage({
   ]);
 
   return (
-    <div className="bg-gray-50/40 py-4 sm:py-8 md:py-10">
+    <div className="bg-gray-50/40 pb-12 pt-4 sm:pb-16 sm:pt-8 md:pb-20 md:pt-10">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         {!user && <GuestPlatformBanner />}
 
