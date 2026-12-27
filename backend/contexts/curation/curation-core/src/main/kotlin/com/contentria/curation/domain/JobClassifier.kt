@@ -46,6 +46,11 @@ object JobClassifier {
         "operations manager",
         "office manager",
         "executive assistant",
+        "procurement",
+        "compliance",
+        "program management",
+        "program manager",
+        "pmo",
         "영업",
         "마케팅",
         "인사",
@@ -58,6 +63,10 @@ object JobClassifier {
         "총무",
         "비서",
         "고객상담",
+        "구매",
+        "리스크 운영",
+        "컴플라이언스",
+        "준법",
     )
 
     private val ENGINEERING_KEYWORDS = listOf(

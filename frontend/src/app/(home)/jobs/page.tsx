@@ -6,7 +6,7 @@ import JobsExplorer from '@/features/curation/components/JobsExplorer';
 export const metadata: Metadata = {
   title: '테크 기업 채용',
   description:
-    '국내외 주요 테크 기업의 한국 오피스 엔지니어링 채용 공고를 직군·기술 스택·지도로 한눈에 살펴보세요.',
+    '국내외 주요 테크 기업의 한국 오피스 엔지니어링 채용 공고를 기업·직군·지도로 한눈에 살펴보세요.',
 };
 
 export default async function TechJobsPage({
@@ -16,12 +16,11 @@ export default async function TechJobsPage({
     view?: string;
     region?: string;
     family?: string;
-    tech?: string;
     company?: string;
   }>;
 }) {
-  const { view, region, family, tech, company } = await searchParams;
-  const jobs = await getTechJobs({ limit: 200 });
+  const { view, region, family, company } = await searchParams;
+  const jobs = await getTechJobs({ limit: 500 });
 
   return (
     <div className="bg-gray-50/40 py-6 md:py-8">
@@ -50,7 +49,6 @@ export default async function TechJobsPage({
           initialView={view === 'map' ? 'map' : 'list'}
           initialRegion={region?.trim() || null}
           initialFamily={family?.trim() || null}
-          initialTech={tech?.trim() || null}
           initialCompany={company?.trim() || null}
         />
 

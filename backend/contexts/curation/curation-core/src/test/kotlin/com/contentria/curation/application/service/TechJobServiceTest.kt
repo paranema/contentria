@@ -98,6 +98,27 @@ class TechJobServiceTest {
                         applyUrl = "https://example.com/sales-1",
                     ),
                     FetchedTechJob(
+                        externalId = "non-eng-cloud-1",
+                        title = "[쿠팡] 구매담당자 (Cloud Procurement)",
+                        department = "Procurement",
+                        locationRaw = "Seoul, South Korea",
+                        applyUrl = "https://example.com/non-eng-cloud-1",
+                    ),
+                    FetchedTechJob(
+                        externalId = "non-eng-pmo-1",
+                        title = "Principal, Program Management (Security PMO)",
+                        department = "Security",
+                        locationRaw = "Seoul, South Korea",
+                        applyUrl = "https://example.com/non-eng-pmo-1",
+                    ),
+                    FetchedTechJob(
+                        externalId = "non-eng-compliance-1",
+                        title = "[쿠팡페이] IT & AI Compliance 담당자",
+                        department = "Compliance",
+                        locationRaw = "Seoul, South Korea",
+                        applyUrl = "https://example.com/non-eng-compliance-1",
+                    ),
+                    FetchedTechJob(
                         externalId = "us-eng-1",
                         title = "Software Engineer",
                         department = "Engineering",
