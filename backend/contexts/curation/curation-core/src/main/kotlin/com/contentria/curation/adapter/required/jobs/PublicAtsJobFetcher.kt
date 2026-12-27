@@ -4,11 +4,13 @@ import com.contentria.curation.application.required.FetchedTechJob
 import com.contentria.curation.application.required.TechJobFetcher
 import com.contentria.curation.domain.AtsType
 import com.contentria.curation.domain.JobCompany
+import org.jsoup.Jsoup
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpHeaders
 import org.springframework.stereotype.Component
 import org.springframework.web.client.RestClient
 import tools.jackson.databind.ObjectMapper
+import java.net.URI
 import java.time.Instant
 import java.time.OffsetDateTime
 
@@ -32,6 +34,7 @@ class PublicAtsJobFetcher(
             AtsType.GREENHOUSE -> "https://boards-api.greenhouse.io/v1/boards/${company.boardSlug}/jobs"
             AtsType.ASHBY -> "https://api.ashbyhq.com/posting-api/job-board/${company.boardSlug}"
             AtsType.LEVER -> "https://api.lever.co/v0/postings/${company.boardSlug}?mode=json"
+            AtsType.GREETING, AtsType.GREETING_LINKS -> "https://${company.boardSlug}"
         }
 
         return try {
@@ -45,6 +48,8 @@ class PublicAtsJobFetcher(
                 AtsType.GREENHOUSE -> parseGreenhouseJson(body, company.slug, company.boardSlug)
                 AtsType.ASHBY -> parseAshbyJson(body)
                 AtsType.LEVER -> parseLeverJson(body)
+                AtsType.GREETING -> parseGreetingHtml(body, url, company.officeRegion)
+                AtsType.GREETING_LINKS -> parseGreetingLinksHtml(body, company.officeRegion)
             }
         } catch (ex: Exception) {
             log.warn("Failed to fetch jobs for {} ({}): {}", company.slug, company.atsType, ex.message)
@@ -146,6 +151,91 @@ class PublicAtsJobFetcher(
     }
 
     /**
+     * 그리팅(GreetingHR) 기반 공개 채용 페이지의 Next.js `__NEXT_DATA__`에서 공고 목록을 추출합니다.
+     * `robots.txt`에서 허용된 공개 페이지만 대상으로 하며, 개별 공고는 공식 채용 도메인(`/ko/o/{id}`)으로 연결합니다.
+     */
+    internal fun parseGreetingHtml(
+        html: String,
+        pageUrl: String,
+        defaultRegion: String,
+    ): List<FetchedTechJob> {
+        val nextDataJson = Jsoup.parse(html)
+            .selectFirst("script#__NEXT_DATA__")
+            ?.data()
+            ?.takeIf(String::isNotBlank)
+            ?: return emptyList()
+
+        val root = objectMapper.readTree(nextDataJson)
+        val queries = root.path("props").path("pageProps").path("dehydratedState").path("queries")
+        if (!queries.isArray) return emptyList()
+
+        val openingsNode = queries.firstOrNull { query ->
+            val key = query.path("queryKey")
+            key.isArray && key.size() == 1 && key.path(0).asText("") == "openings"
+        }?.path("state")?.path("data") ?: return emptyList()
+
+        if (!openingsNode.isArray) return emptyList()
+
+        val host = runCatching { URI.create(pageUrl).host }.getOrNull().orEmpty()
+        if (host.isBlank()) return emptyList()
+
+        return openingsNode.mapNotNull { node ->
+            val openingId = node.path("openingId").asText("").trim()
+            val title = node.path("title").asText("").trim()
+            if (openingId.isBlank() || title.isBlank()) return@mapNotNull null
+
+            val firstPos = node.path("openingJobPosition").path("openingJobPositions").path(0)
+            val department = firstPos.path("workspaceJob").path("job").asText("").trim()
+                .ifBlank { firstPos.path("workspaceOccupation").path("occupation").asText("").trim() }
+            val placeLocation = firstPos.path("workspacePlace").path("location").asText("").trim()
+            val locationRaw = placeLocation.ifBlank { "$defaultRegion, 한국" }
+
+            FetchedTechJob(
+                externalId = openingId,
+                title = title,
+                department = department,
+                locationRaw = locationRaw,
+                applyUrl = "https://$host/ko/o/$openingId",
+                publishedAt = null,
+            )
+        }
+    }
+
+    /**
+     * 자사 채용 페이지 HTML에 그리팅 개별 공고 링크(`https://<company>.career.greetinghr.com/ko/o/{id}`)가
+     * 직접 렌더링되는 기업(예: 오늘의집)의 공고 목록을 추출합니다.
+     */
+    internal fun parseGreetingLinksHtml(
+        html: String,
+        defaultRegion: String,
+    ): List<FetchedTechJob> {
+        val seenIds = mutableSetOf<String>()
+        val results = mutableListOf<FetchedTechJob>()
+        val anchors = Jsoup.parse(html).select("a[href*=\"career.greetinghr.com/ko/o/\"]")
+        for (anchor in anchors) {
+            val href = anchor.attr("abs:href").ifBlank { anchor.attr("href") }.trim()
+            val idMatch = GREETING_OPENING_ID_REGEX.find(href) ?: continue
+            val externalId = idMatch.groupValues[1]
+            if (!seenIds.add(externalId)) continue
+
+            val title = anchor.text().replace(Regex("\\s+"), " ").trim()
+            if (title.isBlank()) continue
+
+            results.add(
+                FetchedTechJob(
+                    externalId = externalId,
+                    title = title,
+                    department = "",
+                    locationRaw = "$defaultRegion, 한국",
+                    applyUrl = href,
+                    publishedAt = null,
+                )
+            )
+        }
+        return results
+    }
+
+    /**
      * 일부 기업은 Greenhouse 설정의 Custom Job Board URL이 구 도메인/메인 페이지로 남아 있어
      * `absolute_url`을 그대로 열면 개별 공고가 아닌 회사 홈페이지로 이동합니다.
      * 확인된 예외 기업은 실제 공고 상세 페이지 URL로 정규화합니다.
@@ -178,5 +268,6 @@ class PublicAtsJobFetcher(
 
     companion object {
         private const val USER_AGENT = "ContentriaCurationBot/1.0 (+https://www.contentria.com)"
+        private val GREETING_OPENING_ID_REGEX = Regex("/ko/o/(\\d+)")
     }
 }

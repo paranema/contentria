@@ -243,7 +243,7 @@ class TechJobService(
     }
 
     companion object {
-        private const val MAX_LIMIT = 500
+        private const val MAX_LIMIT = 1000
         private const val TOP_TECH_LIMIT = 12
     }
 }
