@@ -11,6 +11,8 @@ enum class AtsType {
     GREENHOUSE,
     ASHBY,
     LEVER,
+    GREETING,
+    GREETING_LINKS,
 }
 
 /**
