@@ -19,9 +19,9 @@ export const metadata: Metadata = {
 
 export default function HomeLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid min-h-[100dvh] grid-rows-[auto_1fr_auto] bg-white antialiased">
+    <div className="flex min-h-[100dvh] flex-col overflow-x-clip bg-white antialiased">
       <HomeHeader />
-      <main className="w-full">{children}</main>
+      <main className="w-full min-w-0 flex-1">{children}</main>
       <Footer />
     </div>
   );

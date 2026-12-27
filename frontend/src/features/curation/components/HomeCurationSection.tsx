@@ -92,24 +92,31 @@ export default function HomeCurationSection({
           : '전체 보기 (국회 법안)';
 
   return (
-    <section aria-label="오늘의 주요 소식" className="mb-10 overflow-x-clip sm:mb-12">
-      <div className="mb-4 flex flex-col gap-3 border-b border-gray-200/80 pb-3.5 sm:mb-5 sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:pb-4">
-        <div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-indigo-600">
+    <section aria-label="오늘의 주요 소식" className="mb-8 overflow-x-clip sm:mb-12">
+      <div className="mb-3 flex items-center justify-between gap-2 border-b border-gray-200/80 pb-2.5 sm:mb-5 sm:items-end sm:gap-4 sm:pb-4">
+        <div className="min-w-0">
+          <span className="hidden items-center gap-1.5 text-xs font-bold tracking-wide text-indigo-600 sm:inline-flex">
             <Sparkles className="h-3.5 w-3.5" />
             <span>오늘의 큐레이션</span>
           </span>
-          <h2 className="mt-1 text-xl font-bold tracking-tight text-gray-900 sm:text-2xl">
-            오늘의 주요 소식
-          </h2>
-          <p className="mt-0.5 break-keep text-xs text-gray-500 sm:mt-1 sm:text-sm">
+          <div className="flex items-center gap-2 sm:mt-1">
+            <h2 className="text-lg font-bold tracking-tight text-gray-900 sm:text-2xl">
+              오늘의 주요 소식
+            </h2>
+            {activeDate && (
+              <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium tabular-nums text-gray-500 sm:hidden">
+                {activeDate.slice(5)}
+              </span>
+            )}
+          </div>
+          <p className="mt-1 hidden break-keep text-sm text-gray-500 sm:block">
             매일 아침 수집되는 오픈소스, 개발 뉴스, 정책 브리핑과 국회 법안을 한눈에 살펴봅니다.
           </p>
         </div>
 
         <div className="flex shrink-0 items-center gap-3">
           {activeDate && (
-            <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-gray-500">
+            <span className="hidden rounded-full bg-gray-100 px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-gray-500 sm:inline-block">
               {activeDate}
             </span>
           )}
@@ -117,13 +124,14 @@ export default function HomeCurationSection({
             href={viewAllHref}
             className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 transition-colors hover:text-indigo-700"
           >
-            <span>{viewAllLabel}</span>
+            <span className="sm:hidden">전체 보기</span>
+            <span className="hidden sm:inline">{viewAllLabel}</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
       </div>
 
-      <div className="mb-4">
+      <div className="mb-3 sm:mb-4">
         <div
           role="tablist"
           aria-label="큐레이션 종류"
@@ -205,7 +213,7 @@ export default function HomeCurationSection({
                 href={item.repoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="shadow-xs group flex items-start gap-3 rounded-xl border border-gray-200/80 bg-white px-4 py-3 transition-colors hover:border-indigo-200 hover:bg-indigo-50/20"
+                className="shadow-xs group flex items-start gap-3 rounded-xl border border-gray-200/80 bg-white px-3.5 py-2.5 transition-colors hover:border-indigo-200 hover:bg-indigo-50/20 sm:px-4 sm:py-3"
               >
                 <div className="mt-0.5 flex w-7 shrink-0 flex-col items-center gap-1">
                   <span
@@ -262,7 +270,7 @@ export default function HomeCurationSection({
                 href={item.articleUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="shadow-xs group flex items-start gap-3 rounded-xl border border-gray-200/80 bg-white px-4 py-3 transition-colors hover:border-indigo-200 hover:bg-indigo-50/20"
+                className="shadow-xs group flex items-start gap-3 rounded-xl border border-gray-200/80 bg-white px-3.5 py-2.5 transition-colors hover:border-indigo-200 hover:bg-indigo-50/20 sm:px-4 sm:py-3"
               >
                 <span
                   className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-bold tabular-nums ${
@@ -320,7 +328,7 @@ export default function HomeCurationSection({
                 href={item.articleUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="shadow-xs group flex items-start gap-3 rounded-xl border border-gray-200/80 bg-white px-4 py-3 transition-colors hover:border-indigo-200 hover:bg-indigo-50/20"
+                className="shadow-xs group flex items-start gap-3 rounded-xl border border-gray-200/80 bg-white px-3.5 py-2.5 transition-colors hover:border-indigo-200 hover:bg-indigo-50/20 sm:px-4 sm:py-3"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
@@ -359,7 +367,7 @@ export default function HomeCurationSection({
                 href={item.detailUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="shadow-xs group flex items-start gap-3 rounded-xl border border-gray-200/80 bg-white px-4 py-3 transition-colors hover:border-indigo-200 hover:bg-indigo-50/20"
+                className="shadow-xs group flex items-start gap-3 rounded-xl border border-gray-200/80 bg-white px-3.5 py-2.5 transition-colors hover:border-indigo-200 hover:bg-indigo-50/20 sm:px-4 sm:py-3"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
