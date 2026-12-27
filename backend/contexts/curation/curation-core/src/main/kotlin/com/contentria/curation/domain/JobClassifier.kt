@@ -214,7 +214,7 @@ object JobClassifier {
             MOBILE_REGEX.containsMatchIn(titleLower) || containsAny(titleLower, "mobile", "react native", "모바일", "안드로이드") ->
                 "모바일"
             AI_ML_REGEX.containsMatchIn(text) || containsAny(text, "machine learning", "deep learning", "research scientist", "applied scientist", "머신러닝", "인공지능", "딥러닝", "모델링", "compiler") ->
-                "AI·ML"
+                "AI"
             containsAny(text, "data engineer", "data scientist", "analytics", "data platform", "데이터", "분석") ->
                 "데이터"
             containsAny(text, "frontend", "front-end", "web engineer", "react", "next.js", "ui engineer", "프론트엔드") ->
@@ -222,7 +222,7 @@ object JobClassifier {
             MOBILE_REGEX.containsMatchIn(text) || containsAny(text, "mobile", "react native", "모바일", "안드로이드") ->
                 "모바일"
             INFRA_REGEX.containsMatchIn(text) || containsAny(text, "infra", "cloud", "kubernetes", "network", "site reliability", "platform engineer", "인프라", "클라우드", "데브옵스", "시스템 엔지니어") ->
-                "인프라·DevOps"
+                "인프라"
             containsAny(text, "security", "secops", "appsec", "infosec", "보안") ->
                 "보안"
             QA_REGEX.containsMatchIn(text) || containsAny(text, "quality assurance", "test engineer", "테스트") ->

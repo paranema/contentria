@@ -304,7 +304,7 @@ export default function KakaoJobsMap({
           </button>
         )}
       </div>
-      <div ref={containerRef} className="h-[420px] w-full lg:h-[580px]" />
+      <div ref={containerRef} className="h-[420px] w-full lg:h-[640px]" />
     </div>
   );
 }

@@ -11,11 +11,11 @@ const FULLSTACK_REGEX = /full[\s-]?stack|풀스택/i;
 
 /**
  * 홈 화면 대표 공고 선정 우선순위입니다.
- * 1. 백엔드 -> 2. 인프라·DevOps / 풀스택 -> 3. 프론트엔드 -> 4. 그 외 -> 5. QA
+ * 1. 백엔드 -> 2. 인프라 / 풀스택 -> 3. 프론트엔드 -> 4. 그 외 -> 5. QA
  */
 function getJobPriority(job: TechJobItem): number {
   if (job.jobFamily === '백엔드') return 1;
-  if (job.jobFamily === '인프라·DevOps' || FULLSTACK_REGEX.test(job.title)) return 2;
+  if (job.jobFamily === '인프라' || FULLSTACK_REGEX.test(job.title)) return 2;
   if (job.jobFamily === '프론트엔드') return 3;
   if (job.jobFamily === 'QA') return 5;
   return 4;
