@@ -35,7 +35,7 @@ export default async function HomePage({
     getHackerNews({ limit: 10 }),
     getPolicyNews({ limit: 10 }),
     getAssemblyBills({ limit: 10 }),
-    getTechJobs({ limit: 500 }),
+    getTechJobs({ limit: 1000 }),
   ]);
 
   return (
