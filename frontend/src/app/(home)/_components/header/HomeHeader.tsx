@@ -97,15 +97,15 @@ export default function HomeHeader() {
       {/* 모바일에서는 상단 바 혼잡과 세로 줄바꿈을 막기 위해 2단 네비게이션으로 분리합니다. */}
       <nav
         aria-label="주요 서비스 모바일"
-        className="overflow-x-auto border-t border-gray-100 bg-white/95 px-4 sm:hidden"
+        className="overflow-x-auto border-t border-gray-100 bg-white/95 px-2.5 sm:hidden"
       >
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5">
           {navItems.map((item) => (
             <Link
               key={item.href}
               href={item.href}
               aria-current={item.active ? 'page' : undefined}
-              className={`relative shrink-0 whitespace-nowrap px-3 py-2.5 text-sm font-semibold transition-colors ${
+              className={`relative shrink-0 whitespace-nowrap px-2.5 py-2 text-[13px] font-semibold transition-colors ${
                 item.active
                   ? 'text-indigo-600 after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-indigo-600'
                   : 'text-gray-600 hover:text-gray-900'
