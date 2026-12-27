@@ -31,7 +31,7 @@ export default async function GithubTrendsPage({
 
   return (
     <div className="bg-gray-50/40 py-6 md:py-8">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600">
