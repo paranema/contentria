@@ -20,7 +20,7 @@ export default async function TechJobsPage({
   }>;
 }) {
   const { view, region, family, company } = await searchParams;
-  const jobs = await getTechJobs({ limit: 500 });
+  const jobs = await getTechJobs({ limit: 1000 });
 
   return (
     <div className="bg-gray-50/40 py-6 md:py-8">
