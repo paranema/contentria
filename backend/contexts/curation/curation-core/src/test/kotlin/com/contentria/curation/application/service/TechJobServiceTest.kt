@@ -17,6 +17,7 @@ import org.springframework.transaction.support.TransactionTemplate
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
 
 class TechJobServiceTest {
 
@@ -57,7 +58,35 @@ class TechJobServiceTest {
                 lastSeenAt = fixedInstant.minusSeconds(86400),
                 isOpen = true,
                 createdAt = fixedInstant.minusSeconds(86400),
-            )
+            ),
+            JobPosting(
+                companySlug = "daangn",
+                externalId = "expired-closed-31d",
+                title = "Old Backend Engineer",
+                department = "Engineering",
+                jobFamily = "백엔드",
+                locationRaw = "Seoul, Korea",
+                applyUrl = "https://example.com/expired",
+                techTags = "Kotlin",
+                publishedAt = fixedInstant.minus(35, ChronoUnit.DAYS),
+                lastSeenAt = fixedInstant.minus(31, ChronoUnit.DAYS),
+                isOpen = false,
+                createdAt = fixedInstant.minus(35, ChronoUnit.DAYS),
+            ),
+            JobPosting(
+                companySlug = "daangn",
+                externalId = "recent-closed-5d",
+                title = "Recent Closed Backend Engineer",
+                department = "Engineering",
+                jobFamily = "백엔드",
+                locationRaw = "Seoul, Korea",
+                applyUrl = "https://example.com/recent-closed",
+                techTags = "Kotlin",
+                publishedAt = fixedInstant.minus(10, ChronoUnit.DAYS),
+                lastSeenAt = fixedInstant.minus(5, ChronoUnit.DAYS),
+                isOpen = false,
+                createdAt = fixedInstant.minus(10, ChronoUnit.DAYS),
+            ),
         )
 
         val service = TechJobService(
@@ -78,6 +107,12 @@ class TechJobServiceTest {
                         if (idx >= 0) store[idx] = p else store.add(p)
                     }
                     return list
+                }
+
+                override fun deleteByIsOpenFalseAndLastSeenAtBefore(cutoff: Instant): Long {
+                    val before = store.size
+                    store.removeIf { !it.isOpen && it.lastSeenAt.isBefore(cutoff) }
+                    return (before - store.size).toLong()
                 }
             },
             jobFetcher = object : TechJobFetcher {
@@ -142,5 +177,8 @@ class TechJobServiceTest {
         assertThat(page.items[0].techTags).containsExactly("Kotlin", "Kubernetes")
         assertThat(page.companies).hasSize(1)
         assertThat(page.companies[0].openCount).isEqualTo(1)
+        assertThat(store.map { it.externalId })
+            .contains("eng-1", "old-closed", "recent-closed-5d")
+            .doesNotContain("expired-closed-31d")
     }
 }

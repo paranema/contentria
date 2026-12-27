@@ -14,6 +14,7 @@ interface JobPostingRepository : Repository<JobPosting, UUID> {
     fun findAllByIsOpenTrueOrderByPublishedAtDescCreatedAtDesc(): List<JobPosting>
     fun findAllByCompanySlug(companySlug: String): List<JobPosting>
     fun saveAll(postings: Iterable<JobPosting>): List<JobPosting>
+    fun deleteByIsOpenFalseAndLastSeenAtBefore(cutoff: Instant): Long
 }
 
 /** 공개 ATS API(Greenhouse, Ashby, Lever 등)에서 특정 기업의 채용 공고 목록을 조회하는 포트입니다. */

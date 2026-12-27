@@ -16,6 +16,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.support.TransactionTemplate
 import java.time.Clock
+import java.time.temporal.ChronoUnit
 
 @Service
 class TechJobService(
@@ -226,12 +227,18 @@ class TechJobService(
             }
         }
 
+        val purgedCutoff = now.minus(CLOSED_RETENTION_DAYS, ChronoUnit.DAYS)
+        val purgedCount = transactions.execute {
+            postingRepository.deleteByIsOpenFalseAndLastSeenAtBefore(purgedCutoff)
+        } ?: 0L
+
         log.info(
-            "Collected tech jobs across {} companies (open={}, newlyAdded={}, closed={})",
+            "Collected tech jobs across {} companies (open={}, newlyAdded={}, closed={}, purged={})",
             activeCompanies.size,
             totalOpen,
             newlyAdded,
             closedCount,
+            purgedCount,
         )
 
         return CollectTechJobsResult(
@@ -245,5 +252,6 @@ class TechJobService(
     companion object {
         private const val MAX_LIMIT = 1000
         private const val TOP_TECH_LIMIT = 12
+        private const val CLOSED_RETENTION_DAYS = 30L
     }
 }
