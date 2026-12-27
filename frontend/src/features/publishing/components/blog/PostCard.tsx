@@ -39,12 +39,12 @@ export default function PostCard({ blogSlug, post, categoryName, counts, media }
     <article>
       <Link
         href={`/@${blogSlug}/${post.slug}`}
-        className="group block rounded-2xl border border-gray-200/80 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-indigo-200/90 hover:shadow-md sm:p-6"
+        className="group block rounded-2xl border border-gray-200/80 bg-white p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-indigo-200/90 hover:shadow-md sm:p-5"
       >
-        <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+        <div className="flex flex-col-reverse gap-3.5 sm:flex-row sm:items-start sm:justify-between sm:gap-5">
           <div className="min-w-0 flex-1">
             {(categoryName || post.publishedAt) && (
-              <div className="mb-2.5 flex flex-wrap items-center gap-2 text-xs">
+              <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
                 {categoryName && (
                   <span className="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 font-semibold text-indigo-600">
                     {categoryName}
@@ -63,19 +63,19 @@ export default function PostCard({ blogSlug, post, categoryName, counts, media }
               </div>
             )}
 
-            <h2 className="break-keep text-lg font-bold leading-snug tracking-tight text-gray-900 transition-colors group-hover:text-indigo-600 sm:text-[19px]">
+            <h2 className="break-keep text-base font-bold leading-snug tracking-tight text-gray-900 transition-colors group-hover:text-indigo-600 sm:text-[17px]">
               {post.title}
             </h2>
 
             {summaryText && (
-              <p className="mt-2 line-clamp-2 break-keep text-sm leading-relaxed text-gray-600">
+              <p className="mt-1.5 line-clamp-2 break-keep text-[13px] leading-relaxed text-gray-600">
                 {summaryText}
               </p>
             )}
           </div>
 
           {hasMedia && media && (
-            <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-xl border border-gray-200/80 bg-slate-100 sm:w-44 md:w-52">
+            <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-xl border border-gray-200/80 bg-slate-100 sm:w-40 md:w-48">
               {media.thumbnailUrl ? (
                 <Image
                   src={media.thumbnailUrl}
@@ -110,7 +110,7 @@ export default function PostCard({ blogSlug, post, categoryName, counts, media }
           )}
         </div>
 
-        <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-3.5 text-xs">
+        <div className="mt-3.5 flex items-center justify-between border-t border-gray-100 pt-3 text-xs">
           <div className="flex items-center gap-3.5 text-gray-500">
             {counts && (
               <>
