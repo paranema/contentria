@@ -280,11 +280,11 @@ export default function HomeCurationSection({
                       {headline}
                     </span>
                     <span
-                      title="Hacker News 추천 수"
+                      title={`Hacker News 추천 ${item.score.toLocaleString()}건`}
                       className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-medium tabular-nums text-gray-500"
                     >
                       <ArrowUp className="h-3 w-3 text-gray-400" />
-                      <span>추천 {item.score.toLocaleString()}</span>
+                      <span>추천 {formatCompactCount(item.score)}</span>
                     </span>
                   </div>
 
@@ -295,9 +295,12 @@ export default function HomeCurationSection({
                       {item.category}
                     </span>
                     <span className="truncate font-medium text-gray-500">{item.sourceDomain}</span>
-                    <span className="inline-flex shrink-0 items-center gap-0.5 tabular-nums">
+                    <span
+                      title={`Hacker News 댓글 ${item.commentCount.toLocaleString()}개`}
+                      className="inline-flex shrink-0 items-center gap-0.5 tabular-nums"
+                    >
                       <MessageSquare className="h-2.5 w-2.5" />
-                      <span>댓글 {item.commentCount.toLocaleString()}개</span>
+                      <span>댓글 {formatCompactCount(item.commentCount)}개</span>
                     </span>
                     <ExternalLink className="ml-auto h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
                   </div>

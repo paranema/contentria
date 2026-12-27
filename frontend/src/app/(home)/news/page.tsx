@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ArrowUp, ExternalLink, MessageSquare, Newspaper } from 'lucide-react';
 import { getHackerNews } from '@/features/curation/api/news';
 import CurationDatePicker from '@/features/curation/components/CurationDatePicker';
+import { formatCompactCount } from '@/features/curation/lib/formatCount';
 import { PATHS } from '@/shared/constants/paths';
 
 export const metadata: Metadata = {
@@ -126,21 +127,21 @@ export default async function DevNewsPage({
 
                         <div className="flex shrink-0 items-center gap-3 text-xs tabular-nums text-gray-500">
                           <span
-                            title="Hacker News 추천 수"
+                            title={`Hacker News 추천 ${item.score.toLocaleString()}건`}
                             className="inline-flex items-center gap-1 font-medium text-gray-500"
                           >
                             <ArrowUp className="h-3.5 w-3.5 text-gray-400" />
-                            <span>추천 {item.score.toLocaleString()}</span>
+                            <span>추천 {formatCompactCount(item.score)}</span>
                           </span>
                           <a
                             href={item.hnUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 text-gray-500 transition-colors hover:text-indigo-600"
-                            title="Hacker News 댓글 보기"
+                            title={`Hacker News 댓글 ${item.commentCount.toLocaleString()}개 보기`}
                           >
                             <MessageSquare className="h-3.5 w-3.5 text-gray-400" />
-                            <span>댓글 {item.commentCount.toLocaleString()}개</span>
+                            <span>댓글 {formatCompactCount(item.commentCount)}개</span>
                           </a>
                           <a
                             href={item.articleUrl}
