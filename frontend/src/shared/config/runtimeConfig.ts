@@ -2,6 +2,7 @@ export interface PublicConfig {
   publicApiBaseUrl: string;
   recaptchaV3SiteKey: string;
   recaptchaV2SiteKey: string;
+  kakaoMapAppKey: string;
 }
 
 /**
@@ -21,6 +22,7 @@ export function readPublicConfig(env: NodeJS.ProcessEnv = process.env): PublicCo
     publicApiBaseUrl: stripTrailingSlash(env.PUBLIC_API_BASE_URL?.trim() || ''),
     recaptchaV3SiteKey: env.RECAPTCHA_V3_SITE_KEY?.trim() || '',
     recaptchaV2SiteKey: env.RECAPTCHA_V2_SITE_KEY?.trim() || '',
+    kakaoMapAppKey: env.KAKAO_MAP_APP_KEY?.trim() || '',
   };
 }
 

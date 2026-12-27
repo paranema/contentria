@@ -1,0 +1,100 @@
+package com.contentria.curation.domain
+
+import jakarta.persistence.Column
+import jakarta.persistence.Entity
+import jakarta.persistence.Id
+import jakarta.persistence.Table
+import java.time.Instant
+import java.util.UUID
+
+/**
+ * 테크 기업의 진행 중(또는 마감된) 엔지니어링 채용 공고 항목입니다.
+ */
+@Entity
+@Table(name = "job_posting", schema = CurationSchema.NAME)
+class JobPosting(
+    @Id
+    @Column(name = "id", nullable = false, updatable = false)
+    val id: UUID = UUID.randomUUID(),
+
+    @Column(name = "company_slug", nullable = false, length = 64, updatable = false)
+    val companySlug: String,
+
+    @Column(name = "external_id", nullable = false, length = 128, updatable = false)
+    val externalId: String,
+
+    @Column(name = "title", nullable = false, columnDefinition = "TEXT")
+    var title: String,
+
+    @Column(name = "department", nullable = false, length = 128)
+    var department: String,
+
+    @Column(name = "job_family", nullable = false, length = 32)
+    var jobFamily: String,
+
+    @Column(name = "location_raw", nullable = false, length = 255)
+    var locationRaw: String,
+
+    @Column(name = "apply_url", nullable = false, length = 1024)
+    var applyUrl: String,
+
+    @Column(name = "tech_tags", nullable = false, columnDefinition = "TEXT")
+    var techTags: String,
+
+    @Column(name = "published_at")
+    var publishedAt: Instant?,
+
+    @Column(name = "last_seen_at", nullable = false)
+    var lastSeenAt: Instant,
+
+    @Column(name = "is_open", nullable = false)
+    var isOpen: Boolean = true,
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    val createdAt: Instant,
+) {
+    fun techTagList(): List<String> =
+        techTags.split(',').map(String::trim).filter(String::isNotEmpty)
+
+    fun refresh(
+        title: String,
+        department: String,
+        jobFamily: String,
+        locationRaw: String,
+        applyUrl: String,
+        techTags: List<String>,
+        publishedAt: Instant?,
+        now: Instant,
+    ) {
+        this.title = title
+        this.department = department.take(128)
+        this.jobFamily = jobFamily
+        this.locationRaw = locationRaw.take(255)
+        this.applyUrl = applyUrl.take(1024)
+        this.techTags = serializeTechTags(techTags)
+        this.publishedAt = publishedAt ?: this.publishedAt
+        this.lastSeenAt = now
+        this.isOpen = true
+    }
+
+    fun markClosed() {
+        this.isOpen = false
+    }
+
+    companion object {
+        val ALLOWED_FAMILIES: List<String> = listOf(
+            "백엔드",
+            "프론트엔드",
+            "AI·ML",
+            "데이터",
+            "인프라·DevOps",
+            "모바일",
+            "보안",
+            "QA",
+            "엔지니어링",
+        )
+
+        fun serializeTechTags(tags: List<String>): String =
+            tags.map(String::trim).filter(String::isNotEmpty).distinct().take(4).joinToString(",")
+    }
+}

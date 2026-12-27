@@ -3,8 +3,10 @@ import { getHomeFeedPosts } from '@/app/_composition/posts';
 import { getAssemblyBills } from '@/features/curation/api/assemblyBills';
 import { getHackerNews } from '@/features/curation/api/news';
 import { getPolicyNews } from '@/features/curation/api/policyNews';
+import { getTechJobs } from '@/features/curation/api/techJobs';
 import { getGithubTrends } from '@/features/curation/api/trends';
 import HomeCurationSection from '@/features/curation/components/HomeCurationSection';
+import HomeTechJobsSection from '@/features/curation/components/HomeTechJobsSection';
 import { getMyProfileOrNull } from '@/features/member/api/profile';
 import RecentPostsSection, {
   HomeFeedFilter,
@@ -26,13 +28,14 @@ export default async function HomePage({
   const { filter: rawFilter } = await searchParams;
   const filter: HomeFeedFilter = rawFilter === 'video' ? 'video' : 'all';
 
-  const [user, feed, trends, news, policyNews, assemblyBills] = await Promise.all([
+  const [user, feed, trends, news, policyNews, assemblyBills, techJobs] = await Promise.all([
     getMyProfileOrNull(),
     getHomeFeedPosts({ limit: HOME_FEED_LIMIT, hasVideo: filter === 'video' }),
     getGithubTrends({ limit: 10 }),
     getHackerNews({ limit: 10 }),
     getPolicyNews({ limit: 10 }),
     getAssemblyBills({ limit: 10 }),
+    getTechJobs({ limit: 6 }),
   ]);
 
   return (
@@ -46,6 +49,8 @@ export default async function HomePage({
           policyNews={policyNews}
           assemblyBills={assemblyBills}
         />
+
+        <HomeTechJobsSection jobs={techJobs} />
 
         <RecentPostsSection
           posts={feed.posts}

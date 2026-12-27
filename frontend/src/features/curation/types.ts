@@ -89,3 +89,48 @@ export interface AssemblyBillPage {
   categories: string[];
   items: AssemblyBillItem[];
 }
+
+export interface TechTagCount {
+  tag: string;
+  count: number;
+}
+
+export interface JobCompanySummary {
+  slug: string;
+  nameKo: string;
+  nameEn: string;
+  officeRegion: string;
+  officeAddress: string;
+  latitude: number;
+  longitude: number;
+  careersUrl: string;
+  openCount: number;
+}
+
+export interface TechJobItem {
+  id: string;
+  companySlug: string;
+  companyNameKo: string;
+  companyNameEn: string;
+  officeRegion: string;
+  officeAddress: string;
+  latitude: number;
+  longitude: number;
+  title: string;
+  department: string;
+  jobFamily: string;
+  locationRaw: string;
+  applyUrl: string;
+  techTags: string[];
+  publishedAt: string | null;
+}
+
+export interface TechJobsPage {
+  totalOpenCount: number;
+  lastUpdatedAt: string | null;
+  regions: string[];
+  families: string[];
+  topTechTags: TechTagCount[];
+  companies: JobCompanySummary[];
+  items: TechJobItem[];
+}

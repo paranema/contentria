@@ -7,6 +7,7 @@ const DEFAULT_PUBLIC_CONFIG: PublicConfig = {
   publicApiBaseUrl: '',
   recaptchaV3SiteKey: '',
   recaptchaV2SiteKey: '',
+  kakaoMapAppKey: '',
 };
 
 const PublicConfigContext = createContext<PublicConfig>(DEFAULT_PUBLIC_CONFIG);
