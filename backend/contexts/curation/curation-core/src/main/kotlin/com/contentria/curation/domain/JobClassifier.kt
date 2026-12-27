@@ -29,8 +29,12 @@ object JobClassifier {
         "recruiter",
         "recruiting",
         "talent acquisition",
+        "talent network",
+        "expression of interest",
         "people partner",
         "human resources",
+        "hrd",
+        "hr technology",
         "legal",
         "counsel",
         "attorney",
@@ -42,19 +46,35 @@ object JobClassifier {
         "communications",
         "public policy",
         "customer success",
+        "seller support",
         "business development",
+        "pricing operations",
         "operations manager",
         "office manager",
         "executive assistant",
         "procurement",
         "compliance",
+        "audit",
+        "investment",
+        "strategist",
+        "assurance analyst",
+        "governance",
+        "product manager",
+        "product owner",
+        "product designer",
+        "project manager",
         "program management",
         "program manager",
         "pmo",
+        "po lead",
+        "hvac",
+        "icqa",
         "영업",
         "마케팅",
         "인사",
+        "인재개발",
         "채용담당",
+        "채용관심등록",
         "법무",
         "재무",
         "회계",
@@ -62,84 +82,71 @@ object JobClassifier {
         "홍보",
         "총무",
         "비서",
+        "사무 보조",
+        "사무보조",
         "고객상담",
+        "상담 지원",
         "구매",
-        "리스크 운영",
+        "리스크",
         "컴플라이언스",
         "준법",
+        "사업개발",
+        "부동산",
+        "기획",
+        "운영 담당자",
+        "운영담당자",
+        "운영 디렉터",
+        "로켓프레시",
+        "물류센터",
+        "재고관리",
+        "설비",
+        "건축",
+        "냉난방",
     )
 
-    private val ENGINEERING_KEYWORDS = listOf(
+    private val NON_ENGINEERING_TITLE_REGEX = Regex(
+        "\\b(pm|po|hr|cs)\\b",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /**
+     * 부서명·괄호 속 범용 단어(AI, Cloud, Platform, Network, Mobile, 개발 등)로 인한 오탐을 막기 위해
+     * 실제 소프트웨어·데이터·인프라 엔지니어링 직무를 직접 가리키는 키워드만 허용합니다.
+     */
+    private val ENGINEERING_TITLE_KEYWORDS = listOf(
         "engineer",
         "developer",
-        "software",
+        "programmer",
+        "architect",
+        "scientist",
+        "researcher",
+        "data analyst",
+        "sre",
+        "devops",
+        "devsecops",
+        "sdet",
+        "swe",
         "backend",
         "back-end",
         "frontend",
         "front-end",
         "fullstack",
         "full-stack",
-        "swe",
-        "sre",
-        "devops",
-        "devsecops",
-        "infrastructure",
-        "platform",
-        "cloud",
-        "data ",
-        "machine learning",
-        "deep learning",
-        "ai ",
-        " ai",
-        "llm",
-        "ml ",
-        " ml",
-        "research scientist",
-        "applied scientist",
-        "ios",
-        "android",
-        "mobile",
-        "security",
-        "qa",
-        "quality assurance",
-        "sdet",
-        "test automation",
-        "embedded",
-        "firmware",
-        "compiler",
-        "kernel",
-        "gpu",
-        "cuda",
-        "silicon",
-        "hardware",
-        "rtl",
-        "asic",
-        "fpga",
-        "network",
-        "database",
         "dba",
-        "architect",
-        "solutions architect",
-        "forward deployed",
-        "개발",
+        "개발자",
+        "웹 개발",
+        "웹개발",
+        "서버 개발",
+        "앱 개발",
         "엔지니어",
+        "아키텍트",
+        "프로그래머",
+        "테크리드",
         "백엔드",
         "프론트엔드",
         "풀스택",
-        "서버",
-        "데이터",
-        "인프라",
-        "클라우드",
-        "보안",
-        "모바일",
-        "안드로이드",
-        "플랫폼",
-        "머신러닝",
-        "인공지능",
-        "시스템",
-        "아키텍트",
-        "테크리드",
-        "프로그래머",
+        "데브옵스",
+        "전문연구요원",
     )
 
     private val TECH_RULES: List<Pair<String, Regex>> = listOf(
@@ -180,20 +187,22 @@ object JobClassifier {
 
     fun isEngineeringRole(title: String, department: String = ""): Boolean {
         val titleLower = title.lowercase()
-        val combined = "$title $department".lowercase()
+        val deptLower = department.lowercase()
 
-        // 명확한 엔지니어링 키워드가 제목에 있으면 우선 허용 (예: "Sales Engineer"는 제외하지 않도록 주의)
-        val hasTitleEng = ENGINEERING_KEYWORDS.any { titleLower.contains(it) }
-        val isExcludedTitle = NON_ENGINEERING_EXCLUSIONS.any { titleLower.contains(it) }
-        if (isExcludedTitle && !titleLower.contains("engineer") && !titleLower.contains("개발")) {
+        // 제목에 비엔지니어링 제외 키워드가 있으면 부서명·괄호에 Engineering/AI가 있어도 제외합니다.
+        if (NON_ENGINEERING_EXCLUSIONS.any { titleLower.contains(it) }) {
             return false
         }
-        if (hasTitleEng) return true
+        if (NON_ENGINEERING_TITLE_REGEX.containsMatchIn(titleLower)) {
+            return false
+        }
 
-        val isExcludedDept = NON_ENGINEERING_EXCLUSIONS.any { department.lowercase().contains(it) }
-        if (isExcludedDept) return false
+        // 부서 자체가 영업·인사·법무 등 비개발 조직인 경우 제외합니다.
+        if (NON_ENGINEERING_EXCLUSIONS.any { deptLower.contains(it) }) {
+            return false
+        }
 
-        return ENGINEERING_KEYWORDS.any { combined.contains(it) }
+        return ENGINEERING_TITLE_KEYWORDS.any { titleLower.contains(it) }
     }
 
     private val AI_ML_REGEX = Regex("\\b(ai|ml|llm|nlp|npu|cuda|pytorch)\\b", RegexOption.IGNORE_CASE)
