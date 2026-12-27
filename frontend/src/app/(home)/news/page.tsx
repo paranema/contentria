@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { ArrowUp, ExternalLink, MessageSquare, Newspaper } from 'lucide-react';
 import { getHackerNews } from '@/features/curation/api/news';
 import CurationDatePicker from '@/features/curation/components/CurationDatePicker';
-import RankDeltaBadge from '@/features/curation/components/RankDeltaBadge';
 import { PATHS } from '@/shared/constants/paths';
 
 export const metadata: Metadata = {
@@ -106,20 +105,13 @@ export default async function DevNewsPage({
                   className="px-4 py-3.5 transition-colors hover:bg-gray-50/70 sm:px-5"
                 >
                   <div className="flex items-start gap-3">
-                    <div className="mt-0.5 flex w-7 shrink-0 flex-col items-center gap-1">
-                      <span
-                        className={`flex h-6 w-6 items-center justify-center rounded-md text-xs font-bold tabular-nums ${
-                          isTop3 ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600'
-                        }`}
-                      >
-                        {item.rank}
-                      </span>
-                      <RankDeltaBadge
-                        rank={item.rank}
-                        previousRank={item.previousRank}
-                        hasPreviousDate={news.hasPreviousDate}
-                      />
-                    </div>
+                    <span
+                      className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-bold tabular-nums ${
+                        isTop3 ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600'
+                      }`}
+                    >
+                      {item.rank}
+                    </span>
 
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
