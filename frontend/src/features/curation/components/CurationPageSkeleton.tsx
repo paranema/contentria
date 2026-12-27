@@ -27,7 +27,7 @@ export default function CurationPageSkeleton({ variant }: CurationPageSkeletonPr
         visible ? 'opacity-100' : 'opacity-0'
       }`}
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-2">
             <div className="h-3.5 w-36 animate-pulse rounded bg-indigo-100" />
