@@ -188,7 +188,14 @@ class PublicAtsJobFetcher(
             val department = firstPos.path("workspaceJob").path("job").asText("").trim()
                 .ifBlank { firstPos.path("workspaceOccupation").path("occupation").asText("").trim() }
             val placeLocation = firstPos.path("workspacePlace").path("location").asText("").trim()
-            val locationRaw = placeLocation.ifBlank { "$defaultRegion, 한국" }
+            val isOverseas = OVERSEAS_LOCATION_KEYWORDS.any { keyword ->
+                placeLocation.lowercase().contains(keyword) || title.lowercase().contains(keyword)
+            }
+            val locationRaw = when {
+                isOverseas -> placeLocation.ifBlank { title }
+                placeLocation.isBlank() -> "$defaultRegion, 한국"
+                else -> "$placeLocation ($defaultRegion, 한국)"
+            }
 
             FetchedTechJob(
                 externalId = openingId,
@@ -269,5 +276,24 @@ class PublicAtsJobFetcher(
     companion object {
         private const val USER_AGENT = "ContentriaCurationBot/1.0 (+https://www.contentria.com)"
         private val GREETING_OPENING_ID_REGEX = Regex("/ko/o/(\\d+)")
+        private val OVERSEAS_LOCATION_KEYWORDS = listOf(
+            "독일",
+            "베를린",
+            "미국",
+            "일본",
+            "도쿄",
+            "싱가포르",
+            "유럽",
+            "gmbh",
+            "berlin",
+            "tokyo",
+            "japan",
+            "usa",
+            "united states",
+            "america",
+            "[us]",
+            "[jp]",
+            "[eu]",
+        )
     }
 }
