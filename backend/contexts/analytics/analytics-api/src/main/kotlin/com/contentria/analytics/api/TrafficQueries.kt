@@ -39,9 +39,18 @@ interface GetViewCountsQuery {
 
 /**
  * 관리자 대시보드용 플랫폼 전체 트래픽 지표를 조회합니다.
- * 블로그 전체 합계 행(`post_id IS NULL`)과 당일 실시간 방문 기록을 합산하여 중복 없이 산출합니다.
+ * 블로그 트래픽과 홈·큐레이션·채용 등 플랫폼 주요 메뉴 방문을 합산하여 산출합니다.
  */
 interface GetPlatformTrafficQuery {
     fun platformSummary(): TrafficSummary
     fun platformTrend(days: Int): List<DailyTraffic>
+    fun platformPageBreakdown(days: Int): List<PlatformPageTraffic>
 }
+
+data class PlatformPageTraffic(
+    val pageKey: String,
+    val label: String,
+    val todayViews: Long,
+    val periodVisitors: Long,
+    val periodViews: Long,
+)

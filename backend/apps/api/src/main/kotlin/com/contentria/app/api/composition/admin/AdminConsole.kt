@@ -3,6 +3,7 @@ package com.contentria.app.api.composition.admin
 import com.contentria.analytics.api.DailyTraffic
 import com.contentria.analytics.api.GetPlatformTrafficQuery
 import com.contentria.analytics.api.GetViewCountsQuery
+import com.contentria.analytics.api.PlatformPageTraffic
 import com.contentria.analytics.api.TrafficSummary
 import com.contentria.app.api.composition.dashboard.DashboardRange
 import com.contentria.member.api.AdminAccountBrief
@@ -48,6 +49,7 @@ class AdminConsole(
         val publishingSummary = publishing.summary(todayStart)
         val trafficSummary = traffic.platformSummary()
         val trend = traffic.platformTrend(range.days)
+        val pageBreakdown = traffic.platformPageBreakdown(range.days)
 
         val recentMemberItems = enrichMembers(members.recentMembers(RECENT_ITEMS_LIMIT))
         val recentPostPage = publishing.listPosts(AdminPostFilter(status = "PUBLISHED"), 0, RECENT_ITEMS_LIMIT)
@@ -58,6 +60,7 @@ class AdminConsole(
             publishing = publishingSummary,
             traffic = trafficSummary,
             trend = trend,
+            pageBreakdown = pageBreakdown,
             recentMembers = recentMemberItems,
             recentPosts = recentPostItems,
         )
@@ -203,6 +206,7 @@ data class AdminOverviewView(
     val publishing: PublishingPlatformSummary,
     val traffic: TrafficSummary,
     val trend: List<DailyTraffic>,
+    val pageBreakdown: List<PlatformPageTraffic>,
     val recentMembers: List<AdminMemberView>,
     val recentPosts: List<AdminPostView>,
 )

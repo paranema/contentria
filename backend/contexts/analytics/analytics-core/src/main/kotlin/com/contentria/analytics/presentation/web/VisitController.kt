@@ -1,5 +1,6 @@
 package com.contentria.analytics.presentation.web
 
+import com.contentria.analytics.application.visit.RecordPlatformVisitCommand
 import com.contentria.analytics.application.visit.RecordVisitCommand
 import com.contentria.analytics.application.visit.VisitRecorder
 import jakarta.servlet.http.HttpServletRequest
@@ -29,23 +30,43 @@ class VisitController(private val recorder: VisitRecorder) {
         @RequestBody request: VisitRequest,
         http: HttpServletRequest,
     ): ResponseEntity<Void> {
-        recorder.record(
-            RecordVisitCommand(
-                blogId = request.blogId,
-                postId = request.postId,
-                viewerId = viewerId,
-                ip = http.remoteAddr,
-                userAgent = http.getHeader(HttpHeaders.USER_AGENT),
-                referrer = request.referrer,
-            ),
-        )
+        val pageKey = request.pageKey?.trim()?.takeIf(String::isNotEmpty)
+        when {
+            pageKey != null -> recorder.recordPlatform(
+                RecordPlatformVisitCommand(
+                    pageKey = pageKey,
+                    ip = http.remoteAddr,
+                    userAgent = http.getHeader(HttpHeaders.USER_AGENT),
+                    referrer = request.referrer,
+                ),
+            )
+            request.blogId != null -> recorder.record(
+                RecordVisitCommand(
+                    blogId = request.blogId,
+                    postId = request.postId,
+                    viewerId = viewerId,
+                    ip = http.remoteAddr,
+                    userAgent = http.getHeader(HttpHeaders.USER_AGENT),
+                    referrer = request.referrer,
+                ),
+            )
+            else -> return ResponseEntity.badRequest().build()
+        }
         // 실제 집계 여부와 무관하게 클라이언트에 동일한 응답을 반환합니다.
         return ResponseEntity.noContent().build()
     }
 }
 
-/** [referrer]는 독자가 유입된 이전 페이지 주소(document.referrer)이며 도메인만 추출하여 보관합니다. */
-data class VisitRequest(val blogId: UUID, val postId: UUID? = null, val referrer: String? = null)
+/**
+ * [blogId]가 있으면 블로그/게시글 방문을, [pageKey]가 있으면 홈·큐레이션·채용 등 플랫폼 메뉴 방문을 기록합니다.
+ * [referrer]는 독자가 유입된 이전 페이지 주소(document.referrer)이며 도메인만 추출하여 보관합니다.
+ */
+data class VisitRequest(
+    val blogId: UUID? = null,
+    val postId: UUID? = null,
+    val pageKey: String? = null,
+    val referrer: String? = null,
+)
 
 @RestControllerAdvice(basePackageClasses = [VisitController::class])
 class AnalyticsWebExceptionHandler {
