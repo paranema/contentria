@@ -26,8 +26,8 @@ data class MediaProperties(
     data class ThumbnailAi(
         val baseUrl: String = "https://api.openai.com/v1",
         val apiKey: String = "",
-        val model: String = "dall-e-3",
-        val quality: String = "standard",
+        val model: String = "gpt-image-2.6-flare",
+        val quality: String = "medium",
         val dailyLimit: Int = 3,
     )
 }
