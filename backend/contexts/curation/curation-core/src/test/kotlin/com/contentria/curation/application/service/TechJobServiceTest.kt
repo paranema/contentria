@@ -7,6 +7,7 @@ import com.contentria.curation.application.required.TechJobAnalysisResult
 import com.contentria.curation.application.required.TechJobAnalysisTarget
 import com.contentria.curation.application.required.TechJobAnalyzer
 import com.contentria.curation.application.required.TechJobFetcher
+import com.contentria.curation.config.CurationProperties
 import com.contentria.curation.domain.AtsType
 import com.contentria.curation.domain.JobCompany
 import com.contentria.curation.domain.JobPosting
@@ -21,6 +22,9 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
+import java.util.Collections
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
 
 class TechJobServiceTest {
 
@@ -203,5 +207,102 @@ class TechJobServiceTest {
         assertThat(store.map { it.externalId })
             .contains("eng-1", "old-closed", "recent-closed-5d")
             .doesNotContain("expired-closed-31d")
+    }
+
+    @Test
+    fun `멀티 스레드로 여러 기업을 병렬 수집하고 회당 JD 분석 상한을 원자적으로 지킨다`() {
+        val companies = (1..6).map { idx ->
+            JobCompany(
+                slug = "company-$idx",
+                nameKo = "기업$idx",
+                nameEn = "Company $idx",
+                atsType = AtsType.GREENHOUSE,
+                boardSlug = "company-$idx",
+                officeRegion = "강남",
+                officeAddress = "서울 강남구",
+                latitude = 37.5,
+                longitude = 127.0,
+                careersUrl = "https://example.com/company-$idx",
+            )
+        }
+        val store = Collections.synchronizedList(mutableListOf<JobPosting>())
+        val analyzerCalls = AtomicInteger(0)
+        val workerThreads = CopyOnWriteArrayList<String>()
+
+        val service = TechJobService(
+            companyRepository = object : JobCompanyRepository {
+                override fun findAllByIsActiveTrueOrderByNameKoAsc() = companies
+            },
+            postingRepository = object : JobPostingRepository {
+                override fun findAllByIsOpenTrueOrderByPublishedAtDescCreatedAtDesc() =
+                    synchronized(store) { store.filter { it.isOpen } }
+
+                override fun findAllByCompanySlug(companySlug: String) =
+                    synchronized(store) { store.filter { it.companySlug == companySlug } }
+
+                override fun saveAll(postings: Iterable<JobPosting>): List<JobPosting> {
+                    val list = postings.toList()
+                    synchronized(store) {
+                        for (p in list) {
+                            val idx = store.indexOfFirst { it.id == p.id }
+                            if (idx >= 0) store[idx] = p else store.add(p)
+                        }
+                    }
+                    return list
+                }
+
+                override fun deleteByIsOpenFalseAndLastSeenAtBefore(cutoff: Instant): Long = 0L
+            },
+            jobFetcher = object : TechJobFetcher {
+                override fun fetchCompanyJobs(company: JobCompany): List<FetchedTechJob> {
+                    workerThreads.add(Thread.currentThread().name)
+                    return (1..2).map { n ->
+                        FetchedTechJob(
+                            externalId = "${company.slug}-job-$n",
+                            title = "Backend Engineer $n",
+                            department = "Engineering",
+                            locationRaw = "Seoul, South Korea",
+                            applyUrl = "https://example.com/${company.slug}/$n",
+                            snippet = "대규모 트래픽 분산 백엔드 시스템을 설계하고 안정적으로 운영하는 포지션입니다.",
+                            publishedAt = fixedInstant,
+                        )
+                    }
+                }
+            },
+            jobAnalyzer = object : TechJobAnalyzer {
+                override fun analyze(target: TechJobAnalysisTarget): TechJobAnalysisResult {
+                    analyzerCalls.incrementAndGet()
+                    return TechJobAnalysisResult(
+                        problemKo = "분산 백엔드 확장성 문제를 해결합니다.",
+                        roleKo = "핵심 API를 설계하고 운영합니다.",
+                        expectations = listOf("대용량 트래픽 처리 경험이 있는 분을 찾습니다."),
+                        blogTopicKo = "대규모 트래픽 처리 아키텍처를 정리해 보세요.",
+                        careerLevel = "경력",
+                        careerLabel = "경력 3년↑",
+                    )
+                }
+            },
+            transactions = noopTxTemplate,
+            clock = clock,
+            properties = CurationProperties(
+                techJobs = CurationProperties.TechJobs(
+                    concurrency = 4,
+                    maxAnalysesPerRun = 5,
+                ),
+            ),
+        )
+
+        val progressCompleted = CopyOnWriteArrayList<Int>()
+        val result = service.collectDaily { completed, _, _ -> progressCompleted.add(completed) }
+
+        assertThat(result.companiesScanned).isEqualTo(6)
+        assertThat(result.openCount).isEqualTo(12)
+        assertThat(result.newlyAddedCount).isEqualTo(12)
+        assertThat(result.analyzedCount).isEqualTo(5)
+        assertThat(analyzerCalls.get()).isEqualTo(5)
+        assertThat(store).hasSize(12)
+        assertThat(workerThreads.any { it.startsWith("tech-job-collector-") }).isTrue()
+        assertThat(progressCompleted.first()).isEqualTo(0)
+        assertThat(progressCompleted.last()).isEqualTo(6)
     }
 }

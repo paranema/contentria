@@ -19,3 +19,6 @@ data:
   # 클러스터 환경에서는 Loki 검색을 위해 ECS JSON 구조화 로그를 출력하고 SQL 디버그 로그를 비활성화합니다.
   LOGGING_STRUCTURED_FORMAT_CONSOLE: "ecs"
   LOGGING_LEVEL_ORG_HIBERNATE_SQL: "WARN"
+  # 테크 기업 채용 수동 수집 병렬 스레드 수 및 회당 JD AI 분석 상한
+  CURATION_TECH_JOBS_CONCURRENCY: "4"
+  CURATION_TECH_JOBS_MAX_ANALYSES_PER_RUN: "1000"

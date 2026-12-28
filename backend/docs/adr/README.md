@@ -13,6 +13,8 @@
 | 0005 | [Hacker News 공식 REST API 수집과 공개 메타 기반 요약 및 순위 변동 사전 저장](0005-curation-hacker-news-api-and-meta-summary.md) | Accepted | `curation`    |
 | 0006 | [공공데이터포털 대한민국 정책브리핑 OpenAPI 연동 및 중립 요약 설계](0006-curation-policy-news-data-go-kr-api.md) | Accepted | `curation`    |
 | 0007 | [열린국회정보 Open API 기반 발의 법률안 큐레이션 및 중립 요약 설계](0007-curation-assembly-bills-open-api.md) | Accepted | `curation`    |
+| 0008 | [테크 기업 엔지니어링 채용 큐레이션 및 지도 뷰 도입](0008-tech-jobs-curation-and-map.md) | Accepted | `curation`    |
+| 0009 | [테크 기업 채용 공고 기업 단위 병렬 수집과 트랜잭션 경계 분리](0009-tech-jobs-parallel-collection-and-transaction-boundary.md) | Accepted | `curation`    |
 
 ## 관리 원칙
 

@@ -8,6 +8,7 @@ data class CurationProperties(
     val policyNews: PolicyNews = PolicyNews(),
     val assembly: Assembly = Assembly(),
     val llm: Llm = Llm(),
+    val techJobs: TechJobs = TechJobs(),
 ) {
     data class Github(
         val trendingUrl: String = "https://github.com/trending?since=daily",
@@ -37,4 +38,20 @@ data class CurationProperties(
         val apiKey: String = "",
         val model: String = "gpt-6-luna",
     )
+
+    /** 테크 기업 채용 공고 병렬 수집 동시성 및 회당 JD AI 분석 상한 설정입니다. */
+    data class TechJobs(
+        val concurrency: Int = DEFAULT_CONCURRENCY,
+        val maxAnalysesPerRun: Int = DEFAULT_MAX_ANALYSES_PER_RUN,
+    ) {
+        fun effectiveConcurrency(): Int = concurrency.coerceIn(1, MAX_CONCURRENCY)
+
+        fun effectiveMaxAnalysesPerRun(): Int = maxAnalysesPerRun.coerceAtLeast(0)
+
+        companion object {
+            const val DEFAULT_CONCURRENCY = 4
+            const val MAX_CONCURRENCY = 16
+            const val DEFAULT_MAX_ANALYSES_PER_RUN = 1_000
+        }
+    }
 }

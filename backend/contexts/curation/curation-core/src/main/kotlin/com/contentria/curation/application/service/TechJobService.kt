@@ -9,16 +9,23 @@ import com.contentria.curation.application.provided.TechJobsPage
 import com.contentria.curation.application.provided.TechTagCount
 import com.contentria.curation.application.required.JobCompanyRepository
 import com.contentria.curation.application.required.JobPostingRepository
+import com.contentria.curation.application.required.TechJobAnalysisResult
 import com.contentria.curation.application.required.TechJobAnalysisTarget
 import com.contentria.curation.application.required.TechJobAnalyzer
 import com.contentria.curation.application.required.TechJobFetcher
+import com.contentria.curation.config.CurationProperties
 import com.contentria.curation.domain.JobClassifier
+import com.contentria.curation.domain.JobCompany
 import com.contentria.curation.domain.JobPosting
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.support.TransactionTemplate
 import java.time.Clock
+import java.time.Instant
 import java.time.temporal.ChronoUnit
+import java.util.concurrent.Executors
+import java.util.concurrent.ThreadFactory
+import java.util.concurrent.atomic.AtomicInteger
 
 @Service
 class TechJobService(
@@ -28,6 +35,7 @@ class TechJobService(
     private val jobAnalyzer: TechJobAnalyzer,
     private val transactions: TransactionTemplate,
     private val clock: Clock,
+    private val properties: CurationProperties = CurationProperties(),
 ) : TechJobQuery, CollectTechJobsUseCase {
 
     private val log = LoggerFactory.getLogger(javaClass)
@@ -160,120 +168,62 @@ class TechJobService(
     ): CollectTechJobsResult {
         val now = clock.instant()
         val activeCompanies = companyRepository.findAllByIsActiveTrueOrderByNameKoAsc()
+        val concurrency = properties.techJobs.effectiveConcurrency()
+        val maxAnalyses = properties.techJobs.effectiveMaxAnalysesPerRun()
 
-        var totalOpen = 0
-        var newlyAdded = 0
-        var closedCount = 0
-        var analyzedCount = 0
+        val totalOpen = AtomicInteger(0)
+        val newlyAdded = AtomicInteger(0)
+        val closedCount = AtomicInteger(0)
+        val analyzedCount = AtomicInteger(0)
+        val completedCompanies = AtomicInteger(0)
+        val remainingAnalysisBudget = AtomicInteger(maxAnalyses)
 
-        for ((index, company) in activeCompanies.withIndex()) {
-            onProgress?.invoke(index, activeCompanies.size, company.nameKo)
-            val rawJobs = jobFetcher.fetchCompanyJobs(company)
-            if (rawJobs.isEmpty()) {
-                log.debug("Skipped job sync for {} because API returned 0 jobs.", company.slug)
-                continue
+        val runForCompany: (JobCompany) -> Unit = { company ->
+            try {
+                collectCompany(
+                    company = company,
+                    now = now,
+                    remainingAnalysisBudget = remainingAnalysisBudget,
+                    totalOpen = totalOpen,
+                    newlyAdded = newlyAdded,
+                    closedCount = closedCount,
+                    analyzedCount = analyzedCount,
+                )
+            } catch (ex: Exception) {
+                log.warn("Unexpected failure while collecting tech jobs for {}: {}", company.slug, ex.message, ex)
+            } finally {
+                onProgress?.invoke(completedCompanies.incrementAndGet(), activeCompanies.size, company.nameKo)
             }
+        }
 
-            val koreaEngJobs = rawJobs
-                .filter { JobClassifier.isKoreaLocation(it.locationRaw) }
-                .filter { JobClassifier.isEngineeringRole(it.title, it.department) }
-                .distinctBy { it.externalId }
+        if (activeCompanies.isNotEmpty()) {
+            onProgress?.invoke(0, activeCompanies.size, "수집 시작")
+        }
 
-            transactions.executeWithoutResult {
-                val existingByExternalId = postingRepository.findAllByCompanySlug(company.slug)
-                    .associateBy { it.externalId }
-
-                val seenExternalIds = mutableSetOf<String>()
-                val toSave = mutableListOf<JobPosting>()
-
-                for (fetched in koreaEngJobs) {
-                    seenExternalIds.add(fetched.externalId)
-                    val jobFamily = JobClassifier.classifyJobFamily(fetched.title, fetched.department)
-                    val career = JobClassifier.extractCareerInfo(
-                        title = fetched.title,
-                        careerType = fetched.careerType,
-                        careerFrom = fetched.careerFrom,
-                        careerTo = fetched.careerTo,
-                    )
-                    val techTags = JobClassifier.extractTechTags(fetched.title, fetched.department, fetched.snippet)
-                    val existing = existingByExternalId[fetched.externalId]
-
-                    val posting = if (existing != null) {
-                        existing.refresh(
-                            title = fetched.title,
-                            department = fetched.department,
-                            jobFamily = jobFamily,
-                            careerLevel = career.level,
-                            careerLabel = career.label,
-                            locationRaw = fetched.locationRaw,
-                            applyUrl = fetched.applyUrl,
-                            techTags = techTags,
-                            publishedAt = fetched.publishedAt,
-                            now = now,
-                        )
-                        existing
-                    } else {
-                        newlyAdded++
-                        JobPosting(
-                            companySlug = company.slug,
-                            externalId = fetched.externalId,
-                            title = fetched.title,
-                            department = fetched.department.take(128),
-                            jobFamily = jobFamily,
-                            careerLevel = career.level.take(32),
-                            careerLabel = career.label.take(32),
-                            locationRaw = fetched.locationRaw.take(255),
-                            applyUrl = fetched.applyUrl.take(1024),
-                            techTags = JobPosting.serializeTechTags(techTags),
-                            publishedAt = fetched.publishedAt,
-                            lastSeenAt = now,
-                            isOpen = true,
-                            createdAt = now,
-                        )
+        if (concurrency <= 1 || activeCompanies.size <= 1) {
+            for (company in activeCompanies) {
+                runForCompany(company)
+            }
+        } else {
+            val poolSize = minOf(concurrency, activeCompanies.size)
+            val threadSeq = AtomicInteger(1)
+            val executor = Executors.newFixedThreadPool(
+                poolSize,
+                ThreadFactory { runnable ->
+                    Thread(runnable, "tech-job-collector-${threadSeq.getAndIncrement()}").apply {
+                        isDaemon = true
                     }
-
-                    // 아직 JD AI 분석이 없는 공고만 1회 분석해 DB에 캐싱합니다(일일 호출 상한 적용).
-                    if (posting.jdAnalyzedAt == null && analyzedCount < MAX_ANALYSES_PER_RUN) {
-                        val jdText = fetched.snippet.ifBlank { jobFetcher.fetchJobDescription(fetched.applyUrl) }
-                        if (jdText.length >= MIN_JD_TEXT_LENGTH) {
-                            val analysis = jobAnalyzer.analyze(
-                                TechJobAnalysisTarget(
-                                    companyName = company.nameKo,
-                                    title = fetched.title,
-                                    jobFamily = jobFamily,
-                                    descriptionText = jdText,
-                                )
-                            )
-                            if (analysis != null) {
-                                posting.applyJdAnalysis(
-                                    problemKo = analysis.problemKo,
-                                    roleKo = analysis.roleKo,
-                                    expectations = analysis.expectations,
-                                    blogTopicKo = analysis.blogTopicKo,
-                                    careerLevel = analysis.careerLevel,
-                                    careerLabel = analysis.careerLabel,
-                                    analyzedAt = now,
-                                )
-                                analyzedCount++
-                            }
-                        }
-                    }
-
-                    toSave.add(posting)
+                },
+            )
+            try {
+                val futures = activeCompanies.map { company ->
+                    executor.submit { runForCompany(company) }
                 }
-
-                for ((externalId, existing) in existingByExternalId) {
-                    if (existing.isOpen && externalId !in seenExternalIds) {
-                        existing.markClosed()
-                        toSave.add(existing)
-                        closedCount++
-                    }
+                for (future in futures) {
+                    future.get()
                 }
-
-                if (toSave.isNotEmpty()) {
-                    postingRepository.saveAll(toSave)
-                }
-                totalOpen += koreaEngJobs.size
+            } finally {
+                executor.shutdown()
             }
         }
 
@@ -284,29 +234,181 @@ class TechJobService(
         onProgress?.invoke(activeCompanies.size, activeCompanies.size, "완료")
 
         log.info(
-            "Collected tech jobs across {} companies (open={}, newlyAdded={}, closed={}, analyzed={}, purged={})",
+            "Collected tech jobs across {} companies (concurrency={}, maxAnalyses={}, open={}, newlyAdded={}, closed={}, analyzed={}, purged={})",
             activeCompanies.size,
-            totalOpen,
-            newlyAdded,
-            closedCount,
-            analyzedCount,
+            concurrency,
+            maxAnalyses,
+            totalOpen.get(),
+            newlyAdded.get(),
+            closedCount.get(),
+            analyzedCount.get(),
             purgedCount,
         )
 
         return CollectTechJobsResult(
             companiesScanned = activeCompanies.size,
-            openCount = totalOpen,
-            newlyAddedCount = newlyAdded,
-            closedCount = closedCount,
-            analyzedCount = analyzedCount,
+            openCount = totalOpen.get(),
+            newlyAddedCount = newlyAdded.get(),
+            closedCount = closedCount.get(),
+            analyzedCount = analyzedCount.get(),
         )
+    }
+
+    private fun collectCompany(
+        company: JobCompany,
+        now: Instant,
+        remainingAnalysisBudget: AtomicInteger,
+        totalOpen: AtomicInteger,
+        newlyAdded: AtomicInteger,
+        closedCount: AtomicInteger,
+        analyzedCount: AtomicInteger,
+    ) {
+        val rawJobs = jobFetcher.fetchCompanyJobs(company)
+        if (rawJobs.isEmpty()) {
+            log.debug("Skipped job sync for {} because API returned 0 jobs.", company.slug)
+            return
+        }
+
+        val koreaEngJobs = rawJobs
+            .filter { JobClassifier.isKoreaLocation(it.locationRaw) }
+            .filter { JobClassifier.isEngineeringRole(it.title, it.department) }
+            .distinctBy { it.externalId }
+
+        // 외부 HTTP(JD 본문 조회)와 LLM 분석은 DB 트랜잭션 밖에서 먼저 수행해 커넥션 점유를 줄입니다.
+        val alreadyAnalyzedIds = postingRepository.findAllByCompanySlug(company.slug)
+            .asSequence()
+            .filter { it.jdAnalyzedAt != null }
+            .map { it.externalId }
+            .toSet()
+
+        val analysesByExternalId = mutableMapOf<String, TechJobAnalysisResult>()
+        for (fetched in koreaEngJobs) {
+            if (fetched.externalId in alreadyAnalyzedIds) continue
+            if (remainingAnalysisBudget.get() <= 0) break
+
+            val jdText = fetched.snippet.ifBlank { jobFetcher.fetchJobDescription(fetched.applyUrl) }
+            if (jdText.length < MIN_JD_TEXT_LENGTH) continue
+            if (!tryReserveAnalysisSlot(remainingAnalysisBudget)) break
+
+            val jobFamily = JobClassifier.classifyJobFamily(fetched.title, fetched.department)
+            val analysis = jobAnalyzer.analyze(
+                TechJobAnalysisTarget(
+                    companyName = company.nameKo,
+                    title = fetched.title,
+                    jobFamily = jobFamily,
+                    descriptionText = jdText,
+                )
+            )
+            if (analysis != null) {
+                analysesByExternalId[fetched.externalId] = analysis
+            } else {
+                remainingAnalysisBudget.incrementAndGet()
+            }
+        }
+
+        transactions.executeWithoutResult {
+            val existingByExternalId = postingRepository.findAllByCompanySlug(company.slug)
+                .associateBy { it.externalId }
+
+            val seenExternalIds = mutableSetOf<String>()
+            val toSave = mutableListOf<JobPosting>()
+            var companyNewlyAdded = 0
+            var companyClosed = 0
+            var companyAnalyzed = 0
+
+            for (fetched in koreaEngJobs) {
+                seenExternalIds.add(fetched.externalId)
+                val jobFamily = JobClassifier.classifyJobFamily(fetched.title, fetched.department)
+                val career = JobClassifier.extractCareerInfo(
+                    title = fetched.title,
+                    careerType = fetched.careerType,
+                    careerFrom = fetched.careerFrom,
+                    careerTo = fetched.careerTo,
+                )
+                val techTags = JobClassifier.extractTechTags(fetched.title, fetched.department, fetched.snippet)
+                val existing = existingByExternalId[fetched.externalId]
+
+                val posting = if (existing != null) {
+                    existing.refresh(
+                        title = fetched.title,
+                        department = fetched.department,
+                        jobFamily = jobFamily,
+                        careerLevel = career.level,
+                        careerLabel = career.label,
+                        locationRaw = fetched.locationRaw,
+                        applyUrl = fetched.applyUrl,
+                        techTags = techTags,
+                        publishedAt = fetched.publishedAt,
+                        now = now,
+                    )
+                    existing
+                } else {
+                    companyNewlyAdded++
+                    JobPosting(
+                        companySlug = company.slug,
+                        externalId = fetched.externalId,
+                        title = fetched.title,
+                        department = fetched.department.take(128),
+                        jobFamily = jobFamily,
+                        careerLevel = career.level.take(32),
+                        careerLabel = career.label.take(32),
+                        locationRaw = fetched.locationRaw.take(255),
+                        applyUrl = fetched.applyUrl.take(1024),
+                        techTags = JobPosting.serializeTechTags(techTags),
+                        publishedAt = fetched.publishedAt,
+                        lastSeenAt = now,
+                        isOpen = true,
+                        createdAt = now,
+                    )
+                }
+
+                val analysis = analysesByExternalId[fetched.externalId]
+                if (posting.jdAnalyzedAt == null && analysis != null) {
+                    posting.applyJdAnalysis(
+                        problemKo = analysis.problemKo,
+                        roleKo = analysis.roleKo,
+                        expectations = analysis.expectations,
+                        blogTopicKo = analysis.blogTopicKo,
+                        careerLevel = analysis.careerLevel,
+                        careerLabel = analysis.careerLabel,
+                        analyzedAt = now,
+                    )
+                    companyAnalyzed++
+                }
+
+                toSave.add(posting)
+            }
+
+            for ((externalId, existing) in existingByExternalId) {
+                if (existing.isOpen && externalId !in seenExternalIds) {
+                    existing.markClosed()
+                    toSave.add(existing)
+                    companyClosed++
+                }
+            }
+
+            if (toSave.isNotEmpty()) {
+                postingRepository.saveAll(toSave)
+            }
+            totalOpen.addAndGet(koreaEngJobs.size)
+            newlyAdded.addAndGet(companyNewlyAdded)
+            closedCount.addAndGet(companyClosed)
+            analyzedCount.addAndGet(companyAnalyzed)
+        }
+    }
+
+    private fun tryReserveAnalysisSlot(remainingBudget: AtomicInteger): Boolean {
+        while (true) {
+            val current = remainingBudget.get()
+            if (current <= 0) return false
+            if (remainingBudget.compareAndSet(current, current - 1)) return true
+        }
     }
 
     companion object {
         private const val MAX_LIMIT = 1000
         private const val TOP_TECH_LIMIT = 12
         private const val CLOSED_RETENTION_DAYS = 30L
-        private const val MAX_ANALYSES_PER_RUN = 80
         private const val MIN_JD_TEXT_LENGTH = 40
     }
 }
