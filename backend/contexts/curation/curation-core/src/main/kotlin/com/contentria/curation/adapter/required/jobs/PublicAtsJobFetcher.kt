@@ -31,7 +31,7 @@ class PublicAtsJobFetcher(
 
     override fun fetchCompanyJobs(company: JobCompany): List<FetchedTechJob> {
         val url = when (company.atsType) {
-            AtsType.GREENHOUSE -> "https://boards-api.greenhouse.io/v1/boards/${company.boardSlug}/jobs"
+            AtsType.GREENHOUSE -> "https://boards-api.greenhouse.io/v1/boards/${company.boardSlug}/jobs?content=true"
             AtsType.ASHBY -> "https://api.ashbyhq.com/posting-api/job-board/${company.boardSlug}"
             AtsType.LEVER -> "https://api.lever.co/v0/postings/${company.boardSlug}?mode=json"
             AtsType.GREETING, AtsType.GREETING_LINKS -> "https://${company.boardSlug}"
@@ -84,6 +84,7 @@ class PublicAtsJobFetcher(
             }
             val publishedAt = parseIsoInstant(node.path("first_published").asText(""))
                 ?: parseIsoInstant(node.path("updated_at").asText(""))
+            val snippet = stripHtml(node.path("content").asText(""))
 
             FetchedTechJob(
                 externalId = externalId,
@@ -91,6 +92,7 @@ class PublicAtsJobFetcher(
                 department = department,
                 locationRaw = locationRaw,
                 applyUrl = applyUrl,
+                snippet = snippet,
                 publishedAt = publishedAt,
             )
         }
@@ -112,6 +114,9 @@ class PublicAtsJobFetcher(
                 .ifBlank { node.path("team").asText("").trim() }
             val locationRaw = node.path("location").asText("").trim()
             val publishedAt = parseIsoInstant(node.path("publishedAt").asText(""))
+            val snippet = node.path("descriptionPlain").asText("").trim()
+                .ifBlank { stripHtml(node.path("descriptionHtml").asText("")) }
+                .take(MAX_JD_SNIPPET_CHARS)
 
             FetchedTechJob(
                 externalId = externalId,
@@ -119,6 +124,7 @@ class PublicAtsJobFetcher(
                 department = department,
                 locationRaw = locationRaw,
                 applyUrl = applyUrl,
+                snippet = snippet,
                 publishedAt = publishedAt,
             )
         }
@@ -140,6 +146,19 @@ class PublicAtsJobFetcher(
             val locationRaw = categories.path("location").asText("").trim()
             val createdAtMs = node.path("createdAt").asLong(0L)
             val publishedAt = if (createdAtMs > 0L) Instant.ofEpochMilli(createdAtMs) else null
+            val snippet = buildString {
+                val intro = node.path("descriptionPlain").asText("").trim()
+                if (intro.isNotBlank()) appendLine(intro)
+                val lists = node.path("lists")
+                if (lists.isArray) {
+                    for (section in lists) {
+                        val heading = section.path("text").asText("").trim()
+                        val body = stripHtml(section.path("content").asText(""))
+                        if (heading.isNotBlank()) appendLine(heading)
+                        if (body.isNotBlank()) appendLine(body)
+                    }
+                }
+            }.trim().take(MAX_JD_SNIPPET_CHARS)
 
             FetchedTechJob(
                 externalId = externalId,
@@ -147,6 +166,7 @@ class PublicAtsJobFetcher(
                 department = department,
                 locationRaw = locationRaw,
                 applyUrl = applyUrl,
+                snippet = snippet,
                 publishedAt = publishedAt,
             )
         }
@@ -270,6 +290,64 @@ class PublicAtsJobFetcher(
         else -> rawUrl
     }
 
+    override fun fetchJobDescription(applyUrl: String): String {
+        if (applyUrl.isBlank()) return ""
+        return try {
+            val html = client.get()
+                .uri(applyUrl)
+                .retrieve()
+                .body(ByteArray::class.java)
+                ?.toString(Charsets.UTF_8)
+                ?: return ""
+            extractReadableJobText(html)
+        } catch (ex: Exception) {
+            log.debug("Failed to fetch JD detail from {}: {}", applyUrl, ex.message)
+            ""
+        }
+    }
+
+    internal fun extractReadableJobText(html: String): String {
+        val doc = Jsoup.parse(html)
+        // 그리팅 상세 페이지는 __NEXT_DATA__ JSON에 JD 본문(opening.description / info 등)이 들어 있습니다.
+        val nextData = doc.selectFirst("script#__NEXT_DATA__")?.data()
+        if (!nextData.isNullOrBlank()) {
+            val extracted = runCatching {
+                val root = objectMapper.readTree(nextData)
+                val queries = root.path("props").path("pageProps").path("dehydratedState").path("queries")
+                if (queries.isArray) {
+                    val buf = StringBuilder()
+                    for (q in queries) {
+                        val data = q.path("state").path("data")
+                        val desc = data.path("description").asText("").trim()
+                        if (desc.isNotBlank()) buf.appendLine(stripHtml(desc))
+                        val info = data.path("openingJobPosition").path("info").asText("").trim()
+                        if (info.isNotBlank()) buf.appendLine(stripHtml(info))
+                    }
+                    buf.toString().trim()
+                } else {
+                    ""
+                }
+            }.getOrDefault("")
+            if (extracted.length >= 40) {
+                return extracted.take(MAX_JD_SNIPPET_CHARS)
+            }
+        }
+        doc.select("script, style, nav, header, footer").remove()
+        return doc.body().text().replace(Regex("\\s+"), " ").trim().take(MAX_JD_SNIPPET_CHARS)
+    }
+
+    private fun stripHtml(raw: String): String {
+        if (raw.isBlank()) return ""
+        // Greenhouse API는 HTML 엔티티(&lt;p&gt; 등)로 한 번 이스케이프해 반환하므로 2단계로 텍스트만 추출합니다.
+        val decoded = Jsoup.parse(raw).text()
+        val text = if (decoded.contains('<') && decoded.contains('>')) {
+            Jsoup.parse(decoded).text()
+        } else {
+            decoded
+        }
+        return text.replace(Regex("\\s+"), " ").trim().take(MAX_JD_SNIPPET_CHARS)
+    }
+
     private fun parseIsoInstant(raw: String?): Instant? {
         if (raw.isNullOrBlank()) return null
         return try {
@@ -285,6 +363,7 @@ class PublicAtsJobFetcher(
 
     companion object {
         private const val USER_AGENT = "ContentriaCurationBot/1.0 (+https://www.contentria.com)"
+        private const val MAX_JD_SNIPPET_CHARS = 4_000
         private val GREETING_OPENING_ID_REGEX = Regex("/ko/o/(\\d+)")
         private val OVERSEAS_LOCATION_KEYWORDS = listOf(
             "독일",

@@ -17,10 +17,32 @@ interface JobPostingRepository : Repository<JobPosting, UUID> {
     fun deleteByIsOpenFalseAndLastSeenAtBefore(cutoff: Instant): Long
 }
 
-/** 공개 ATS API(Greenhouse, Ashby, Lever 등)에서 특정 기업의 채용 공고 목록을 조회하는 포트입니다. */
+/** 공개 ATS API(Greenhouse, Ashby, Lever, Greeting 등)에서 특정 기업의 채용 공고 목록 및 JD 본문을 조회하는 포트입니다. */
 interface TechJobFetcher {
     fun fetchCompanyJobs(company: JobCompany): List<FetchedTechJob>
+    fun fetchJobDescription(applyUrl: String): String = ""
 }
+
+/** 채용 공고 JD 본문을 분석해 해결하는 문제·주요 역할·기대 경험·블로그 주제를 추출하는 포트입니다. */
+interface TechJobAnalyzer {
+    fun analyze(target: TechJobAnalysisTarget): TechJobAnalysisResult?
+}
+
+data class TechJobAnalysisTarget(
+    val companyName: String,
+    val title: String,
+    val jobFamily: String,
+    val descriptionText: String,
+)
+
+data class TechJobAnalysisResult(
+    val problemKo: String,
+    val roleKo: String? = null,
+    val expectations: List<String> = emptyList(),
+    val blogTopicKo: String? = null,
+    val careerLevel: String? = null,
+    val careerLabel: String? = null,
+)
 
 data class FetchedTechJob(
     val externalId: String,

@@ -9,6 +9,8 @@ import com.contentria.curation.application.provided.TechJobsPage
 import com.contentria.curation.application.provided.TechTagCount
 import com.contentria.curation.application.required.JobCompanyRepository
 import com.contentria.curation.application.required.JobPostingRepository
+import com.contentria.curation.application.required.TechJobAnalysisTarget
+import com.contentria.curation.application.required.TechJobAnalyzer
 import com.contentria.curation.application.required.TechJobFetcher
 import com.contentria.curation.domain.JobClassifier
 import com.contentria.curation.domain.JobPosting
@@ -23,6 +25,7 @@ class TechJobService(
     private val companyRepository: JobCompanyRepository,
     private val postingRepository: JobPostingRepository,
     private val jobFetcher: TechJobFetcher,
+    private val jobAnalyzer: TechJobAnalyzer,
     private val transactions: TransactionTemplate,
     private val clock: Clock,
 ) : TechJobQuery, CollectTechJobsUseCase {
@@ -133,6 +136,10 @@ class TechJobService(
                 locationRaw = posting.locationRaw,
                 applyUrl = posting.applyUrl,
                 techTags = posting.techTagList(),
+                problemKo = posting.problemKo,
+                roleKo = posting.roleKo,
+                expectations = posting.expectationList(),
+                blogTopicKo = posting.blogTopicKo,
                 publishedAt = posting.publishedAt,
             )
         }
@@ -155,6 +162,7 @@ class TechJobService(
         var totalOpen = 0
         var newlyAdded = 0
         var closedCount = 0
+        var analyzedCount = 0
 
         for (company in activeCompanies) {
             val rawJobs = jobFetcher.fetchCompanyJobs(company)
@@ -187,7 +195,7 @@ class TechJobService(
                     val techTags = JobClassifier.extractTechTags(fetched.title, fetched.department, fetched.snippet)
                     val existing = existingByExternalId[fetched.externalId]
 
-                    if (existing != null) {
+                    val posting = if (existing != null) {
                         existing.refresh(
                             title = fetched.title,
                             department = fetched.department,
@@ -200,28 +208,55 @@ class TechJobService(
                             publishedAt = fetched.publishedAt,
                             now = now,
                         )
-                        toSave.add(existing)
+                        existing
                     } else {
                         newlyAdded++
-                        toSave.add(
-                            JobPosting(
-                                companySlug = company.slug,
-                                externalId = fetched.externalId,
-                                title = fetched.title,
-                                department = fetched.department.take(128),
-                                jobFamily = jobFamily,
-                                careerLevel = career.level.take(32),
-                                careerLabel = career.label.take(32),
-                                locationRaw = fetched.locationRaw.take(255),
-                                applyUrl = fetched.applyUrl.take(1024),
-                                techTags = JobPosting.serializeTechTags(techTags),
-                                publishedAt = fetched.publishedAt,
-                                lastSeenAt = now,
-                                isOpen = true,
-                                createdAt = now,
-                            )
+                        JobPosting(
+                            companySlug = company.slug,
+                            externalId = fetched.externalId,
+                            title = fetched.title,
+                            department = fetched.department.take(128),
+                            jobFamily = jobFamily,
+                            careerLevel = career.level.take(32),
+                            careerLabel = career.label.take(32),
+                            locationRaw = fetched.locationRaw.take(255),
+                            applyUrl = fetched.applyUrl.take(1024),
+                            techTags = JobPosting.serializeTechTags(techTags),
+                            publishedAt = fetched.publishedAt,
+                            lastSeenAt = now,
+                            isOpen = true,
+                            createdAt = now,
                         )
                     }
+
+                    // 아직 JD AI 분석이 없는 공고만 1회 분석해 DB에 캐싱합니다(일일 호출 상한 적용).
+                    if (posting.jdAnalyzedAt == null && analyzedCount < MAX_ANALYSES_PER_RUN) {
+                        val jdText = fetched.snippet.ifBlank { jobFetcher.fetchJobDescription(fetched.applyUrl) }
+                        if (jdText.length >= MIN_JD_TEXT_LENGTH) {
+                            val analysis = jobAnalyzer.analyze(
+                                TechJobAnalysisTarget(
+                                    companyName = company.nameKo,
+                                    title = fetched.title,
+                                    jobFamily = jobFamily,
+                                    descriptionText = jdText,
+                                )
+                            )
+                            if (analysis != null) {
+                                posting.applyJdAnalysis(
+                                    problemKo = analysis.problemKo,
+                                    roleKo = analysis.roleKo,
+                                    expectations = analysis.expectations,
+                                    blogTopicKo = analysis.blogTopicKo,
+                                    careerLevel = analysis.careerLevel,
+                                    careerLabel = analysis.careerLabel,
+                                    analyzedAt = now,
+                                )
+                                analyzedCount++
+                            }
+                        }
+                    }
+
+                    toSave.add(posting)
                 }
 
                 for ((externalId, existing) in existingByExternalId) {
@@ -245,11 +280,12 @@ class TechJobService(
         } ?: 0L
 
         log.info(
-            "Collected tech jobs across {} companies (open={}, newlyAdded={}, closed={}, purged={})",
+            "Collected tech jobs across {} companies (open={}, newlyAdded={}, closed={}, analyzed={}, purged={})",
             activeCompanies.size,
             totalOpen,
             newlyAdded,
             closedCount,
+            analyzedCount,
             purgedCount,
         )
 
@@ -265,5 +301,7 @@ class TechJobService(
         private const val MAX_LIMIT = 1000
         private const val TOP_TECH_LIMIT = 12
         private const val CLOSED_RETENTION_DAYS = 30L
+        private const val MAX_ANALYSES_PER_RUN = 80
+        private const val MIN_JD_TEXT_LENGTH = 40
     }
 }

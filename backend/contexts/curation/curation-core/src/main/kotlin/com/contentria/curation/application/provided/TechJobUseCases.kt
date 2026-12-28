@@ -63,6 +63,10 @@ data class TechJobItem(
     val locationRaw: String,
     val applyUrl: String,
     val techTags: List<String>,
+    val problemKo: String? = null,
+    val roleKo: String? = null,
+    val expectations: List<String> = emptyList(),
+    val blogTopicKo: String? = null,
     val publishedAt: Instant?,
 )
 

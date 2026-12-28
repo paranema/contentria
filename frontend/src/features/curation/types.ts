@@ -124,6 +124,10 @@ export interface TechJobItem {
   locationRaw: string;
   applyUrl: string;
   techTags: string[];
+  problemKo?: string | null;
+  roleKo?: string | null;
+  expectations?: string[];
+  blogTopicKo?: string | null;
   publishedAt: string | null;
 }
 

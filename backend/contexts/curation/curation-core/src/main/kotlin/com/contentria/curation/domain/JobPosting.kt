@@ -47,6 +47,21 @@ class JobPosting(
     @Column(name = "tech_tags", nullable = false, columnDefinition = "TEXT")
     var techTags: String,
 
+    @Column(name = "problem_ko", columnDefinition = "TEXT")
+    var problemKo: String? = null,
+
+    @Column(name = "role_ko", columnDefinition = "TEXT")
+    var roleKo: String? = null,
+
+    @Column(name = "expectations_ko", columnDefinition = "TEXT")
+    var expectationsKo: String? = null,
+
+    @Column(name = "blog_topic_ko", columnDefinition = "TEXT")
+    var blogTopicKo: String? = null,
+
+    @Column(name = "jd_analyzed_at")
+    var jdAnalyzedAt: Instant? = null,
+
     @Column(name = "published_at")
     var publishedAt: Instant?,
 
@@ -61,6 +76,36 @@ class JobPosting(
 ) {
     fun techTagList(): List<String> =
         techTags.split(',').map(String::trim).filter(String::isNotEmpty)
+
+    fun expectationList(): List<String> =
+        expectationsKo.orEmpty().split('\n').map(String::trim).filter(String::isNotEmpty)
+
+    fun applyJdAnalysis(
+        problemKo: String,
+        roleKo: String?,
+        expectations: List<String>,
+        blogTopicKo: String?,
+        careerLevel: String?,
+        careerLabel: String?,
+        analyzedAt: Instant,
+    ) {
+        this.problemKo = problemKo
+        this.roleKo = roleKo
+        this.expectationsKo = expectations
+            .map(String::trim)
+            .filter(String::isNotEmpty)
+            .take(3)
+            .joinToString("\n")
+            .takeIf(String::isNotEmpty)
+        this.blogTopicKo = blogTopicKo
+        if (this.careerLevel.isBlank() && !careerLevel.isNullOrBlank()) {
+            this.careerLevel = careerLevel.take(32)
+        }
+        if (this.careerLabel.isBlank() && !careerLabel.isNullOrBlank()) {
+            this.careerLabel = careerLabel.take(32)
+        }
+        this.jdAnalyzedAt = analyzedAt
+    }
 
     fun refresh(
         title: String,
