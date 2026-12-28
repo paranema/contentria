@@ -38,10 +38,12 @@ class PublicAtsJobFetcher(
         }
 
         return try {
+            // 일부 사이트(예: 오늘의집)가 Content-Type 헤더에 charset=utf-8을 생략해 ISO-8859-1로 깨지는 문제를 방지합니다.
             val body = client.get()
                 .uri(url)
                 .retrieve()
-                .body(String::class.java)
+                .body(ByteArray::class.java)
+                ?.toString(Charsets.UTF_8)
                 ?: return emptyList()
 
             when (company.atsType) {
@@ -197,6 +199,11 @@ class PublicAtsJobFetcher(
                 else -> "$placeLocation ($defaultRegion, 한국)"
             }
 
+            val careerNode = firstPos.path("jobPositionCareer")
+            val careerType = careerNode.path("careerType").asText("").trim().takeIf(String::isNotEmpty)
+            val careerFrom = careerNode.path("careerFrom").takeIf { it.isInt }?.asInt()
+            val careerTo = careerNode.path("careerTo").takeIf { it.isInt }?.asInt()
+
             FetchedTechJob(
                 externalId = openingId,
                 title = title,
@@ -204,6 +211,9 @@ class PublicAtsJobFetcher(
                 locationRaw = locationRaw,
                 applyUrl = "https://$host/ko/o/$openingId",
                 publishedAt = null,
+                careerType = careerType,
+                careerFrom = careerFrom,
+                careerTo = careerTo,
             )
         }
     }

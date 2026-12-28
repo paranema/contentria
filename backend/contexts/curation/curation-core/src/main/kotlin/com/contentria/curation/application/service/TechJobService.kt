@@ -128,6 +128,8 @@ class TechJobService(
                 title = posting.title,
                 department = posting.department,
                 jobFamily = posting.jobFamily,
+                careerLevel = posting.careerLevel,
+                careerLabel = posting.careerLabel,
                 locationRaw = posting.locationRaw,
                 applyUrl = posting.applyUrl,
                 techTags = posting.techTagList(),
@@ -176,6 +178,12 @@ class TechJobService(
                 for (fetched in koreaEngJobs) {
                     seenExternalIds.add(fetched.externalId)
                     val jobFamily = JobClassifier.classifyJobFamily(fetched.title, fetched.department)
+                    val career = JobClassifier.extractCareerInfo(
+                        title = fetched.title,
+                        careerType = fetched.careerType,
+                        careerFrom = fetched.careerFrom,
+                        careerTo = fetched.careerTo,
+                    )
                     val techTags = JobClassifier.extractTechTags(fetched.title, fetched.department, fetched.snippet)
                     val existing = existingByExternalId[fetched.externalId]
 
@@ -184,6 +192,8 @@ class TechJobService(
                             title = fetched.title,
                             department = fetched.department,
                             jobFamily = jobFamily,
+                            careerLevel = career.level,
+                            careerLabel = career.label,
                             locationRaw = fetched.locationRaw,
                             applyUrl = fetched.applyUrl,
                             techTags = techTags,
@@ -200,6 +210,8 @@ class TechJobService(
                                 title = fetched.title,
                                 department = fetched.department.take(128),
                                 jobFamily = jobFamily,
+                                careerLevel = career.level.take(32),
+                                careerLabel = career.label.take(32),
                                 locationRaw = fetched.locationRaw.take(255),
                                 applyUrl = fetched.applyUrl.take(1024),
                                 techTags = JobPosting.serializeTechTags(techTags),

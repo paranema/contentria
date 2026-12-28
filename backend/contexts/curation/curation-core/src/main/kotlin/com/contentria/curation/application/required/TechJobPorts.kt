@@ -30,4 +30,7 @@ data class FetchedTechJob(
     val applyUrl: String,
     val snippet: String = "",
     val publishedAt: Instant? = null,
+    val careerType: String? = null,
+    val careerFrom: Int? = null,
+    val careerTo: Int? = null,
 )
