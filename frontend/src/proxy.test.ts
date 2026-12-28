@@ -1,6 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
-import proxy, { mergeRequestCookies } from './proxy';
+import proxy, { config, isAccessTokenExpired, mergeRequestCookies } from './proxy';
+
+function createJwtWithExp(expSeconds: number): string {
+  const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+  const payload = btoa(JSON.stringify({ sub: 'user-1', exp: expSeconds }))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+  return `${header}.${payload}.sig`;
+}
 
 function mockRefreshSuccess(accessToken: string, refreshToken: string) {
   const headers = new Headers();
@@ -102,5 +114,43 @@ describe('proxy', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get('location')).toBeNull();
+  });
+
+  it('accessToken 쿠키가 남아 있더라도 JWT exp가 만료되었으면 refreshToken으로 선제 갱신한다', async () => {
+    mockRefreshSuccess('fresh-access-4', 'fresh-refresh-4');
+    const expiredJwt = createJwtWithExp(Math.floor(Date.now() / 1000) - 10);
+
+    const request = new NextRequest('https://www.contentria.com/', {
+      headers: {
+        cookie: `accessToken=${expiredJwt}; refreshToken=valid-refresh-4`,
+      },
+    });
+
+    const response = await proxy(request);
+
+    expect(response.status).toBe(200);
+    expect(response.cookies.get('accessToken')?.value).toBe('fresh-access-4');
+    expect(response.headers.get('x-middleware-request-cookie')).toContain(
+      'accessToken=fresh-access-4'
+    );
+  });
+
+  it('JWT 만료 여부 판별 함수는 만료·임박 토큰만 true를 반환한다', () => {
+    const nowSec = 1_800_000_000;
+    const nowMs = nowSec * 1000;
+
+    expect(isAccessTokenExpired(createJwtWithExp(nowSec - 1), nowMs)).toBe(true);
+    expect(isAccessTokenExpired(createJwtWithExp(nowSec + 3), nowMs)).toBe(true);
+    expect(isAccessTokenExpired(createJwtWithExp(nowSec + 60), nowMs)).toBe(false);
+    expect(isAccessTokenExpired('opaque-token', nowMs)).toBe(false);
+  });
+
+  it('크롬 주소창 프리렌더링(Purpose: prefetch)이 proxy를 우회하지 않도록 matcher에 포함하지 않는다', () => {
+    const missingHeaders = config.matcher[0].missing;
+    expect(missingHeaders).not.toContainEqual({
+      type: 'header',
+      key: 'purpose',
+      value: 'prefetch',
+    });
   });
 });
