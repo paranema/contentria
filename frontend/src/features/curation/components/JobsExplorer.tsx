@@ -347,9 +347,6 @@ export default function JobsExplorer({
                               경력 미기재
                             </span>
                           ) : null}
-                          {job.department && (
-                            <span className="truncate text-gray-400">{job.department}</span>
-                          )}
                         </div>
 
                         <button
