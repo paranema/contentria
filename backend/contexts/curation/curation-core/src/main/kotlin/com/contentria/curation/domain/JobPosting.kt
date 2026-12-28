@@ -101,8 +101,9 @@ class JobPosting(
         if (this.careerLevel.isBlank() && !careerLevel.isNullOrBlank()) {
             this.careerLevel = careerLevel.take(32)
         }
-        if (this.careerLabel.isBlank() && !careerLabel.isNullOrBlank()) {
-            this.careerLabel = careerLabel.take(32)
+        val candidateLabel = careerLabel?.trim().orEmpty()
+        if (candidateLabel.isNotBlank() && shouldUpgradeCareerLabel(this.careerLabel, candidateLabel)) {
+            this.careerLabel = candidateLabel.take(32)
         }
         this.jdAnalyzedAt = analyzedAt
     }
@@ -125,8 +126,9 @@ class JobPosting(
         if (careerLevel.isNotBlank()) {
             this.careerLevel = careerLevel.take(32)
         }
-        if (careerLabel.isNotBlank()) {
-            this.careerLabel = careerLabel.take(32)
+        val candidateLabel = careerLabel.trim()
+        if (candidateLabel.isNotBlank() && !isDowngradingSpecificCareerLabel(this.careerLabel, candidateLabel)) {
+            this.careerLabel = candidateLabel.take(32)
         }
         this.locationRaw = locationRaw.take(255)
         this.applyUrl = applyUrl.take(1024)
@@ -136,11 +138,19 @@ class JobPosting(
         this.isOpen = true
     }
 
+    private fun shouldUpgradeCareerLabel(current: String, candidate: String): Boolean =
+        current.isBlank() || (current == GENERIC_EXPERIENCED_LABEL && candidate != GENERIC_EXPERIENCED_LABEL && candidate.any(Char::isDigit))
+
+    private fun isDowngradingSpecificCareerLabel(current: String, candidate: String): Boolean =
+        current.any(Char::isDigit) && candidate == GENERIC_EXPERIENCED_LABEL
+
     fun markClosed() {
         this.isOpen = false
     }
 
     companion object {
+        private const val GENERIC_EXPERIENCED_LABEL = "경력"
+
         val ALLOWED_FAMILIES: List<String> = listOf(
             "백엔드",
             "프론트엔드",

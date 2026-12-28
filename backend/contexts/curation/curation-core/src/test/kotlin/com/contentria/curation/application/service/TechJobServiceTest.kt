@@ -199,7 +199,8 @@ class TechJobServiceTest {
         assertThat(page.items[0].title).contains("Backend Engineer")
         assertThat(page.items[0].techTags).containsExactly("Kotlin", "Kubernetes")
         assertThat(page.items[0].problemKo).contains("분산 백엔드")
-        assertThat(page.items[0].careerLabel).isNotBlank()
+        // 제목의 Senior로 1차 분류된 단순 "경력"이 JD 분석 결과("경력 5년↑")로 업그레이드되고 재수집 후에도 유지되어야 합니다.
+        assertThat(page.items[0].careerLabel).isEqualTo("경력 5년↑")
         assertThat(page.items[0].expectations).hasSize(1)
         assertThat(page.items[0].blogTopicKo).contains("장애 복구")
         assertThat(page.companies).hasSize(1)
