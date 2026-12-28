@@ -17,17 +17,25 @@ const pretendard = localFont({
   variable: '--font-pretendard',
 });
 
+const SITE_DESCRIPTION =
+  '매일 업데이트되는 GitHub 트렌드와 개발 뉴스, 테크 기업 채용 지도, 그리고 글·영상·1:1 커피챗 블로그를 한곳에서 만나는 플랫폼 Contentria(컨텐트리아)입니다.';
+
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.contentria.com'),
   title: {
     template: '%s | Contentria',
-    default: 'Contentria',
+    default: 'Contentria - 기술 트렌드 · 테크 채용 · 블로그 플랫폼',
   },
-  description:
-    '글과 영상, 1:1 커피챗으로 생각을 기록하고 독자와 소통하는 블로그 플랫폼 Contentria(컨텐트리아)입니다.',
+  description: SITE_DESCRIPTION,
+  alternates: {
+    canonical: '/',
+  },
   openGraph: {
     type: 'website',
     siteName: 'Contentria',
+    title: 'Contentria - 기술 트렌드 · 테크 채용 · 블로그 플랫폼',
+    description: SITE_DESCRIPTION,
+    url: 'https://www.contentria.com/',
     locale: 'ko_KR',
   },
 };
@@ -38,6 +46,7 @@ const WEBSITE_JSON_LD = {
   name: 'Contentria',
   alternateName: ['컨텐트리아', 'contentria.com'],
   url: 'https://www.contentria.com/',
+  description: SITE_DESCRIPTION,
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
