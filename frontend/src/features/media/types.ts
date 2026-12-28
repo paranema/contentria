@@ -50,3 +50,22 @@ export interface PostMediaPreview {
   videoState: VideoState | null;
   videoDurationMs: number | null;
 }
+
+export interface GenerateAiThumbnailRequest {
+  title: string;
+  summary?: string;
+}
+
+export interface GeneratedAiThumbnail {
+  mediaId: string;
+  imageUrl: string;
+  remainingToday: number;
+  dailyLimit: number;
+}
+
+export interface AiThumbnailQuota {
+  usedToday: number;
+  remainingToday: number;
+  dailyLimit: number;
+  enabled: boolean;
+}

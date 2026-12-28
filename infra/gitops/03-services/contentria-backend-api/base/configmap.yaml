@@ -22,3 +22,7 @@ data:
   # 테크 기업 채용 수동 수집 병렬 스레드 수 및 회당 JD AI 분석 상한
   CURATION_TECH_JOBS_CONCURRENCY: "4"
   CURATION_TECH_JOBS_MAX_ANALYSES_PER_RUN: "1000"
+  # 게시글 AI 썸네일 자동 생성 설정 (기존 OPENAI_API_KEY 재사용)
+  MEDIA_THUMBNAIL_AI_MODEL: "gpt-image-1-mini"
+  MEDIA_THUMBNAIL_AI_QUALITY: "medium"
+  MEDIA_THUMBNAIL_AI_DAILY_LIMIT: "3"
