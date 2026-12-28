@@ -338,17 +338,15 @@ export default function JobsExplorer({
                           <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
                             {job.jobFamily}
                           </span>
-                          {job.careerLabel && (
+                          {job.careerLabel ? (
                             <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
                               {job.careerLabel}
                             </span>
-                          )}
-                          {job.problemKo && (
-                            <span className="inline-flex items-center gap-0.5 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
-                              <Sparkles className="h-2.5 w-2.5 text-indigo-500" />
-                              <span>JD 분석</span>
+                          ) : job.problemKo ? (
+                            <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-500">
+                              경력 미기재
                             </span>
-                          )}
+                          ) : null}
                           {job.department && (
                             <span className="truncate text-gray-400">{job.department}</span>
                           )}
@@ -486,11 +484,15 @@ export default function JobsExplorer({
                   <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
                     {selectedJob.jobFamily}
                   </span>
-                  {selectedJob.careerLabel && (
+                  {selectedJob.careerLabel ? (
                     <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
                       {selectedJob.careerLabel}
                     </span>
-                  )}
+                  ) : selectedJob.problemKo ? (
+                    <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-500">
+                      경력 미기재
+                    </span>
+                  ) : null}
                   <span className="inline-flex items-center gap-0.5 text-gray-400">
                     <MapPin className="h-3 w-3" />
                     {selectedJob.officeRegion}

@@ -122,8 +122,12 @@ class JobPosting(
         this.title = title
         this.department = department.take(128)
         this.jobFamily = jobFamily
-        this.careerLevel = careerLevel.take(32)
-        this.careerLabel = careerLabel.take(32)
+        if (careerLevel.isNotBlank()) {
+            this.careerLevel = careerLevel.take(32)
+        }
+        if (careerLabel.isNotBlank()) {
+            this.careerLabel = careerLabel.take(32)
+        }
         this.locationRaw = locationRaw.take(255)
         this.applyUrl = applyUrl.take(1024)
         this.techTags = serializeTechTags(techTags)
