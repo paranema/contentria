@@ -104,8 +104,8 @@ contentria:
     thumbnail-ai:
       base-url: ${CURATION_LLM_BASE_URL:https://api.openai.com/v1}
       api-key: ${OPENAI_API_KEY:}
-      model: ${MEDIA_THUMBNAIL_AI_MODEL:gpt-image-1-mini}
-      quality: ${MEDIA_THUMBNAIL_AI_QUALITY:medium}
+      model: ${MEDIA_THUMBNAIL_AI_MODEL:dall-e-3}
+      quality: ${MEDIA_THUMBNAIL_AI_QUALITY:standard}
       daily-limit: ${MEDIA_THUMBNAIL_AI_DAILY_LIMIT:3}
   member:
     access-token:

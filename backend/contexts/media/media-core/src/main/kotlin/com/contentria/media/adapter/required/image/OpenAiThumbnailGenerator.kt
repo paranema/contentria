@@ -38,14 +38,7 @@ class OpenAiThumbnailGenerator(
     override fun generatePng(title: String, summary: String?): ByteArray? {
         if (!isEnabled) return null
 
-        val prompt = buildPrompt(title, summary)
-        val requestBody = mapOf(
-            "model" to properties.thumbnailAi.model,
-            "prompt" to prompt,
-            "size" to IMAGE_SIZE,
-            "quality" to properties.thumbnailAi.quality,
-            "output_format" to "png",
-        )
+        val requestBody = buildRequestBody(title, summary)
 
         return try {
             val responseBody = client.post()
@@ -60,6 +53,31 @@ class OpenAiThumbnailGenerator(
             log.warn("Failed to generate AI thumbnail for title '{}': {}", title.take(60), ex.message)
             null
         }
+    }
+
+    internal fun buildRequestBody(title: String, summary: String?): Map<String, Any> {
+        val model = properties.thumbnailAi.model.trim()
+        val prompt = buildPrompt(title, summary)
+        if (model.startsWith("dall-e", ignoreCase = true)) {
+            val body = linkedMapOf<String, Any>(
+                "model" to model,
+                "prompt" to prompt,
+                "size" to if (model.equals("dall-e-2", ignoreCase = true)) "1024x1024" else DALLE3_IMAGE_SIZE,
+                "response_format" to "b64_json",
+            )
+            if (model.equals("dall-e-3", ignoreCase = true)) {
+                val quality = properties.thumbnailAi.quality.trim().lowercase()
+                body["quality"] = if (quality == "hd" || quality == "high") "hd" else "standard"
+            }
+            return body
+        }
+        return mapOf(
+            "model" to model,
+            "prompt" to prompt,
+            "size" to GPT_IMAGE_SIZE,
+            "quality" to properties.thumbnailAi.quality.trim(),
+            "output_format" to "png",
+        )
     }
 
     internal fun extractPngBytes(responseBody: String): ByteArray? {
@@ -92,6 +110,7 @@ class OpenAiThumbnailGenerator(
     }
 
     companion object {
-        private const val IMAGE_SIZE = "1536x1024"
+        private const val GPT_IMAGE_SIZE = "1536x1024"
+        private const val DALLE3_IMAGE_SIZE = "1792x1024"
     }
 }
