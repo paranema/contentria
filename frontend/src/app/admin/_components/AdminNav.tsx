@@ -7,6 +7,7 @@ import {
   BarChart3,
   FileText,
   LayoutDashboard,
+  RefreshCw,
   ShieldCheck,
   Users,
 } from 'lucide-react';
@@ -34,6 +35,12 @@ const adminNavItems = [
     path: '/admin/posts',
     label: '콘텐츠 관리',
     icon: FileText,
+    exact: false,
+  },
+  {
+    path: '/admin/curation',
+    label: '큐레이션 수집',
+    icon: RefreshCw,
     exact: false,
   },
 ] as const;
