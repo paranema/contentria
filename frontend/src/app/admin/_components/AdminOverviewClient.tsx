@@ -39,7 +39,17 @@ export default function AdminOverviewClient({ overview, range }: AdminOverviewCl
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
-  const { members, publishing, traffic, trend, recentMembers, recentPosts } = overview;
+  const {
+    members,
+    publishing,
+    traffic,
+    trend,
+    pageBreakdown = [],
+    recentMembers,
+    recentPosts,
+  } = overview;
+  const maxPageViews = Math.max(1, ...pageBreakdown.map((item) => item.periodViews));
+  const selectedRangeLabel = RANGE_OPTIONS.find((o) => o.value === range)?.label ?? '14일';
 
   const handleRangeChange = (nextRange: AdminRange) => {
     if (nextRange === range) return;
@@ -213,6 +223,60 @@ export default function AdminOverviewClient({ overview, range }: AdminOverviewCl
 
         <TrafficChart data={trend} />
       </div>
+
+      {/* 메뉴별 트래픽 분포 */}
+      {pageBreakdown.length > 0 && (
+        <div className="rounded-2xl border border-gray-200/80 bg-white p-6 shadow-sm">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold text-gray-900">메뉴별 트래픽</h2>
+              <p className="mt-0.5 text-xs text-gray-500">
+                홈·큐레이션·채용 및 개인 블로그의 최근 {selectedRangeLabel} 조회수·방문자
+                분포입니다.
+              </p>
+            </div>
+            <span className="text-xs font-medium text-gray-400">
+              최근 {selectedRangeLabel} 기준
+            </span>
+          </div>
+
+          <div className="space-y-3">
+            {pageBreakdown.map((item) => {
+              const widthPct = Math.round((item.periodViews / maxPageViews) * 100);
+              return (
+                <div key={item.pageKey} className="space-y-1">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-gray-800">{item.label}</span>
+                    <div className="flex items-center gap-3 tabular-nums text-gray-500">
+                      <span>오늘 {item.todayViews.toLocaleString()}회</span>
+                      <span>
+                        방문자{' '}
+                        <strong className="font-semibold text-gray-800">
+                          {item.periodVisitors.toLocaleString()}
+                        </strong>
+                        명
+                      </span>
+                      <span>
+                        조회{' '}
+                        <strong className="font-bold text-gray-900">
+                          {item.periodViews.toLocaleString()}
+                        </strong>
+                        회
+                      </span>
+                    </div>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-gray-100">
+                    <div
+                      style={{ width: `${item.periodViews > 0 ? Math.max(widthPct, 2) : 0}%` }}
+                      className="h-full rounded-full bg-indigo-500/85 transition-all duration-300"
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* 하단 2열: 최근 가입 회원 / 최근 발행 게시글 */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

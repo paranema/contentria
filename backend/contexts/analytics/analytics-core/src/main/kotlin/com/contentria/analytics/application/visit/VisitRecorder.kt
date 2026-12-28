@@ -1,8 +1,11 @@
 package com.contentria.analytics.application.visit
 
+import com.contentria.analytics.domain.visit.PlatformPageKey
 import com.contentria.analytics.domain.visit.Visit
 import com.contentria.analytics.domain.visit.VisitRepository
 import com.contentria.analytics.infra.client.PublishingClient
+import com.contentria.analytics.infra.persistence.PlatformVisitSql
+import com.contentria.shared.id.Ids
 import org.springframework.stereotype.Service
 import org.springframework.transaction.support.TransactionTemplate
 import java.time.Clock
@@ -18,6 +21,7 @@ import java.util.UUID
 @Service
 class VisitRecorder(
     private val visits: VisitRepository,
+    private val platformVisits: PlatformVisitSql,
     private val publishing: PublishingClient,
     private val keys: VisitorKeys,
     private val transactions: TransactionTemplate,
@@ -49,6 +53,27 @@ class VisitRecorder(
         }!!
     }
 
+    /** 홈·큐레이션·채용 등 플랫폼 주요 메뉴 방문을 기록하고 집계 여부를 반환합니다. */
+    fun recordPlatform(command: RecordPlatformVisitCommand): Boolean {
+        val page = PlatformPageKey.fromKey(command.pageKey) ?: return false
+        val now = clock.instant()
+        val visitorKey = keys.of(LocalDate.ofInstant(now, SEOUL), command.ip, command.userAgent)
+        return transactions.execute {
+            val since = now.minus(DEDUP_WINDOW)
+            val seen = platformVisits.existsRecent(page.key, visitorKey, since)
+            if (!seen) {
+                platformVisits.insert(
+                    id = Ids.newId(),
+                    pageKey = page.key,
+                    visitorKey = visitorKey,
+                    referrerHost = Visit.hostOf(command.referrer),
+                    visitedAt = now,
+                )
+            }
+            !seen
+        }!!
+    }
+
     companion object {
         /** 중복 방문 제외 시간 창입니다 (01-rules, 처음 정하는 값). */
         val DEDUP_WINDOW: Duration = Duration.ofMinutes(30)
@@ -63,6 +88,14 @@ data class RecordVisitCommand(
     val blogId: UUID,
     val postId: UUID?,
     val viewerId: UUID?,
+    val ip: String,
+    val userAgent: String?,
+    val referrer: String?,
+)
+
+/** 홈·큐레이션·채용 등 플랫폼 주요 메뉴 방문 기록 요청 명령입니다. */
+data class RecordPlatformVisitCommand(
+    val pageKey: String,
     val ip: String,
     val userAgent: String?,
     val referrer: String?,

@@ -19,7 +19,10 @@ class TrafficSql(jdbc: JdbcTemplate) {
 
     /** [day]의 일별 통계가 배치로 집계되었는지 확인합니다. */
     fun hasStatisticsFor(day: LocalDate): Boolean = named.queryForObject(
-        "SELECT EXISTS (SELECT 1 FROM analytics.daily_statistics WHERE stat_date = :day)",
+        """
+        SELECT EXISTS (SELECT 1 FROM analytics.daily_statistics WHERE stat_date = :day)
+            OR EXISTS (SELECT 1 FROM analytics.platform_daily_statistics WHERE stat_date = :day)
+        """.trimIndent(),
         mapOf("day" to day),
         Boolean::class.java,
     ) ?: false
@@ -82,31 +85,106 @@ class TrafficSql(jdbc: JdbcTemplate) {
         mapOf("posts" to postIds, "today" to today, "since" to Timestamp.from(since)),
     ) { rs, _ -> rs.getObject("post_id", UUID::class.java) to rs.getLong("views") }.toMap()
 
-    /** [since] 이후 플랫폼 전체 실시간 순방문자 수와 조회수를 조회합니다. */
+    /** [since] 이후 플랫폼 전체(블로그 + 플랫폼 메뉴) 실시간 순방문자 수와 조회수를 조회합니다. */
     fun platformLive(since: Instant): Counts = named.queryForObject(
-        "SELECT count(DISTINCT visitor_key) AS visitors, count(*) AS views FROM analytics.visits WHERE visited_at >= :since",
+        """
+        SELECT count(DISTINCT visitor_key) AS visitors, count(*) AS views FROM (
+            SELECT visitor_key FROM analytics.visits WHERE visited_at >= :since
+            UNION ALL
+            SELECT visitor_key FROM analytics.platform_visits WHERE visited_at >= :since
+        ) combined
+        """.trimIndent(),
         mapOf("since" to Timestamp.from(since)),
     ) { rs, _ -> Counts(rs.getLong("visitors"), rs.getLong("views")) }!!
 
-    /** `[from, to)` 구간의 플랫폼 전체 실시간 순방문자 수와 조회수를 조회합니다. */
+    /** `[from, to)` 구간의 플랫폼 전체(블로그 + 플랫폼 메뉴) 실시간 순방문자 수와 조회수를 조회합니다. */
     fun platformLiveRange(from: Instant, to: Instant): Counts = named.queryForObject(
-        "SELECT count(DISTINCT visitor_key) AS visitors, count(*) AS views FROM analytics.visits " +
-            "WHERE visited_at >= :from AND visited_at < :to",
+        """
+        SELECT count(DISTINCT visitor_key) AS visitors, count(*) AS views FROM (
+            SELECT visitor_key FROM analytics.visits WHERE visited_at >= :from AND visited_at < :to
+            UNION ALL
+            SELECT visitor_key FROM analytics.platform_visits WHERE visited_at >= :from AND visited_at < :to
+        ) combined
+        """.trimIndent(),
         mapOf("from" to Timestamp.from(from), "to" to Timestamp.from(to)),
     ) { rs, _ -> Counts(rs.getLong("visitors"), rs.getLong("views")) }!!
 
-    /** `[from, to]` 기간의 플랫폼 전체 일별 합계를 블로그 전체 행(`post_id IS NULL`) 기준으로 조회합니다. */
+    /** `[from, to]` 기간의 플랫폼 전체 일별 합계를 블로그 전체 행과 플랫폼 메뉴 통계에서 합산 조회합니다. */
     fun platformDays(from: LocalDate, to: LocalDate): Map<LocalDate, Counts> = named.query(
-        "SELECT stat_date, coalesce(sum(visitors), 0) AS visitors, coalesce(sum(views), 0) AS views " +
-            "FROM analytics.daily_statistics WHERE post_id IS NULL AND stat_date BETWEEN :from AND :to GROUP BY stat_date",
+        """
+        SELECT stat_date, coalesce(sum(visitors), 0) AS visitors, coalesce(sum(views), 0) AS views FROM (
+            SELECT stat_date, visitors, views FROM analytics.daily_statistics
+            WHERE post_id IS NULL AND stat_date BETWEEN :from AND :to
+            UNION ALL
+            SELECT stat_date, visitors, views FROM analytics.platform_daily_statistics
+            WHERE stat_date BETWEEN :from AND :to
+        ) combined
+        GROUP BY stat_date
+        """.trimIndent(),
         mapOf("from" to from, "to" to to),
     ) { rs, _ -> rs.getDate("stat_date").toLocalDate() to Counts(rs.getLong("visitors"), rs.getLong("views")) }.toMap()
 
     /** [today] 이전 모든 날짜에 대한 플랫폼 전체 누적 합계를 조회합니다. */
     fun platformTotalBefore(today: LocalDate): Counts = named.queryForObject(
-        "SELECT coalesce(sum(visitors), 0) AS visitors, coalesce(sum(views), 0) AS views " +
-            "FROM analytics.daily_statistics WHERE post_id IS NULL AND stat_date < :today",
+        """
+        SELECT coalesce(sum(visitors), 0) AS visitors, coalesce(sum(views), 0) AS views FROM (
+            SELECT visitors, views FROM analytics.daily_statistics
+            WHERE post_id IS NULL AND stat_date < :today
+            UNION ALL
+            SELECT visitors, views FROM analytics.platform_daily_statistics
+            WHERE stat_date < :today
+        ) combined
+        """.trimIndent(),
         mapOf("today" to today),
+    ) { rs, _ -> Counts(rs.getLong("visitors"), rs.getLong("views")) }!!
+
+    /** [since] 이후 오늘의 메뉴별 실시간 조회수를 조회합니다. */
+    fun platformPageTodayViews(since: Instant): Map<String, Long> = named.query(
+        """
+        SELECT page_key, count(*) AS views FROM analytics.platform_visits
+        WHERE visited_at >= :since
+        GROUP BY page_key
+        """.trimIndent(),
+        mapOf("since" to Timestamp.from(since)),
+    ) { rs, _ -> rs.getString("page_key") to rs.getLong("views") }.toMap()
+
+    /** `[from, liveFrom)` 과거 통계와 `[liveSince, now)` 실시간 기록을 합산해 메뉴별 기간 방문자·조회수를 조회합니다. */
+    fun platformPagePeriod(from: LocalDate, liveFrom: LocalDate, liveSince: Instant): Map<String, Counts> = named.query(
+        """
+        SELECT page_key, coalesce(sum(visitors), 0) AS visitors, coalesce(sum(views), 0) AS views FROM (
+            SELECT page_key, visitors, views FROM analytics.platform_daily_statistics
+            WHERE stat_date >= :from AND stat_date < :liveFrom
+            UNION ALL
+            SELECT page_key, count(DISTINCT visitor_key) AS visitors, count(*) AS views
+            FROM analytics.platform_visits
+            WHERE visited_at >= :liveSince
+            GROUP BY page_key
+        ) combined
+        GROUP BY page_key
+        """.trimIndent(),
+        mapOf("from" to from, "liveFrom" to liveFrom, "liveSince" to Timestamp.from(liveSince)),
+    ) { rs, _ -> rs.getString("page_key") to Counts(rs.getLong("visitors"), rs.getLong("views")) }.toMap()
+
+    /** [since] 이후 오늘의 전체 개인 블로그 조회수를 조회합니다. */
+    fun allBlogsTodayViews(since: Instant): Long = named.queryForObject(
+        "SELECT count(*) FROM analytics.visits WHERE visited_at >= :since",
+        mapOf("since" to Timestamp.from(since)),
+        Long::class.java,
+    ) ?: 0L
+
+    /** `[from, liveFrom)` 과거 통계와 `[liveSince, now)` 실시간 기록을 합산해 전체 개인 블로그 기간 방문자·조회수를 조회합니다. */
+    fun allBlogsPeriod(from: LocalDate, liveFrom: LocalDate, liveSince: Instant): Counts = named.queryForObject(
+        """
+        SELECT coalesce(sum(visitors), 0) AS visitors, coalesce(sum(views), 0) AS views FROM (
+            SELECT visitors, views FROM analytics.daily_statistics
+            WHERE post_id IS NULL AND stat_date >= :from AND stat_date < :liveFrom
+            UNION ALL
+            SELECT count(DISTINCT visitor_key) AS visitors, count(*) AS views
+            FROM analytics.visits
+            WHERE visited_at >= :liveSince
+        ) combined
+        """.trimIndent(),
+        mapOf("from" to from, "liveFrom" to liveFrom, "liveSince" to Timestamp.from(liveSince)),
     ) { rs, _ -> Counts(rs.getLong("visitors"), rs.getLong("views")) }!!
 
     data class Counts(val visitors: Long, val views: Long) {

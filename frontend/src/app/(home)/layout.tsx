@@ -1,5 +1,6 @@
 import Footer from '@/app/_components/Footer';
 import HomeHeader from '@/app/(home)/_components/header/HomeHeader';
+import PlatformVisitTracker from '@/features/analytics/components/PlatformVisitTracker';
 import { Metadata } from 'next';
 
 const HOME_DESCRIPTION =
@@ -20,6 +21,7 @@ export const metadata: Metadata = {
 export default function HomeLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-[100dvh] flex-col overflow-x-clip bg-white antialiased">
+      <PlatformVisitTracker />
       <HomeHeader />
       <main className="w-full min-w-0 flex-1">{children}</main>
       <Footer />

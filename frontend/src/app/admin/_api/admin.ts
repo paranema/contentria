@@ -112,11 +112,20 @@ export interface AdminBlogListView {
   totalPages: number;
 }
 
+export interface PlatformPageTraffic {
+  pageKey: string;
+  label: string;
+  todayViews: number;
+  periodVisitors: number;
+  periodViews: number;
+}
+
 export interface AdminOverviewView {
   members: MemberPlatformSummary;
   publishing: PublishingPlatformSummary;
   traffic: PlatformTrafficSummary;
   trend: DailyTrafficPoint[];
+  pageBreakdown?: PlatformPageTraffic[];
   recentMembers: AdminMemberView[];
   recentPosts: AdminPostView[];
 }

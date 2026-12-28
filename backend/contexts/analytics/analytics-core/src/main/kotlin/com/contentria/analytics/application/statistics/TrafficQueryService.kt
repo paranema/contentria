@@ -4,8 +4,10 @@ import com.contentria.analytics.api.DailyTraffic
 import com.contentria.analytics.api.GetBlogTrafficQuery
 import com.contentria.analytics.api.GetPlatformTrafficQuery
 import com.contentria.analytics.api.GetViewCountsQuery
+import com.contentria.analytics.api.PlatformPageTraffic
 import com.contentria.analytics.api.PostViews
 import com.contentria.analytics.api.TrafficSummary
+import com.contentria.analytics.domain.visit.PlatformPageKey
 import com.contentria.analytics.infra.persistence.TrafficSql
 import com.contentria.analytics.infra.persistence.TrafficSql.Counts
 import org.springframework.stereotype.Service
@@ -120,6 +122,41 @@ class TrafficQueryService(
             }
             DailyTraffic(day, counts.visitors, counts.views)
         }
+    }
+
+    @Transactional(readOnly = true)
+    override fun platformPageBreakdown(days: Int): List<PlatformPageTraffic> {
+        require(days in 1..MAX_DAYS) { "Page breakdown covers 1 to $MAX_DAYS days" }
+        val today = today()
+        val from = today.minusDays(days - 1L)
+        val cutoff = aggregatedUntil(today)
+        val liveFrom = if (from > cutoff) from else cutoff
+        val liveSince = startOf(liveFrom)
+        val todayStart = startOf(today)
+
+        val todayViews = traffic.platformPageTodayViews(todayStart)
+        val periodCounts = traffic.platformPagePeriod(from, liveFrom, liveSince)
+        val blogToday = traffic.allBlogsTodayViews(todayStart)
+        val blogPeriod = traffic.allBlogsPeriod(from, liveFrom, liveSince)
+
+        val platformItems = PlatformPageKey.entries.map { page ->
+            val counts = periodCounts[page.key] ?: Counts.ZERO
+            PlatformPageTraffic(
+                pageKey = page.key,
+                label = page.label,
+                todayViews = todayViews[page.key] ?: 0L,
+                periodVisitors = counts.visitors,
+                periodViews = counts.views,
+            )
+        }
+        val blogsItem = PlatformPageTraffic(
+            pageKey = "blogs",
+            label = "개인 블로그",
+            todayViews = blogToday,
+            periodVisitors = blogPeriod.visitors,
+            periodViews = blogPeriod.views,
+        )
+        return (platformItems + blogsItem).sortedByDescending { it.periodViews }
     }
 
     /** 일별 통계 테이블에서 읽을 상한 날짜(exclusive)입니다. 어제 집계가 아직 없으면 어제부터 방문 기록에서 읽습니다. */
