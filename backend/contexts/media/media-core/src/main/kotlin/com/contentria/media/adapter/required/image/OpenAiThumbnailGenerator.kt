@@ -1,0 +1,97 @@
+package com.contentria.media.adapter.required.image
+
+import com.contentria.media.application.required.ThumbnailGenerator
+import com.contentria.media.config.MediaProperties
+import org.slf4j.LoggerFactory
+import org.springframework.http.HttpHeaders
+import org.springframework.http.MediaType
+import org.springframework.stereotype.Component
+import org.springframework.web.client.RestClient
+import tools.jackson.databind.ObjectMapper
+import java.util.Base64
+
+/**
+ * OpenAI Images API(`/v1/images/generations`)를 호출해 글 주제에 어울리는
+ * 텍스트 없는 에디토리얼 일러스트·사진풍 대표 썸네일 PNG를 생성하는 어댑터입니다.
+ */
+@Component
+class OpenAiThumbnailGenerator(
+    private val properties: MediaProperties,
+    private val objectMapper: ObjectMapper,
+) : ThumbnailGenerator {
+
+    private val log = LoggerFactory.getLogger(javaClass)
+
+    private val client: RestClient by lazy {
+        RestClient.builder()
+            .baseUrl(properties.thumbnailAi.baseUrl.trimEnd('/'))
+            .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer ${properties.thumbnailAi.apiKey}")
+            .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            .build()
+    }
+
+    private val downloadClient: RestClient = RestClient.builder().build()
+
+    override val isEnabled: Boolean
+        get() = properties.thumbnailAi.apiKey.isNotBlank()
+
+    override fun generatePng(title: String, summary: String?): ByteArray? {
+        if (!isEnabled) return null
+
+        val prompt = buildPrompt(title, summary)
+        val requestBody = mapOf(
+            "model" to properties.thumbnailAi.model,
+            "prompt" to prompt,
+            "size" to IMAGE_SIZE,
+            "quality" to properties.thumbnailAi.quality,
+            "output_format" to "png",
+        )
+
+        return try {
+            val responseBody = client.post()
+                .uri("/images/generations")
+                .body(requestBody)
+                .retrieve()
+                .body(ByteArray::class.java)
+                ?.toString(Charsets.UTF_8)
+                ?: return null
+            extractPngBytes(responseBody)
+        } catch (ex: Exception) {
+            log.warn("Failed to generate AI thumbnail for title '{}': {}", title.take(60), ex.message)
+            null
+        }
+    }
+
+    internal fun extractPngBytes(responseBody: String): ByteArray? {
+        return try {
+            val root = objectMapper.readTree(responseBody)
+            val first = root.path("data").path(0)
+            val b64 = first.path("b64_json").asText("").trim()
+            if (b64.isNotEmpty()) {
+                return Base64.getDecoder().decode(b64)
+            }
+            val url = first.path("url").asText("").trim()
+            if (url.isNotEmpty()) {
+                return downloadClient.get().uri(url).retrieve().body(ByteArray::class.java)
+            }
+            null
+        } catch (ex: Exception) {
+            log.warn("Failed to parse OpenAI image generation response: {}", ex.message)
+            null
+        }
+    }
+
+    private fun buildPrompt(title: String, summary: String?): String = buildString {
+        appendLine("Create a clean, modern, high-taste 16:9 landscape editorial blog cover image inspired by the following article topic.")
+        appendLine("Article title: ${title.take(120)}")
+        if (!summary.isNullOrBlank()) {
+            appendLine("Article context: ${summary.take(260)}")
+        }
+        appendLine("Visual direction: warm minimalist editorial illustration or candid natural-light lifestyle photography with balanced composition, clean visual metaphor, soft daylight tones, suitable as a Korean tech/essay blog thumbnail.")
+        append("Strict constraints: ZERO text, ZERO letters, ZERO numbers, ZERO logos, ZERO watermarks anywhere in the image.")
+    }
+
+    companion object {
+        private const val IMAGE_SIZE = "1536x1024"
+    }
+}

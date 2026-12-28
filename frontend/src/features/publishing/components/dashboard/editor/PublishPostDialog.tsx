@@ -19,10 +19,30 @@ import {
   RotateCcw,
   Send,
   SlidersHorizontal,
+  Sparkles,
 } from 'lucide-react';
 import { POST_SUMMARY_MAX_LENGTH } from '../../../markdown/summary';
 
 export type PublishDialogMode = 'PUBLISH' | 'REPUBLISH' | 'SETTINGS';
+
+export interface AiThumbnailResult {
+  imageUrl: string;
+  remainingToday: number;
+  dailyLimit: number;
+}
+
+export interface AiThumbnailQuotaInfo {
+  remainingToday: number;
+  dailyLimit: number;
+  enabled: boolean;
+}
+
+export type AiThumbnailGenerator = (input: {
+  title: string;
+  summary?: string;
+}) => Promise<AiThumbnailResult>;
+
+export type AiThumbnailQuotaFetcher = () => Promise<AiThumbnailQuotaInfo | null>;
 
 interface PublishPostDialogProps {
   open: boolean;
@@ -35,6 +55,8 @@ interface PublishPostDialogProps {
   onThumbnailUrlChange: (url: string | null) => void;
   bodyImageUrls: string[];
   uploadImage: (file: File) => Promise<string>;
+  generateAiThumbnail?: AiThumbnailGenerator;
+  getAiThumbnailQuota?: AiThumbnailQuotaFetcher;
   customSummary: string;
   onCustomSummaryChange: (value: string) => void;
   derivedSummaryPreview: string;
@@ -58,6 +80,8 @@ export default function PublishPostDialog({
   onThumbnailUrlChange,
   bodyImageUrls,
   uploadImage,
+  generateAiThumbnail,
+  getAiThumbnailQuota,
   customSummary,
   onCustomSummaryChange,
   derivedSummaryPreview,
@@ -67,18 +91,37 @@ export default function PublishPostDialog({
 }: PublishPostDialogProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploadingThumbnail, setIsUploadingThumbnail] = useState(false);
+  const [isGeneratingAiThumbnail, setIsGeneratingAiThumbnail] = useState(false);
+  const [aiQuota, setAiQuota] = useState<AiThumbnailQuotaInfo | null>(null);
   const [thumbnailUploadError, setThumbnailUploadError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) {
       setIsUploadingThumbnail(false);
+      setIsGeneratingAiThumbnail(false);
       setThumbnailUploadError(null);
+      return;
     }
-  }, [open]);
+    if (!getAiThumbnailQuota) return;
+    let active = true;
+    getAiThumbnailQuota()
+      .then((quota) => {
+        if (active && quota) setAiQuota(quota);
+      })
+      .catch(() => {
+        // 잔여 횟수 조회 실패 시에도 기본 업로드 UI는 정상 동작합니다.
+      });
+    return () => {
+      active = false;
+    };
+  }, [open, getAiThumbnailQuota]);
 
   const isRepublish = mode === 'REPUBLISH';
   const isSettings = mode === 'SETTINGS';
-  const isBusy = isSubmitting || isUploadingThumbnail;
+  const isBusy = isSubmitting || isUploadingThumbnail || isGeneratingAiThumbnail;
+  const canGenerateAi = Boolean(generateAiThumbnail) && (aiQuota?.enabled ?? true);
+  const isAiExhausted = aiQuota !== null && aiQuota.remainingToday <= 0;
+  const isTitleTooShortForAi = title.trim().length < 5;
 
   const hasCustomThumbnail = Boolean(thumbnailUrl);
   const autoBodyThumbnail = bodyImageUrls[0] ?? null;
@@ -134,6 +177,30 @@ export default function PublishPostDialog({
       );
     } finally {
       setIsUploadingThumbnail(false);
+    }
+  };
+
+  const handleGenerateAiThumbnail = async () => {
+    if (!generateAiThumbnail) return;
+    setThumbnailUploadError(null);
+    setIsGeneratingAiThumbnail(true);
+    try {
+      const summaryForAi = trimmedSummary || derivedSummaryPreview || undefined;
+      const generated = await generateAiThumbnail({ title, summary: summaryForAi });
+      onThumbnailUrlChange(generated.imageUrl);
+      setAiQuota({
+        remainingToday: generated.remainingToday,
+        dailyLimit: generated.dailyLimit,
+        enabled: true,
+      });
+    } catch (genErr) {
+      setThumbnailUploadError(
+        genErr instanceof Error
+          ? genErr.message
+          : 'AI 썸네일 생성에 실패했습니다. 잠시 후 다시 시도해 주세요.'
+      );
+    } finally {
+      setIsGeneratingAiThumbnail(false);
     }
   };
 
@@ -238,9 +305,12 @@ export default function PublishPostDialog({
                   </button>
                 )}
 
-                {isUploadingThumbnail && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/45 text-white backdrop-blur-[1px]">
+                {(isUploadingThumbnail || isGeneratingAiThumbnail) && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/50 text-white backdrop-blur-[1px]">
                     <Loader2 className="h-5 w-5 animate-spin" />
+                    {isGeneratingAiThumbnail && (
+                      <span className="text-[11px] font-medium">AI 생성 중...</span>
+                    )}
                   </div>
                 )}
               </div>
@@ -278,10 +348,39 @@ export default function PublishPostDialog({
                         ? '다른 이미지 업로드'
                         : '새 이미지 업로드'}
                   </Button>
-                  <span className="text-[11px] text-gray-400">
-                    JPEG, PNG, WebP, GIF · 10MB 이하
-                  </span>
+                  {canGenerateAi && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={isBusy || isAiExhausted || isTitleTooShortForAi}
+                      onClick={handleGenerateAiThumbnail}
+                      title={
+                        isTitleTooShortForAi
+                          ? '제목을 5자 이상 입력해 주세요.'
+                          : isAiExhausted
+                            ? '오늘 AI 썸네일 생성 횟수를 모두 사용했습니다.'
+                            : '글 제목과 요약을 바탕으로 AI 썸네일을 자동 생성합니다.'
+                      }
+                      className="h-8 rounded-lg border-indigo-200 bg-indigo-50/70 text-xs font-medium text-indigo-700 hover:border-indigo-300 hover:bg-indigo-100/70 hover:text-indigo-800 disabled:border-gray-200 disabled:bg-gray-100 disabled:text-gray-400"
+                    >
+                      {isGeneratingAiThumbnail ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Sparkles className="h-3.5 w-3.5" />
+                      )}
+                      {isGeneratingAiThumbnail
+                        ? 'AI 생성 중...'
+                        : aiQuota
+                          ? `AI 썸네일 생성 (${aiQuota.remainingToday}/${aiQuota.dailyLimit})`
+                          : 'AI 썸네일 생성'}
+                    </Button>
+                  )}
                 </div>
+                <p className="text-[11px] text-gray-400">
+                  JPEG, PNG, WebP, GIF · 10MB 이하
+                  {canGenerateAi && aiQuota ? ` · AI 생성 일 ${aiQuota.dailyLimit}회 제한` : ''}
+                </p>
               </div>
             </div>
 

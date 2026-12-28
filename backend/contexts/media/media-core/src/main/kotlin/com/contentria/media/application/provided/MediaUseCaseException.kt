@@ -20,4 +20,20 @@ sealed class MediaUseCaseException(message: String) : DomainException(message) {
     /** 업로드된 파일이 선언한 이미지 형식과 일치하지 않을 때 발생하며, 해당 이미지와 기록은 즉시 삭제됩니다 (`01-rules` 흐름 2의 4번). */
     class ContentMismatch :
         MediaUseCaseException("The file is not the declared image format")
+
+    /** OpenAI API 키가 설정되지 않아 AI 썸네일 생성을 사용할 수 없을 때 발생합니다. */
+    class AiThumbnailDisabled :
+        MediaUseCaseException("AI thumbnail generation is not configured")
+
+    /** 회원별 일일 AI 썸네일 생성 횟수 한도를 초과했을 때 발생합니다. */
+    class AiThumbnailDailyLimitReached(val dailyLimit: Int) :
+        MediaUseCaseException("A member generates at most $dailyLimit AI thumbnails a day")
+
+    /** 썸네일 생성을 위한 글 제목이 너무 짧거나 비어 있을 때 발생합니다. */
+    class AiThumbnailTitleTooShort :
+        MediaUseCaseException("A post title must be at least 5 characters to generate an AI thumbnail")
+
+    /** 외부 이미지 생성 API 호출이나 응답 디코딩에 실패했을 때 발생합니다. */
+    class AiThumbnailGenerationFailed :
+        MediaUseCaseException("Failed to generate AI thumbnail image")
 }

@@ -42,7 +42,11 @@ import {
 import { ForwardRefEditor } from './ForwardRefEditor';
 import CustomInsertImage, { ImageUploader } from './CustomInsertImage';
 import CustomImageDialog from './CustomImageDialog';
-import PublishPostDialog, { PublishDialogMode } from './PublishPostDialog';
+import PublishPostDialog, {
+  AiThumbnailGenerator,
+  AiThumbnailQuotaFetcher,
+  PublishDialogMode,
+} from './PublishPostDialog';
 import { editorSyntaxHighlighting } from './editorCodeHighlight';
 import { codeFenceOnEnterPlugin } from './codeFenceOnEnterPlugin';
 import { inlineCodeExitPlugin } from './inlineCodeExitPlugin';
@@ -148,6 +152,10 @@ interface PostEditorClientProps {
   initialData?: PostView;
   /** 본문 이미지를 업로드하고 공개 URL을 반환하는 핸들러입니다. */
   uploadImage: ImageUploader;
+  /** 글 제목과 요약으로 AI 대표 썸네일을 생성하는 핸들러입니다. */
+  generateAiThumbnail?: AiThumbnailGenerator;
+  /** 회원의 당일 AI 썸네일 생성 잔여 횟수를 조회하는 핸들러입니다. */
+  getAiThumbnailQuota?: AiThumbnailQuotaFetcher;
   /** 게시글에 첨부할 단일 영상 업로드 필드를 렌더링하는 함수입니다. */
   renderVideoField: (field: {
     value: string | null;
@@ -169,6 +177,8 @@ export function PostEditorClient({
   categories,
   initialData,
   uploadImage,
+  generateAiThumbnail,
+  getAiThumbnailQuota,
   renderVideoField,
 }: PostEditorClientProps) {
   const router = useRouter();
@@ -797,6 +807,8 @@ export function PostEditorClient({
         onThumbnailUrlChange={setDialogThumbnailUrl}
         bodyImageUrls={bodyImagesForDialog}
         uploadImage={uploadImage}
+        generateAiThumbnail={generateAiThumbnail}
+        getAiThumbnailQuota={getAiThumbnailQuota}
         customSummary={dialogCustomSummary}
         onCustomSummaryChange={setDialogCustomSummary}
         derivedSummaryPreview={derivedSummaryForDialog}

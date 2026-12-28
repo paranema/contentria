@@ -1,5 +1,6 @@
 package com.contentria.media.config
 
+import com.contentria.media.application.service.AiThumbnailPolicy
 import com.contentria.media.application.service.ImageAddresses
 import com.contentria.media.application.service.UploadPolicy
 import org.springframework.boot.context.properties.EnableConfigurationProperties
@@ -36,6 +37,10 @@ class MediaCoreConfiguration {
 
     @Bean
     fun mediaUploadPolicy(properties: MediaProperties) = UploadPolicy(properties.uploadUrlTtl)
+
+    @Bean
+    fun mediaAiThumbnailPolicy(properties: MediaProperties) =
+        AiThumbnailPolicy(properties.thumbnailAi.dailyLimit.coerceAtLeast(1))
 
     @Bean(destroyMethod = "close")
     fun mediaS3Client(properties: MediaProperties): S3Client = with(properties.storage) {

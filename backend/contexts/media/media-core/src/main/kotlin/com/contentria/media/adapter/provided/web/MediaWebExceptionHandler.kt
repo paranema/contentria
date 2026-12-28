@@ -20,6 +20,10 @@ class MediaWebExceptionHandler {
         is MediaUseCaseException.DailyLimitReached -> error(HttpStatus.TOO_MANY_REQUESTS, "DAILY_UPLOAD_LIMIT", "You can upload 100MB of images a day.")
         is MediaUseCaseException.UploadMissing -> error(HttpStatus.CONFLICT, "UPLOAD_NOT_FINISHED", "Put the file to the upload address first.")
         is MediaUseCaseException.ContentMismatch -> error(HttpStatus.BAD_REQUEST, "IMAGE_CONTENT_MISMATCH", "The file is not the declared image format.")
+        is MediaUseCaseException.AiThumbnailDisabled -> error(HttpStatus.SERVICE_UNAVAILABLE, "AI_THUMBNAIL_DISABLED", "AI thumbnail generation is not available.")
+        is MediaUseCaseException.AiThumbnailDailyLimitReached -> error(HttpStatus.TOO_MANY_REQUESTS, "AI_THUMBNAIL_DAILY_LIMIT", "Daily AI thumbnail generation limit reached.")
+        is MediaUseCaseException.AiThumbnailTitleTooShort -> error(HttpStatus.BAD_REQUEST, "AI_THUMBNAIL_TITLE_TOO_SHORT", "Enter a title of at least 5 characters.")
+        is MediaUseCaseException.AiThumbnailGenerationFailed -> error(HttpStatus.BAD_GATEWAY, "AI_THUMBNAIL_GENERATION_FAILED", "Could not generate an AI thumbnail. Try again later.")
     }
 
     @ExceptionHandler
