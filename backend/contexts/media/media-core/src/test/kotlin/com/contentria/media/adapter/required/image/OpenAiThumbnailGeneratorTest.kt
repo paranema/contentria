@@ -27,13 +27,13 @@ class OpenAiThumbnailGeneratorTest {
     )
 
     @Test
-    fun `dall-e-3 모델은 1792x1024와 response_format b64_json 파라미터를 사용한다`() {
+    fun `dall-e-3 모델은 1792x1024와 standard 품질을 사용하고 response_format을 보내지 않는다`() {
         val body = generatorFor("dall-e-3", "medium").buildRequestBody("Next.js 캐시 정리", "요약")
 
         assertThat(body["model"]).isEqualTo("dall-e-3")
         assertThat(body["size"]).isEqualTo("1792x1024")
         assertThat(body["quality"]).isEqualTo("standard")
-        assertThat(body["response_format"]).isEqualTo("b64_json")
+        assertThat(body).doesNotContainKey("response_format")
         assertThat(body).doesNotContainKey("output_format")
     }
 
