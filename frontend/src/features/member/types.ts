@@ -53,6 +53,10 @@ export interface RenameProfileRequest {
   displayName: string;
 }
 
+export interface ChangeProfilePictureRequest {
+  pictureUrl: string | null;
+}
+
 /** 이메일이나 계정 상태를 제외한 회원의 공개 프로필 정보입니다. (01-rules 흐름 5, 공개 범위) */
 export interface PublicProfile {
   accountId: string;

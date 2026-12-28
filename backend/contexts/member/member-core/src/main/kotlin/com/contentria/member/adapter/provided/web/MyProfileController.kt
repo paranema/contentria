@@ -1,5 +1,6 @@
 package com.contentria.member.adapter.provided.web
 
+import com.contentria.member.application.provided.ChangeProfilePictureUseCase
 import com.contentria.member.application.provided.GetMyProfileQuery
 import com.contentria.member.application.provided.MyProfile
 import com.contentria.member.application.provided.RenameProfileUseCase
@@ -18,6 +19,7 @@ import java.util.UUID
 class MyProfileController(
     private val getMyProfile: GetMyProfileQuery,
     private val renameProfile: RenameProfileUseCase,
+    private val changeProfilePicture: ChangeProfilePictureUseCase,
 ) {
 
     @GetMapping
@@ -26,4 +28,10 @@ class MyProfileController(
     @PatchMapping
     fun rename(@AuthenticationPrincipal accountId: UUID, @Valid @RequestBody request: RenameProfileRequest): MyProfile =
         renameProfile.rename(accountId, request.displayName)
+
+    @PatchMapping("/picture")
+    fun changePicture(
+        @AuthenticationPrincipal accountId: UUID,
+        @Valid @RequestBody request: ChangeProfilePictureRequest,
+    ): MyProfile = changeProfilePicture.changePicture(accountId, request.pictureUrl)
 }

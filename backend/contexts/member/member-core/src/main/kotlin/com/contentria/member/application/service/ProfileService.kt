@@ -2,6 +2,7 @@ package com.contentria.member.application.service
 
 import com.contentria.member.api.GetMemberProfilesQuery
 import com.contentria.member.api.MemberProfileSummary
+import com.contentria.member.application.provided.ChangeProfilePictureUseCase
 import com.contentria.member.application.provided.GetMyProfileQuery
 import com.contentria.member.application.provided.GetPublicProfilesQuery
 import com.contentria.member.application.provided.MemberUseCaseException
@@ -9,9 +10,11 @@ import com.contentria.member.application.provided.MyProfile
 import com.contentria.member.application.provided.PublicProfile
 import com.contentria.member.application.provided.RenameProfileUseCase
 import com.contentria.member.application.required.AccountRepository
+import com.contentria.member.application.required.ProfilePictureAttachments
 import com.contentria.member.application.required.ProfileRepository
 import com.contentria.member.domain.profile.DisplayNameGenerator
 import com.contentria.member.domain.profile.Profile
+import com.contentria.member.domain.profile.ProfileException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
@@ -22,7 +25,8 @@ class ProfileService(
     private val accounts: AccountRepository,
     private val profiles: ProfileRepository,
     private val displayNames: DisplayNameGenerator,
-) : GetMyProfileQuery, RenameProfileUseCase, GetPublicProfilesQuery, GetMemberProfilesQuery {
+    private val pictureAttachments: ProfilePictureAttachments = ProfilePictureAttachments { _, _ -> },
+) : GetMyProfileQuery, RenameProfileUseCase, ChangeProfilePictureUseCase, GetPublicProfilesQuery, GetMemberProfilesQuery {
 
     /**
      * 소셜 공급자의 이름은 실명일 수 있으므로 소셜 가입을 포함한 모든 신규 회원에게 자동 생성된 표시 이름을 부여합니다.
@@ -75,6 +79,18 @@ class ProfileService(
             throw MemberUseCaseException.DisplayNameTaken()
         }
         profile.rename(displayName)
+        return load(accountId)
+    }
+
+    @Transactional
+    override fun changePicture(accountId: UUID, pictureUrl: String?): MyProfile {
+        val profile = profiles.findById(accountId) ?: error("Account $accountId has no profile")
+        val normalized = pictureUrl?.trim()?.takeIf { it.isNotEmpty() }
+        if (normalized != null && !normalized.startsWith("https://") && !normalized.startsWith("http://")) {
+            throw ProfileException.InvalidPictureUrl(normalized.length)
+        }
+        profile.changePicture(normalized)
+        pictureAttachments.sync(accountId, profile.pictureUrl)
         return load(accountId)
     }
 
