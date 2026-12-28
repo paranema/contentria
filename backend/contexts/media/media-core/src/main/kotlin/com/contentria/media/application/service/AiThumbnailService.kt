@@ -62,21 +62,22 @@ class AiThumbnailService(
             throw MediaUseCaseException.AiThumbnailDailyLimitReached(policy.dailyLimit)
         }
 
-        val pngBytes = generator.generatePng(title, summary)
+        val imageBytes = generator.generatePng(title, summary)
             ?: throw MediaUseCaseException.AiThumbnailGenerationFailed()
-        if (pngBytes.size.toLong() !in 1..Media.MAX_SIZE_BYTES ||
-            !ImageFormat.PNG.matches(pngBytes.copyOf(minOf(pngBytes.size, ImageFormat.HEADER_BYTES)))
-        ) {
+        if (imageBytes.size.toLong() !in 1..Media.MAX_SIZE_BYTES) {
             throw MediaUseCaseException.AiThumbnailGenerationFailed()
         }
+        val header = imageBytes.copyOf(minOf(imageBytes.size, ImageFormat.HEADER_BYTES))
+        val format = SUPPORTED_FORMATS.firstOrNull { it.matches(header) }
+            ?: throw MediaUseCaseException.AiThumbnailGenerationFailed()
 
         val image = Media.prepare(
             uploaderId = command.accountId,
-            contentType = ImageFormat.PNG.contentType,
-            sizeBytes = pngBytes.size.toLong(),
-            fileName = "ai-thumbnail.png",
+            contentType = format.contentType,
+            sizeBytes = imageBytes.size.toLong(),
+            fileName = "ai-thumbnail.${format.extension}",
         )
-        storage.write(image.storedKey, pngBytes, ImageFormat.PNG.contentType)
+        storage.write(image.storedKey, imageBytes, format.contentType)
 
         return try {
             transactions.execute {
@@ -108,6 +109,7 @@ class AiThumbnailService(
         const val MIN_TITLE_LENGTH = 5
         private const val MAX_SUMMARY_LENGTH = 300
         private val SEOUL: ZoneId = ZoneId.of("Asia/Seoul")
+        private val SUPPORTED_FORMATS = listOf(ImageFormat.PNG, ImageFormat.JPEG, ImageFormat.WEBP)
     }
 }
 

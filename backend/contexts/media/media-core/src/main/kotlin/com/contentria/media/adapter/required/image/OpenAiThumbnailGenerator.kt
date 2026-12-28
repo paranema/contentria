@@ -63,7 +63,6 @@ class OpenAiThumbnailGenerator(
                 "model" to model,
                 "prompt" to prompt,
                 "size" to if (model.equals("dall-e-2", ignoreCase = true)) "1024x1024" else DALLE3_IMAGE_SIZE,
-                "response_format" to "b64_json",
             )
             if (model.equals("dall-e-3", ignoreCase = true)) {
                 val quality = properties.thumbnailAi.quality.trim().lowercase()
