@@ -9,7 +9,7 @@ import EmailChangeCard from '@/features/member/components/account/EmailChangeCar
 import LoginMethodsCard from '@/features/member/components/account/LoginMethodsCard';
 import PasswordCard from '@/features/member/components/account/PasswordCard';
 import WithdrawalCard from '@/features/member/components/account/WithdrawalCard';
-import ProfileForm from '@/features/member/components/ProfileForm';
+import ProfileSettingsCard from './_components/ProfileSettingsCard';
 import { accountErrorMessage } from '@/features/member/errors';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { Metadata } from 'next';
@@ -86,7 +86,7 @@ export default async function SettingsPage({
           </div>
         )}
 
-        <ProfileForm initialProfile={profile} />
+        <ProfileSettingsCard initialProfile={profile} />
 
         <LoginMethodsCard providers={providers} />
 

@@ -80,6 +80,10 @@ data class RenameProfileRequest(
     @field:NotBlank val displayName: String,
 )
 
+data class ChangeProfilePictureRequest(
+    @field:Size(max = 2048) val pictureUrl: String? = null,
+)
+
 /** 토큰 원문은 쿠키로만 전달하며, 응답 본문에는 로그인한 계정 ID와 액세스 토큰 만료 시각만 담습니다. */
 data class SessionResponse(val accountId: UUID, val accessTokenExpiresAt: Instant)
 

@@ -6,7 +6,12 @@ import apiServer from '@/shared/api/apiServer';
 import { revalidatePath } from 'next/cache';
 import { cache } from 'react';
 import { profileSchema } from '../schemas';
-import { MyProfile, PublicProfile, RenameProfileRequest } from '../types';
+import {
+  ChangeProfilePictureRequest,
+  MyProfile,
+  PublicProfile,
+  RenameProfileRequest,
+} from '../types';
 
 /** 로그인한 회원의 프로필을 조회하며, 401 응답 시 로그인 페이지로 리다이렉트합니다. */
 export const getMyProfile = cache(async () => apiServer.get<MyProfile>('/api/me/profile'));
@@ -46,6 +51,20 @@ export async function renameProfileAction(
       profileSchema.parse(request)
     );
     revalidatePath('/dashboard/settings');
+    return { success: true, data: profile };
+  } catch (error) {
+    return toActionError(error);
+  }
+}
+
+/** 프로필 이미지를 변경하거나 null을 전달해 기본 이미지로 초기화합니다. */
+export async function changeProfilePictureAction(
+  request: ChangeProfilePictureRequest
+): Promise<ActionResult<MyProfile>> {
+  try {
+    const profile = await apiServer.patch<MyProfile>('/api/me/profile/picture', request);
+    revalidatePath('/dashboard/settings');
+    revalidatePath('/');
     return { success: true, data: profile };
   } catch (error) {
     return toActionError(error);

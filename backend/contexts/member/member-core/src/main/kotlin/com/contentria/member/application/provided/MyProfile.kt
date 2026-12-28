@@ -10,6 +10,11 @@ interface RenameProfileUseCase {
     fun rename(accountId: UUID, displayName: String): MyProfile
 }
 
+interface ChangeProfilePictureUseCase {
+    /** 프로필 이미지를 변경하거나 `null`(또는 공백)을 전달해 기본 이미지로 초기화합니다. */
+    fun changePicture(accountId: UUID, pictureUrl: String?): MyProfile
+}
+
 /**
  * 게시글이나 댓글 작성자를 표시하는 화면을 위해 회원 공개 프로필을 일괄 조회합니다.
  */

@@ -7,6 +7,9 @@ dependencies {
     api(project(":contexts:member:member-api"))
     implementation(project(":shared-kernel"))
 
+    // adapter/required/media 패키지에서만 사용합니다 (ArchUnit으로 강제합니다).
+    implementation(project(":contexts:media:media-api"))
+
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     implementation("org.springframework.boot:spring-boot-starter-validation")
 
