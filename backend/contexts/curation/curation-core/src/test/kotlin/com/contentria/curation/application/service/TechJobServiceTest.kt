@@ -3,6 +3,9 @@ package com.contentria.curation.application.service
 import com.contentria.curation.application.required.FetchedTechJob
 import com.contentria.curation.application.required.JobCompanyRepository
 import com.contentria.curation.application.required.JobPostingRepository
+import com.contentria.curation.application.required.TechJobAnalysisResult
+import com.contentria.curation.application.required.TechJobAnalysisTarget
+import com.contentria.curation.application.required.TechJobAnalyzer
 import com.contentria.curation.application.required.TechJobFetcher
 import com.contentria.curation.domain.AtsType
 import com.contentria.curation.domain.JobCompany
@@ -123,6 +126,7 @@ class TechJobServiceTest {
                         department = "Platform",
                         locationRaw = "Seoul, South Korea",
                         applyUrl = "https://example.com/eng-1",
+                        snippet = "대규모 트래픽 환경에서 실시간 분산 백엔드 아키텍처를 설계하고 장애 복원력을 높이는 역할을 맡습니다.",
                         publishedAt = fixedInstant,
                     ),
                     FetchedTechJob(
@@ -162,6 +166,14 @@ class TechJobServiceTest {
                     ),
                 )
             },
+            jobAnalyzer = object : TechJobAnalyzer {
+                override fun analyze(target: TechJobAnalysisTarget) = TechJobAnalysisResult(
+                    problemKo = "대규모 트래픽 환경의 분산 백엔드 안정성과 지연 시간 문제를 해결합니다.",
+                    roleKo = "핵심 결제·주문 API 아키텍처를 설계하고 운영합니다.",
+                    expectations = listOf("대용량 트래픽 장애 대응 경험이 있는 분을 찾습니다."),
+                    blogTopicKo = "대규모 트래픽 환경에서의 분산 락과 장애 복구 사례를 정리해 보세요.",
+                )
+            },
             transactions = noopTxTemplate,
             clock = clock,
         )
@@ -175,6 +187,9 @@ class TechJobServiceTest {
         assertThat(page.totalOpenCount).isEqualTo(1)
         assertThat(page.items[0].title).contains("Backend Engineer")
         assertThat(page.items[0].techTags).containsExactly("Kotlin", "Kubernetes")
+        assertThat(page.items[0].problemKo).contains("분산 백엔드")
+        assertThat(page.items[0].expectations).hasSize(1)
+        assertThat(page.items[0].blogTopicKo).contains("장애 복구")
         assertThat(page.companies).hasSize(1)
         assertThat(page.companies[0].openCount).isEqualTo(1)
         assertThat(store.map { it.externalId })

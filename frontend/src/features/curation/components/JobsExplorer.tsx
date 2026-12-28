@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Briefcase,
@@ -9,6 +9,7 @@ import {
   List,
   Map as MapIcon,
   MapPin,
+  Sparkles,
   X,
 } from 'lucide-react';
 import type { JobCompanySummary, TechJobItem, TechJobsPage } from '../types';
@@ -65,6 +66,23 @@ export default function JobsExplorer({
   const [selectedFamily, setSelectedFamily] = useState<string | null>(initialFamily);
   const [selectedCareer, setSelectedCareer] = useState<string | null>(null);
   const [selectedCompany, setSelectedCompany] = useState<string | null>(initialCompany);
+  const [selectedJob, setSelectedJob] = useState<TechJobItem | null>(null);
+
+  useEffect(() => {
+    if (!selectedJob) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setSelectedJob(null);
+      }
+    };
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [selectedJob]);
 
   const availableCareers = useMemo(() => {
     const present = new Set(initialData.items.map((item) => item.careerLevel).filter(Boolean));
@@ -311,7 +329,8 @@ export default function JobsExplorer({
                 {selectedEntry.jobs.map((job) => (
                   <li
                     key={job.id}
-                    className="px-4 py-3.5 transition-colors hover:bg-gray-50/70 sm:px-5"
+                    onClick={() => setSelectedJob(job)}
+                    className="group cursor-pointer px-4 py-3.5 transition-colors hover:bg-indigo-50/30 sm:px-5"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
@@ -324,25 +343,40 @@ export default function JobsExplorer({
                               {job.careerLabel}
                             </span>
                           )}
+                          {job.problemKo && (
+                            <span className="inline-flex items-center gap-0.5 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+                              <Sparkles className="h-2.5 w-2.5 text-indigo-500" />
+                              <span>JD 분석</span>
+                            </span>
+                          )}
                           {job.department && (
                             <span className="truncate text-gray-400">{job.department}</span>
                           )}
                         </div>
 
-                        <a
-                          href={job.applyUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="mt-1 block break-keep text-sm font-bold leading-snug text-gray-900 transition-colors hover:text-indigo-600 sm:text-[15px]"
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedJob(job);
+                          }}
+                          className="mt-1 block break-keep text-left text-sm font-bold leading-snug text-gray-900 transition-colors group-hover:text-indigo-600 sm:text-[15px]"
                         >
                           {job.title}
-                        </a>
+                        </button>
+
+                        {job.problemKo && (
+                          <p className="mt-1 line-clamp-1 break-keep text-xs leading-relaxed text-gray-500">
+                            {job.problemKo}
+                          </p>
+                        )}
                       </div>
 
                       <a
                         href={job.applyUrl}
                         target="_blank"
                         rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
                         className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-gray-400 transition-colors hover:text-indigo-600"
                       >
                         <span>원문</span>
@@ -432,6 +466,134 @@ export default function JobsExplorer({
           />
         </aside>
       </div>
+
+      {selectedJob && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="job-jd-modal-title"
+          onClick={() => setSelectedJob(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/45 p-4 backdrop-blur-[2px]"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-gray-200/80 bg-white p-5 shadow-2xl sm:p-6"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-gray-100 pb-4">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                  <span className="font-bold text-gray-900">{selectedJob.companyNameKo}</span>
+                  <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
+                    {selectedJob.jobFamily}
+                  </span>
+                  {selectedJob.careerLabel && (
+                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                      {selectedJob.careerLabel}
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-0.5 text-gray-400">
+                    <MapPin className="h-3 w-3" />
+                    {selectedJob.officeRegion}
+                  </span>
+                </div>
+                <h2
+                  id="job-jd-modal-title"
+                  className="mt-1.5 break-keep text-base font-extrabold leading-snug text-gray-900 sm:text-lg"
+                >
+                  {selectedJob.title}
+                </h2>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSelectedJob(null)}
+                aria-label="닫기"
+                className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-4">
+              {selectedJob.problemKo ? (
+                <>
+                  <section>
+                    <h3 className="text-xs font-bold text-gray-900">해결하는 문제</h3>
+                    <p className="mt-1.5 break-keep text-sm leading-relaxed text-gray-700">
+                      {selectedJob.problemKo}
+                    </p>
+                  </section>
+
+                  {selectedJob.roleKo && (
+                    <section>
+                      <h3 className="text-xs font-bold text-gray-900">주요 역할</h3>
+                      <p className="mt-1.5 break-keep text-sm leading-relaxed text-gray-700">
+                        {selectedJob.roleKo}
+                      </p>
+                    </section>
+                  )}
+
+                  {selectedJob.expectations && selectedJob.expectations.length > 0 && (
+                    <section>
+                      <h3 className="text-xs font-bold text-gray-900">기대하는 경험</h3>
+                      <ul className="mt-1.5 space-y-1.5">
+                        {selectedJob.expectations.map((item) => (
+                          <li
+                            key={item}
+                            className="flex items-start gap-2 break-keep text-sm leading-relaxed text-gray-700"
+                          >
+                            <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-indigo-500" />
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+
+                  {selectedJob.blogTopicKo && (
+                    <section>
+                      <h3 className="text-xs font-bold text-gray-900">추천 블로그 글 주제</h3>
+                      <p className="mt-1.5 break-keep text-sm leading-relaxed text-gray-700">
+                        {selectedJob.blogTopicKo}
+                      </p>
+                    </section>
+                  )}
+                </>
+              ) : (
+                <div className="rounded-xl bg-gray-50 px-4 py-5 text-center">
+                  <Sparkles className="mx-auto h-5 w-5 text-gray-400" />
+                  <p className="mt-2 text-sm font-semibold text-gray-800">
+                    JD AI 분석이 아직 준비 중입니다
+                  </p>
+                  <p className="mt-1 break-keep text-xs leading-relaxed text-gray-500">
+                    매일 배치에서 순차적으로 자동 분석됩니다. 아래 버튼으로 공식 채용 페이지의
+                    원문을 바로 확인하실 수 있습니다.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-5 flex items-center justify-end gap-2 border-t border-gray-100 pt-4">
+              <button
+                type="button"
+                onClick={() => setSelectedJob(null)}
+                className="rounded-lg border border-gray-200 px-3.5 py-2 text-xs font-semibold text-gray-600 transition-colors hover:bg-gray-50"
+              >
+                닫기
+              </button>
+              <a
+                href={selectedJob.applyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-indigo-700"
+              >
+                <span>공식 채용 페이지에서 보기</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
