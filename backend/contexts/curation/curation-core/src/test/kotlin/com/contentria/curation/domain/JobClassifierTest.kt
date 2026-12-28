@@ -69,4 +69,26 @@ class JobClassifierTest {
                 .isTrue()
         }
     }
+
+    @Test
+    fun `그리팅 구조화 경력 정보와 공고 제목 패턴에서 경력 구분과 연차 라벨을 추출한다`() {
+        assertThat(JobClassifier.extractCareerInfo("Backend Engineer", "EXPERIENCED", 5, null))
+            .isEqualTo(JobClassifier.CareerInfo("경력", "경력 5년↑"))
+        assertThat(JobClassifier.extractCareerInfo("Backend Engineer", "EXPERIENCED", 3, 7))
+            .isEqualTo(JobClassifier.CareerInfo("경력", "경력 3~7년"))
+        assertThat(JobClassifier.extractCareerInfo("Backend Engineer", "NEW_COMER"))
+            .isEqualTo(JobClassifier.CareerInfo("신입", "신입"))
+        assertThat(JobClassifier.extractCareerInfo("Backend Engineer", "NOT_MATTER"))
+            .isEqualTo(JobClassifier.CareerInfo("경력무관", "경력무관"))
+        assertThat(JobClassifier.extractCareerInfo("Software Engineer, Backend (인턴)", "EXPERIENCED", 3, null))
+            .isEqualTo(JobClassifier.CareerInfo("인턴", "인턴"))
+        assertThat(JobClassifier.extractCareerInfo("[Infra Div.] 보안 엔지니어 (5~8년)"))
+            .isEqualTo(JobClassifier.CareerInfo("경력", "경력 5~8년"))
+        assertThat(JobClassifier.extractCareerInfo("Data Engineer (3년 이상)"))
+            .isEqualTo(JobClassifier.CareerInfo("경력", "경력 3년↑"))
+        assertThat(JobClassifier.extractCareerInfo("Senior Backend Engineer"))
+            .isEqualTo(JobClassifier.CareerInfo("경력", "경력"))
+        assertThat(JobClassifier.extractCareerInfo("Software Engineer, New Grad"))
+            .isEqualTo(JobClassifier.CareerInfo("신입", "신입"))
+    }
 }

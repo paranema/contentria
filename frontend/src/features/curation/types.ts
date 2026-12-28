@@ -119,6 +119,8 @@ export interface TechJobItem {
   title: string;
   department: string;
   jobFamily: string;
+  careerLevel?: string;
+  careerLabel?: string;
   locationRaw: string;
   applyUrl: string;
   techTags: string[];

@@ -257,6 +257,92 @@ object JobClassifier {
         }
     }
 
+    data class CareerInfo(
+        val level: String,
+        val label: String,
+    )
+
+    private val INTERN_REGEX = Regex("\\bintern(ship)?\\b", RegexOption.IGNORE_CASE)
+    private val NEW_GRAD_REGEX = Regex("\\b(new\\s*grad|entry[\\s-]?level)\\b", RegexOption.IGNORE_CASE)
+    private val EXPERIENCED_TITLE_REGEX = Regex("\\b(senior|sr\\.?|staff|principal|lead|director|manager)\\b", RegexOption.IGNORE_CASE)
+    private val YEARS_RANGE_REGEX = Regex("(\\d{1,2})\\s*[~-]\\s*(\\d{1,2})\\s*년")
+    private val YEARS_MIN_KO_REGEX = Regex("(\\d{1,2})\\s*년\\s*(이상|↑|\\+)")
+    private val YEARS_MAX_KO_REGEX = Regex("(\\d{1,2})\\s*년\\s*이하")
+    private val YEARS_MIN_EN_REGEX = Regex("(\\d{1,2})\\s*\\+\\s*years?", RegexOption.IGNORE_CASE)
+
+    /**
+     * 그리팅 구조화 경력 필드(`careerType`, `careerFrom`, `careerTo`)와 공고 제목 패턴을 조합해
+     * 정규화된 경력 구분(`신입`, `경력`, `경력무관`, `인턴`)과 표시용 라벨(`경력 5년↑`, `경력 5~8년` 등)을 추출합니다.
+     */
+    fun extractCareerInfo(
+        title: String,
+        careerType: String? = null,
+        careerFrom: Int? = null,
+        careerTo: Int? = null,
+    ): CareerInfo {
+        val titleLower = title.lowercase()
+
+        // 인턴은 제목에 명시된 경우 최우선 분류합니다.
+        if (titleLower.contains("인턴") || INTERN_REGEX.containsMatchIn(titleLower)) {
+            return CareerInfo(level = "인턴", label = "인턴")
+        }
+
+        // 그리팅 등 ATS에서 구조화된 경력 필드를 제공하는 경우 우선 활용합니다.
+        when (careerType?.uppercase()?.trim()) {
+            "NEW_COMER" -> return CareerInfo(level = "신입", label = "신입")
+            "NOT_MATTER" -> return CareerInfo(level = "경력무관", label = "경력무관")
+            "EXPERIENCED" -> {
+                val label = when {
+                    careerFrom != null && careerTo != null && careerTo > careerFrom ->
+                        "경력 ${careerFrom}~${careerTo}년"
+                    careerFrom != null && careerFrom > 0 ->
+                        "경력 ${careerFrom}년↑"
+                    else -> "경력"
+                }
+                return CareerInfo(level = "경력", label = label)
+            }
+        }
+
+        if (titleLower.contains("경력무관") || titleLower.contains("경력 무관")) {
+            return CareerInfo(level = "경력무관", label = "경력무관")
+        }
+        if (titleLower.contains("신입") || NEW_GRAD_REGEX.containsMatchIn(titleLower)) {
+            return CareerInfo(level = "신입", label = "신입")
+        }
+
+        YEARS_RANGE_REGEX.find(title)?.let { m ->
+            val from = m.groupValues[1].toIntOrNull()
+            val to = m.groupValues[2].toIntOrNull()
+            if (from != null && to != null && to > from) {
+                return CareerInfo(level = "경력", label = "경력 ${from}~${to}년")
+            }
+        }
+        YEARS_MIN_KO_REGEX.find(title)?.let { m ->
+            val from = m.groupValues[1].toIntOrNull()
+            if (from != null && from > 0) {
+                return CareerInfo(level = "경력", label = "경력 ${from}년↑")
+            }
+        }
+        YEARS_MAX_KO_REGEX.find(title)?.let { m ->
+            val to = m.groupValues[1].toIntOrNull()
+            if (to != null && to > 0) {
+                return CareerInfo(level = "경력", label = "경력 ${to}년↓")
+            }
+        }
+        YEARS_MIN_EN_REGEX.find(title)?.let { m ->
+            val from = m.groupValues[1].toIntOrNull()
+            if (from != null && from > 0) {
+                return CareerInfo(level = "경력", label = "경력 ${from}년↑")
+            }
+        }
+
+        if (titleLower.contains("경력") || titleLower.contains("시니어") || EXPERIENCED_TITLE_REGEX.containsMatchIn(titleLower)) {
+            return CareerInfo(level = "경력", label = "경력")
+        }
+
+        return CareerInfo(level = "", label = "")
+    }
+
     fun extractTechTags(title: String, department: String = "", snippet: String = ""): List<String> {
         val text = "$title $department $snippet"
         return TECH_RULES

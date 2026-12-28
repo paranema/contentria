@@ -32,6 +32,12 @@ class JobPosting(
     @Column(name = "job_family", nullable = false, length = 32)
     var jobFamily: String,
 
+    @Column(name = "career_level", nullable = false, length = 32)
+    var careerLevel: String = "",
+
+    @Column(name = "career_label", nullable = false, length = 32)
+    var careerLabel: String = "",
+
     @Column(name = "location_raw", nullable = false, length = 255)
     var locationRaw: String,
 
@@ -60,6 +66,8 @@ class JobPosting(
         title: String,
         department: String,
         jobFamily: String,
+        careerLevel: String,
+        careerLabel: String,
         locationRaw: String,
         applyUrl: String,
         techTags: List<String>,
@@ -69,6 +77,8 @@ class JobPosting(
         this.title = title
         this.department = department.take(128)
         this.jobFamily = jobFamily
+        this.careerLevel = careerLevel.take(32)
+        this.careerLabel = careerLabel.take(32)
         this.locationRaw = locationRaw.take(255)
         this.applyUrl = applyUrl.take(1024)
         this.techTags = serializeTechTags(techTags)

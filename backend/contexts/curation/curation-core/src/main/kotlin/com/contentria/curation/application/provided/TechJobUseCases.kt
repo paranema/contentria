@@ -58,6 +58,8 @@ data class TechJobItem(
     val title: String,
     val department: String,
     val jobFamily: String,
+    val careerLevel: String = "",
+    val careerLabel: String = "",
     val locationRaw: String,
     val applyUrl: String,
     val techTags: List<String>,

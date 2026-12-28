@@ -126,6 +126,11 @@ export default function HomeTechJobsSection({ jobs }: HomeTechJobsSectionProps) 
                 <span className="rounded bg-indigo-50/80 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700">
                   {job.jobFamily}
                 </span>
+                {job.careerLabel && (
+                  <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                    {job.careerLabel}
+                  </span>
+                )}
                 <span className="inline-flex items-center gap-0.5 text-gray-400">
                   <MapPin className="h-3 w-3" />
                   {company.officeRegion}

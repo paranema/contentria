@@ -34,6 +34,8 @@ const FAMILY_ORDER = [
   'QA',
 ];
 
+const CAREER_ORDER = ['신입', '경력', '경력무관', '인턴'];
+
 function sortFamilies(families: Iterable<string>): string[] {
   return Array.from(new Set(families)).sort((a, b) => {
     const ai = FAMILY_ORDER.indexOf(a);
@@ -61,15 +63,22 @@ export default function JobsExplorer({
   const [mobileView, setMobileView] = useState<'list' | 'map'>(initialView);
   const [selectedRegion, setSelectedRegion] = useState<string | null>(initialRegion);
   const [selectedFamily, setSelectedFamily] = useState<string | null>(initialFamily);
+  const [selectedCareer, setSelectedCareer] = useState<string | null>(null);
   const [selectedCompany, setSelectedCompany] = useState<string | null>(initialCompany);
+
+  const availableCareers = useMemo(() => {
+    const present = new Set(initialData.items.map((item) => item.careerLevel).filter(Boolean));
+    return CAREER_ORDER.filter((level) => present.has(level));
+  }, [initialData.items]);
 
   const filteredByFacet = useMemo(() => {
     return initialData.items.filter((item) => {
       if (selectedRegion && item.officeRegion !== selectedRegion) return false;
       if (selectedFamily && item.jobFamily !== selectedFamily) return false;
+      if (selectedCareer && item.careerLevel !== selectedCareer) return false;
       return true;
     });
-  }, [initialData.items, selectedFamily, selectedRegion]);
+  }, [initialData.items, selectedCareer, selectedFamily, selectedRegion]);
 
   const companyEntries = useMemo<CompanyEntry[]>(() => {
     const jobsBySlug = new Map<string, TechJobItem[]>();
@@ -108,11 +117,12 @@ export default function JobsExplorer({
     [companyEntries, selectedCompany]
   );
 
-  const activeFilterCount = [selectedRegion, selectedFamily].filter(Boolean).length;
+  const activeFilterCount = [selectedRegion, selectedFamily, selectedCareer].filter(Boolean).length;
 
   const resetFilters = () => {
     setSelectedRegion(null);
     setSelectedFamily(null);
+    setSelectedCareer(null);
     setSelectedCompany(null);
   };
 
@@ -205,8 +215,8 @@ export default function JobsExplorer({
         </div>
       </div>
 
-      {/* 지역 필터 */}
-      {initialData.regions.length > 0 && (
+      {/* 지역 + 경력 필터 */}
+      {(initialData.regions.length > 0 || availableCareers.length > 0) && (
         <div className="mb-5 flex flex-wrap items-center gap-1.5">
           {initialData.regions.map((region) => (
             <button
@@ -224,6 +234,25 @@ export default function JobsExplorer({
             >
               <MapPin className="h-3 w-3" />
               <span>{region}</span>
+            </button>
+          ))}
+
+          {initialData.regions.length > 0 && availableCareers.length > 0 && (
+            <span className="mx-1 hidden h-3.5 w-px bg-gray-200 sm:inline-block" aria-hidden />
+          )}
+
+          {availableCareers.map((career) => (
+            <button
+              key={career}
+              type="button"
+              onClick={() => setSelectedCareer(selectedCareer === career ? null : career)}
+              className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                selectedCareer === career
+                  ? 'bg-emerald-600 text-white'
+                  : 'border border-emerald-200/80 bg-emerald-50/50 text-emerald-700 hover:border-emerald-300'
+              }`}
+            >
+              {career}
             </button>
           ))}
         </div>
@@ -290,6 +319,11 @@ export default function JobsExplorer({
                           <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
                             {job.jobFamily}
                           </span>
+                          {job.careerLabel && (
+                            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                              {job.careerLabel}
+                            </span>
+                          )}
                           {job.department && (
                             <span className="truncate text-gray-400">{job.department}</span>
                           )}
