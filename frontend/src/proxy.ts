@@ -98,6 +98,32 @@ export function mergeRequestCookies(
   return headers;
 }
 
+/** 만료 경계(시계 오차·네트워크 지연)에서 만료 직전 토큰을 선제 갱신하기 위한 여유 시간(초)입니다. */
+const ACCESS_TOKEN_EXPIRY_SKEW_SECONDS = 5;
+
+/**
+ * JWT 페이로드의 `exp` 클레임만 가볍게 확인해 이미 만료되었거나 만료 임박 상태인지 판별합니다.
+ * 서명 검증은 백엔드가 수행하며, 형식이 JWT가 아닌 값은 보수적으로 false를 반환합니다.
+ */
+export function isAccessTokenExpired(
+  token: string,
+  nowMs: number = Date.now(),
+  skewSeconds: number = ACCESS_TOKEN_EXPIRY_SKEW_SECONDS
+): boolean {
+  const parts = token.split('.');
+  if (parts.length !== 3) return false;
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
+    const json = atob(padded);
+    const payload = JSON.parse(json) as { exp?: unknown };
+    if (typeof payload.exp !== 'number') return false;
+    return payload.exp <= Math.floor(nowMs / 1000) + skewSeconds;
+  } catch {
+    return false;
+  }
+}
+
 export default async function proxy(request: NextRequest) {
   console.log('[Proxy] executed for path:', request.nextUrl.pathname);
 
@@ -130,7 +156,9 @@ export default async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (!accessToken && refreshToken) {
+  const needsRefresh = !accessToken || isAccessTokenExpired(accessToken);
+
+  if (needsRefresh && refreshToken) {
     const refreshResult = await tryRefreshTokens(request, refreshToken);
     if (refreshResult.ok) {
       return refreshResult.response;
@@ -141,8 +169,8 @@ export default async function proxy(request: NextRequest) {
     return refreshResult.response;
   }
 
-  if (isProtectedPage && !accessToken) {
-    console.log('[Proxy] No access token for protected page. Redirecting to login.');
+  if (isProtectedPage && needsRefresh) {
+    console.log('[Proxy] No valid access token for protected page. Redirecting to login.');
     return redirectToLogin(request, pathname);
   }
 
@@ -186,15 +214,13 @@ function redirectToLogin(request: NextRequest, fromPath: string) {
 export const config = {
   /**
    * 정적 자산(`_next/static`, `_next/image`, `favicon.ico`, `icons`, 확장자가 있는 파일)과
-   * 라우터 프리페치 요청을 제외한 모든 경로에 프록시를 적용합니다.
+   * Next.js 내부 라우터 프리페치 요청을 제외한 모든 경로에 프록시를 적용합니다.
+   * 브라우저 주소창 프리렌더링(`Purpose: prefetch`)은 실제 첫 화면이 되므로 제외하지 않습니다.
    */
   matcher: [
     {
       source: '/((?!_next/static|_next/image|favicon.ico|icons|.*\\..*).*)',
-      missing: [
-        { type: 'header', key: 'next-router-prefetch' },
-        { type: 'header', key: 'purpose', value: 'prefetch' },
-      ],
+      missing: [{ type: 'header', key: 'next-router-prefetch' }],
     },
   ],
 };
