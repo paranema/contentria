@@ -16,7 +16,9 @@ interface TechJobQuery {
 
 /** 테크 기업 채용 공고 일간 수집 및 마감 동기화 유스케이스입니다. */
 interface CollectTechJobsUseCase {
-    fun collectDaily(): CollectTechJobsResult
+    fun collectDaily(
+        onProgress: ((completedCompanies: Int, totalCompanies: Int, companyName: String) -> Unit)? = null,
+    ): CollectTechJobsResult
 }
 
 data class TechJobsPage(

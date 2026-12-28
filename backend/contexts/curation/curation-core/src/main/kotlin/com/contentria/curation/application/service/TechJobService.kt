@@ -155,7 +155,9 @@ class TechJobService(
         )
     }
 
-    override fun collectDaily(): CollectTechJobsResult {
+    override fun collectDaily(
+        onProgress: ((completedCompanies: Int, totalCompanies: Int, companyName: String) -> Unit)?,
+    ): CollectTechJobsResult {
         val now = clock.instant()
         val activeCompanies = companyRepository.findAllByIsActiveTrueOrderByNameKoAsc()
 
@@ -164,7 +166,8 @@ class TechJobService(
         var closedCount = 0
         var analyzedCount = 0
 
-        for (company in activeCompanies) {
+        for ((index, company) in activeCompanies.withIndex()) {
+            onProgress?.invoke(index, activeCompanies.size, company.nameKo)
             val rawJobs = jobFetcher.fetchCompanyJobs(company)
             if (rawJobs.isEmpty()) {
                 log.debug("Skipped job sync for {} because API returned 0 jobs.", company.slug)
@@ -278,6 +281,7 @@ class TechJobService(
         val purgedCount = transactions.execute {
             postingRepository.deleteByIsOpenFalseAndLastSeenAtBefore(purgedCutoff)
         } ?: 0L
+        onProgress?.invoke(activeCompanies.size, activeCompanies.size, "완료")
 
         log.info(
             "Collected tech jobs across {} companies (open={}, newlyAdded={}, closed={}, analyzed={}, purged={})",

@@ -240,3 +240,45 @@ export async function adminRepublishPostAction(
     apiServer.post<AdminPostView>(`/api/admin/posts/${enc(postId)}/republish`, {})
   );
 }
+
+export type CurationRunStatus = 'IDLE' | 'RUNNING' | 'COMPLETED' | 'FAILED';
+
+export interface AdminCurationJobProgress {
+  type: string;
+  label: string;
+  schedule: string;
+  status: CurationRunStatus;
+  percent: number;
+  message: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+}
+
+export async function getAdminCurationStatuses(): Promise<AdminCurationJobProgress[]> {
+  return getAdminResource<AdminCurationJobProgress[]>('/api/admin/curation/status');
+}
+
+export async function fetchAdminCurationStatusesAction(): Promise<
+  ActionResult<AdminCurationJobProgress[]>
+> {
+  try {
+    const data = await apiServer.get<AdminCurationJobProgress[]>('/api/admin/curation/status');
+    return { success: true, data };
+  } catch (error) {
+    return toActionError(error);
+  }
+}
+
+export async function triggerAdminCurationAction(
+  type: string
+): Promise<ActionResult<AdminCurationJobProgress>> {
+  try {
+    const data = await apiServer.post<AdminCurationJobProgress>(
+      `/api/admin/curation/${enc(type)}/trigger`,
+      {}
+    );
+    return { success: true, data };
+  } catch (error) {
+    return toActionError(error);
+  }
+}
