@@ -146,3 +146,6 @@ contentria:
       base-url: ${CURATION_LLM_BASE_URL:https://api.openai.com/v1}
       api-key: ${OPENAI_API_KEY:}
       model: ${OPENAI_MODEL:gpt-6-luna}
+    tech-jobs:
+      concurrency: ${CURATION_TECH_JOBS_CONCURRENCY:4}
+      max-analyses-per-run: ${CURATION_TECH_JOBS_MAX_ANALYSES_PER_RUN:1000}
