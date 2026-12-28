@@ -77,4 +77,5 @@ data class CollectTechJobsResult(
     val openCount: Int,
     val newlyAddedCount: Int,
     val closedCount: Int,
+    val analyzedCount: Int = 0,
 )

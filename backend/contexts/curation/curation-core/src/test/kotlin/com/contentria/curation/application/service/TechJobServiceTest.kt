@@ -172,6 +172,8 @@ class TechJobServiceTest {
                     roleKo = "핵심 결제·주문 API 아키텍처를 설계하고 운영합니다.",
                     expectations = listOf("대용량 트래픽 장애 대응 경험이 있는 분을 찾습니다."),
                     blogTopicKo = "대규모 트래픽 환경에서의 분산 락과 장애 복구 사례를 정리해 보세요.",
+                    careerLevel = "경력",
+                    careerLabel = "경력 5년↑",
                 )
             },
             transactions = noopTxTemplate,
@@ -182,12 +184,18 @@ class TechJobServiceTest {
         assertThat(result.openCount).isEqualTo(1)
         assertThat(result.newlyAddedCount).isEqualTo(1)
         assertThat(result.closedCount).isEqualTo(1)
+        assertThat(result.analyzedCount).isEqualTo(1)
+
+        // 2회차 재수집 시 이미 분석된 공고는 재호출하지 않고 기존 경력 정보도 보존해야 합니다.
+        val secondResult = service.collectDaily()
+        assertThat(secondResult.analyzedCount).isEqualTo(0)
 
         val page = service.getOpenJobs(region = "서초", family = "백엔드")
         assertThat(page.totalOpenCount).isEqualTo(1)
         assertThat(page.items[0].title).contains("Backend Engineer")
         assertThat(page.items[0].techTags).containsExactly("Kotlin", "Kubernetes")
         assertThat(page.items[0].problemKo).contains("분산 백엔드")
+        assertThat(page.items[0].careerLabel).isNotBlank()
         assertThat(page.items[0].expectations).hasSize(1)
         assertThat(page.items[0].blogTopicKo).contains("장애 복구")
         assertThat(page.companies).hasSize(1)

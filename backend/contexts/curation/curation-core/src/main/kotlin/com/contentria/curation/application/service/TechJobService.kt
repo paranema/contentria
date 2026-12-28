@@ -298,6 +298,7 @@ class TechJobService(
             openCount = totalOpen,
             newlyAddedCount = newlyAdded,
             closedCount = closedCount,
+            analyzedCount = analyzedCount,
         )
     }
 

@@ -107,7 +107,7 @@ class CurationAdminService(
                             updateProgress(type, pct, msg, startedAt)
                         }
                     }
-                    "완료: ${res.companiesScanned}개 기업 스캔, 진행 중 ${res.openCount}건 (신규 ${res.newlyAddedCount}건, 마감 ${res.closedCount}건)"
+                    "완료: ${res.companiesScanned}개 기업 스캔, 진행 중 ${res.openCount}건 (신규 ${res.newlyAddedCount}건, 마감 ${res.closedCount}건, AI 분석 ${res.analyzedCount}건)"
                 }
             }
 
