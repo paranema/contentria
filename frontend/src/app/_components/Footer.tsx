@@ -23,6 +23,8 @@ export default function Footer() {
         <div className="flex items-center gap-3.5 text-xs sm:gap-5 sm:text-[13px]">
           <Link
             href={PATHS.OFFICIAL_BLOG}
+            target="_blank"
+            rel="noopener noreferrer"
             className="font-medium text-gray-600 transition-colors hover:text-indigo-600"
           >
             공지사항
