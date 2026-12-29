@@ -43,14 +43,17 @@ export default async function HomePage({
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         {!user && <GuestPlatformBanner />}
 
-        <HomeCurationSection
-          trends={trends}
-          news={news}
-          policyNews={policyNews}
-          assemblyBills={assemblyBills}
-        />
+        {/* 외부 오픈소스·뉴스·채용 요약 문구가 구글 검색 결과 스니펫으로 잘못 추출되지 않도록 data-nosnippet을 지정합니다. */}
+        <div data-nosnippet="">
+          <HomeCurationSection
+            trends={trends}
+            news={news}
+            policyNews={policyNews}
+            assemblyBills={assemblyBills}
+          />
 
-        <HomeTechJobsSection jobs={techJobs} />
+          <HomeTechJobsSection jobs={techJobs} />
+        </div>
 
         <RecentPostsSection
           posts={feed.posts}
