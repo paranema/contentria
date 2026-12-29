@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import NextTopLoader from 'nextjs-toploader';
 import './globals.css';
+import GlobalToast from '@/app/_components/GlobalToast';
 import ReactQueryProvider from '@/shared/providers/ReactQueryProvider';
 import { PublicConfigProvider } from '@/shared/providers/PublicConfigProvider';
 import { readPublicConfig } from '@/shared/config/runtimeConfig';
@@ -71,6 +72,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <PublicConfigProvider config={publicConfig}>
           <ReactQueryProvider>
             <HydrationBoundary state={dehydratedState}>{children}</HydrationBoundary>
+            <GlobalToast />
           </ReactQueryProvider>
         </PublicConfigProvider>
       </body>
