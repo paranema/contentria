@@ -71,6 +71,26 @@ pre ::selection,
   color: #1f2937;
 }
 
+@keyframes mascot-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.animate-mascot-float {
+  animation: mascot-float 3.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-mascot-float {
+    animation: none;
+  }
+}
+
 /* 홈 히어로 동영상 카드의 재생 중 파형 애니메이션입니다. */
 @keyframes hero-wave-bar {
   0%,
