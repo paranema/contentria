@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import BlogHeader from '@/app/user/[blogSlug]/_components/BlogHeader';
 import Footer from '@/app/_components/Footer';
+import ScrollToTopButton from '@/app/_components/ScrollToTopButton';
 import { notFound } from 'next/navigation';
 import { getBlogLayoutData } from '../../_composition/blog';
 
@@ -61,6 +62,7 @@ export default async function BlogLayout({ children, sidebar, params }: BlogLayo
         </div>
       </div>
       <Footer />
+      <ScrollToTopButton />
     </>
   );
 }
