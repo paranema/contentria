@@ -19,7 +19,7 @@ import UserAvatar from './UserAvatar';
 import { logoutAction } from '@/features/member/api/auth';
 import { memberKeys } from '@/features/member/hooks/keys';
 import { MyProfile } from '@/features/member/types';
-import { getActiveBlog } from '@/features/publishing/api/blogs';
+import { getActiveBlogOrNull } from '@/features/publishing/api/blogs';
 import { PATHS } from '@/shared/constants/paths';
 import { isProtectedPathname } from '@/shared/lib/authRedirect';
 import { showToast } from '@/shared/lib/toast';
@@ -54,7 +54,7 @@ export default function ProfileDropdown({ user, blogSlug }: ProfileDropdownProps
   } = useQuery<string | null>({
     queryKey: [...ACTIVE_BLOG_QUERY_PREFIX, user.accountId],
     queryFn: async () => {
-      const { activeBlog } = await getActiveBlog();
+      const { activeBlog } = await getActiveBlogOrNull();
       return activeBlog?.slug ?? null;
     },
     enabled: blogSlug === undefined,
@@ -91,10 +91,11 @@ export default function ProfileDropdown({ user, blogSlug }: ProfileDropdownProps
   }, [isOpen]);
 
   const handleLogout = useCallback(async () => {
-    queryClient.setQueryData(memberKeys.profile(), null);
-    queryClient.removeQueries({ queryKey: ACTIVE_BLOG_QUERY_PREFIX });
     setIsOpen(false);
+    await queryClient.cancelQueries({ queryKey: ACTIVE_BLOG_QUERY_PREFIX });
+    queryClient.setQueryData(memberKeys.profile(), null);
     await logoutAction();
+    queryClient.removeQueries({ queryKey: ACTIVE_BLOG_QUERY_PREFIX });
     showToast('로그아웃되었습니다.');
     if (isProtectedPathname(pathname)) {
       router.replace(PATHS.HOME);

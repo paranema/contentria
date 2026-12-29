@@ -32,6 +32,34 @@ export const getActiveBlog = cache(
   }
 );
 
+/**
+ * 헤더 등 공개 화면에서 활성 블로그를 조회할 때 사용합니다.
+ * 로그아웃 직후나 세션 만료 시 `401`이 반환되어도 로그인 페이지로 강제 이동하지 않고 빈 결과를 반환합니다.
+ */
+export async function getActiveBlogOrNull(): Promise<{
+  blogs: BlogView[];
+  activeBlog: BlogView | null;
+}> {
+  try {
+    const blogs = await apiServer.get<BlogView[]>('/api/me/blogs', {
+      shouldRedirectOn401: false,
+    });
+    if (blogs.length === 0) {
+      return { blogs: [], activeBlog: null };
+    }
+    const store = await cookies();
+    const savedSlug = store.get(ACTIVE_BLOG_COOKIE)?.value;
+    const activeBlog =
+      (savedSlug ? blogs.find((b) => b.slug === savedSlug) : undefined) ?? blogs[0];
+    return { blogs, activeBlog };
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      return { blogs: [], activeBlog: null };
+    }
+    throw error;
+  }
+}
+
 /** 대시보드에서 운영할 활성 블로그를 전환하고 쿠키에 저장합니다. */
 export async function selectActiveBlogAction(slug: string): Promise<ActionResult<BlogView>> {
   try {
