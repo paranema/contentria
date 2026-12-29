@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import BlogHeader from '@/app/user/[blogSlug]/_components/BlogHeader';
 import Footer from '@/app/_components/Footer';
 import ScrollToTopButton from '@/app/_components/ScrollToTopButton';
+import ScrollToTopOnRouteChange from '@/app/_components/ScrollToTopOnRouteChange';
 import { notFound } from 'next/navigation';
 import { getBlogLayoutData } from '../../_composition/blog';
 
@@ -51,18 +52,18 @@ export default async function BlogLayout({ children, sidebar, params }: BlogLayo
   }
 
   return (
-    <>
-      <div className="flex min-h-[100dvh] flex-col bg-white has-[[data-blog-sidebar]]:bg-gray-50/50">
-        <BlogHeader blogSlug={blogSlug} />
+    <div className="flex min-h-[100dvh] flex-col bg-white has-[[data-blog-sidebar]]:bg-gray-50/50">
+      <ScrollToTopOnRouteChange />
+      <BlogHeader blogSlug={blogSlug} />
 
-        <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-8 sm:px-6 lg:flex-row lg:gap-10 lg:py-10">
-          {sidebar}
+      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-8 sm:px-6 lg:flex-row lg:gap-10 lg:py-10">
+        {sidebar}
 
-          <main className="min-w-0 flex-1">{children}</main>
-        </div>
+        <main className="min-w-0 flex-1">{children}</main>
       </div>
+
       <Footer />
       <ScrollToTopButton />
-    </>
+    </div>
   );
 }
