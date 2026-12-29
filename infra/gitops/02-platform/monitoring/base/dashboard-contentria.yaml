@@ -315,7 +315,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "{namespace=~\"contentria|database|kafka\"} |~ \"(?i)(error|exception|fatal)\""
+              "expr": "{namespace=~\"contentria|database|kafka\"} | detected_level=~\"error|fatal|critical|panic\""
             }
           ],
           "options": {
