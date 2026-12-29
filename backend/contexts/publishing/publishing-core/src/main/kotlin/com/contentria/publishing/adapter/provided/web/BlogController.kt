@@ -9,6 +9,7 @@ import com.contentria.publishing.application.provided.GetBlogQuery
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.security.core.Authentication
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PatchMapping
@@ -27,9 +28,19 @@ class BlogController(
 ) {
 
     @PostMapping("/blogs")
-    fun create(@AuthenticationPrincipal accountId: UUID, @Valid @RequestBody request: CreateBlogRequest): ResponseEntity<BlogView> =
-        ResponseEntity.status(HttpStatus.CREATED)
-            .body(createBlog.create(CreateBlogCommand(accountId, request.slug, request.title, request.description)))
+    fun create(
+        @AuthenticationPrincipal accountId: UUID,
+        authentication: Authentication?,
+        @Valid @RequestBody request: CreateBlogRequest,
+    ): ResponseEntity<BlogView> {
+        val isAdmin = authentication?.authorities?.any { it.authority == "ROLE_ADMIN" } == true
+        return ResponseEntity.status(HttpStatus.CREATED)
+            .body(
+                createBlog.create(
+                    CreateBlogCommand(accountId, request.slug, request.title, request.description, allowReservedSlug = isAdmin),
+                ),
+            )
+    }
 
     @GetMapping("/me/blogs")
     fun mine(@AuthenticationPrincipal accountId: UUID): List<BlogView> = blogs.getOwnedBy(accountId)

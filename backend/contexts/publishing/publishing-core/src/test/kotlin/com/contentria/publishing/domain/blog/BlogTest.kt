@@ -74,4 +74,14 @@ class BlogTest {
         assertThat(blog.isOwnedBy(owner)).isTrue()
         assertThat(blog.isOwnedBy(UUID.randomUUID())).isFalse()
     }
+
+    @Test
+    @DisplayName("관리자 허용 플래그가 켜져 있으면 예약 슬러그도 개설할 수 있고, 기본값에서는 거부된다")
+    fun `allows reserved slug only when explicitly permitted`() {
+        assertThatThrownBy { Blog.create(owner, "contentria", "공식 블로그") }
+            .isInstanceOf(BlogException.ReservedSlug::class.java)
+
+        val official = Blog.create(owner, "contentria", "Contentria 공식 블로그", allowReservedSlug = true)
+        assertThat(official.slug).isEqualTo("contentria")
+    }
 }

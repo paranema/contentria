@@ -8,7 +8,13 @@ interface CreateBlogUseCase {
     fun create(command: CreateBlogCommand): BlogView
 }
 
-data class CreateBlogCommand(val ownerId: UUID, val slug: String, val title: String, val description: String?)
+data class CreateBlogCommand(
+    val ownerId: UUID,
+    val slug: String,
+    val title: String,
+    val description: String?,
+    val allowReservedSlug: Boolean = false,
+)
 
 interface ChangeBlogSettingsUseCase {
     fun change(command: ChangeBlogSettingsCommand): BlogView
