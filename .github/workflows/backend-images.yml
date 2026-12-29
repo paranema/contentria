@@ -44,7 +44,7 @@ jobs:
           cache-provider: basic
 
       - name: Test and build JARs
-        run: ./gradlew build --continue
+        run: ./gradlew build --continue --parallel --build-cache
 
       - name: Upload JARs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -80,12 +80,6 @@ jobs:
           name: backend-jars
           path: backend/apps
 
-      # JAR 추출은 러너 플랫폼에서 돈다. 에뮬레이션은 ARM64 실행 이미지의 RUN 단계에만 쓴다.
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
-        with:
-          platforms: arm64
-
       - name: Set up Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
@@ -113,7 +107,7 @@ jobs:
         with:
           context: backend
           file: backend/apps/${{ matrix.app }}/Dockerfile
-          platforms: linux/amd64,linux/arm64
+          platforms: linux/amd64
           pull: true
           push: true
           tags: |
@@ -133,7 +127,7 @@ jobs:
       - name: Write summary
         env:
           IMAGE: ${{ steps.image.outputs.name }}:${{ steps.image.outputs.version }}
-        run: printf -- "- \`%s\` (linux/amd64, linux/arm64)\n" "$IMAGE" >> "$GITHUB_STEP_SUMMARY"
+        run: printf -- "- \`%s\` (linux/amd64)\n" "$IMAGE" >> "$GITHUB_STEP_SUMMARY"
 
   deploy-pr:
     name: Open GitOps deploy PR (backend)
