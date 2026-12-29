@@ -1,6 +1,18 @@
 const AUTH_ROUTE_PREFIXES = ['/login', '/signup', '/password'];
+const PROTECTED_ROUTE_PREFIXES = ['/dashboard', '/admin', '/coffee-chats', '/posts'];
 
 export const AUTH_REDIRECT_STORAGE_KEY = 'contentria:auth_redirect';
+
+/**
+ * 로그인이 필요한 보호 경로인지 판별합니다.
+ * 공개 블로그 게시글은 `/@slug/post` 또는 `/user/slug/posts/post` 경로를 사용하므로 `/posts` 접두어와 겹치지 않습니다.
+ */
+export function isProtectedPathname(pathname: string | null | undefined): boolean {
+  if (!pathname) return false;
+  return PROTECTED_ROUTE_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+}
 
 /**
  * 오픈 리다이렉트와 인증 화면 간 무한 루프를 방지하기 위해

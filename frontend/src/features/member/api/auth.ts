@@ -2,7 +2,6 @@
 
 import { ActionResult, toActionError } from '@/shared/api/actionResult';
 import apiServer from '@/shared/api/apiServer';
-import { redirect } from 'next/navigation';
 import {
   CodeSentResponse,
   CompleteCodeLoginRequest,
@@ -78,5 +77,4 @@ export async function logoutAction() {
   } catch (error) {
     console.error('Logout failed on the API:', error);
   }
-  redirect('/');
 }

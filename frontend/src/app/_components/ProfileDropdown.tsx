@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BookOpen,
@@ -21,6 +21,8 @@ import { memberKeys } from '@/features/member/hooks/keys';
 import { MyProfile } from '@/features/member/types';
 import { getActiveBlog } from '@/features/publishing/api/blogs';
 import { PATHS } from '@/shared/constants/paths';
+import { isProtectedPathname } from '@/shared/lib/authRedirect';
+import { showToast } from '@/shared/lib/toast';
 
 interface ProfileDropdownProps {
   user: MyProfile;
@@ -36,6 +38,7 @@ const ACTIVE_BLOG_QUERY_PREFIX = ['publishing', 'active-blog'] as const;
  */
 export default function ProfileDropdown({ user, blogSlug }: ProfileDropdownProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const queryClient = useQueryClient();
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -92,8 +95,18 @@ export default function ProfileDropdown({ user, blogSlug }: ProfileDropdownProps
     queryClient.removeQueries({ queryKey: ACTIVE_BLOG_QUERY_PREFIX });
     setIsOpen(false);
     await logoutAction();
-    router.refresh();
-  }, [queryClient, router]);
+    showToast('로그아웃되었습니다.');
+    if (isProtectedPathname(pathname)) {
+      router.replace(PATHS.HOME);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    } else {
+      if (pathname === PATHS.HOME) {
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+      }
+      router.refresh();
+    }
+  }, [pathname, queryClient, router]);
 
   return (
     <div ref={containerRef} className="relative">

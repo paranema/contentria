@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sanitizeInternalRedirect, withRedirectQuery } from './authRedirect';
+import { isProtectedPathname, sanitizeInternalRedirect, withRedirectQuery } from './authRedirect';
 
 describe('authRedirect', () => {
   it('사이트 내부 공개·대시보드 경로는 그대로 허용한다', () => {
@@ -21,5 +21,21 @@ describe('authRedirect', () => {
       '/signup?redirect=%2F%40devlog%2Fpost-1'
     );
     expect(withRedirectQuery('/signup', '//evil.example.com')).toBe('/signup');
+  });
+
+  it('isProtectedPathname은 대시보드·관리자·글 작성 경로만 보호 경로로 판별한다', () => {
+    expect(isProtectedPathname('/dashboard')).toBe(true);
+    expect(isProtectedPathname('/dashboard/settings')).toBe(true);
+    expect(isProtectedPathname('/admin/members')).toBe(true);
+    expect(isProtectedPathname('/coffee-chats')).toBe(true);
+    expect(isProtectedPathname('/posts/new')).toBe(true);
+
+    expect(isProtectedPathname('/')).toBe(false);
+    expect(isProtectedPathname('/jobs')).toBe(false);
+    expect(isProtectedPathname('/news')).toBe(false);
+    expect(isProtectedPathname('/@contentria')).toBe(false);
+    expect(isProtectedPathname('/@shlee/hello-world')).toBe(false);
+    expect(isProtectedPathname('/user/shlee/posts/hello-world')).toBe(false);
+    expect(isProtectedPathname(null)).toBe(false);
   });
 });
