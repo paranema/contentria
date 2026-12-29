@@ -22,6 +22,13 @@ export default function Footer() {
 
         <div className="flex items-center gap-3.5 text-xs sm:gap-5 sm:text-[13px]">
           <Link
+            href={PATHS.OFFICIAL_BLOG}
+            className="font-medium text-gray-600 transition-colors hover:text-indigo-600"
+          >
+            공지사항
+          </Link>
+          <span className="text-gray-200">|</span>
+          <Link
             href={PATHS.POLICY_PRIVACY}
             target="_blank"
             rel="noopener noreferrer"

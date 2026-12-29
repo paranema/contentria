@@ -10,6 +10,7 @@ export const PATHS = {
   FORGOT_PASSWORD: '/password/forgot',
   POLICY_PRIVACY: '/policy?tab=privacy',
   POLICY_TERMS: '/policy?tab=terms',
+  OFFICIAL_BLOG: '/@contentria',
   DASHBOARD: '/dashboard',
   COFFEE_CHATS: '/dashboard/coffee-chats',
   ADMIN: '/admin',

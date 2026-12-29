@@ -53,7 +53,13 @@ class BlogService(
         // 흐름 1의 2번: 소유자의 최대 블로그 개설 한도를 확인합니다.
         if (blogs.countByOwnerId(command.ownerId) >= Blog.MAX_PER_OWNER) throw PublishingUseCaseException.BlogLimitReached()
         // 흐름 1의 3, 4번: 블로그 입력값 및 예약어 여부를 검증하며 생성합니다.
-        val blog = Blog.create(command.ownerId, command.slug, command.title, command.description)
+        val blog = Blog.create(
+            command.ownerId,
+            command.slug,
+            command.title,
+            command.description,
+            command.allowReservedSlug,
+        )
         // 흐름 1의 5번: 슬러그 중복 여부를 확인합니다.
         if (blogs.existsBySlug(blog.slug)) throw PublishingUseCaseException.BlogSlugTaken()
 

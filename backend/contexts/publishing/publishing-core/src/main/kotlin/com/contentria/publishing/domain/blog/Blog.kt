@@ -102,20 +102,26 @@ class Blog private constructor(
 
         fun isReserved(slug: String): Boolean = slug in RESERVED_SLUGS || PLATFORM_NAME in slug
 
-        fun create(ownerId: UUID, slug: String, title: String, description: String? = null): Blog =
+        fun create(
+            ownerId: UUID,
+            slug: String,
+            title: String,
+            description: String? = null,
+            allowReservedSlug: Boolean = false,
+        ): Blog =
             Blog(
                 id = Ids.newId(),
                 ownerId = ownerId,
-                slug = normalizeSlug(slug),
+                slug = normalizeSlug(slug, allowReserved = allowReservedSlug),
                 title = normalizeTitle(title),
                 description = normalizeDescription(description),
             )
 
         /** 유스케이스에서 슬러그 중복 여부를 확인하기 전에 적용하는 것과 동일한 정규화 로직입니다. */
-        fun normalizeSlug(raw: String): String {
+        fun normalizeSlug(raw: String, allowReserved: Boolean = false): String {
             val slug = raw.trim().lowercase(Locale.ROOT)
             if (slug.length !in SLUG_MIN_LENGTH..SLUG_MAX_LENGTH || !SLUG.matches(slug)) throw BlogException.InvalidSlug(raw)
-            if (isReserved(slug)) throw BlogException.ReservedSlug(slug)
+            if (!allowReserved && isReserved(slug)) throw BlogException.ReservedSlug(slug)
             return slug
         }
 
