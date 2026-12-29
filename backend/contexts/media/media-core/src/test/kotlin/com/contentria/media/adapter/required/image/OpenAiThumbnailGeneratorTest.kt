@@ -47,4 +47,17 @@ class OpenAiThumbnailGeneratorTest {
         assertThat(body["output_format"]).isEqualTo("png")
         assertThat(body).doesNotContainKey("response_format")
     }
+
+    @Test
+    fun `프롬프트는 스타일 인덱스에 따라 다양한 시각 방향을 적용하고 책상 클리셰를 피하도록 안내한다`() {
+        val generator = generatorFor("gpt-image-2.6-flare", "medium")
+        val promptA = generator.buildPrompt("드론과 자율주행차 제어 루프", "임베디드 실시간 제어", styleIndex = 0)
+        val promptB = generator.buildPrompt("드론과 자율주행차 제어 루프", "임베디드 실시간 제어", styleIndex = 1)
+
+        assertThat(promptA).isNotEqualTo(promptB)
+        assertThat(promptA).contains(OpenAiThumbnailGenerator.VISUAL_DIRECTIONS[0])
+        assertThat(promptB).contains(OpenAiThumbnailGenerator.VISUAL_DIRECTIONS[1])
+        assertThat(promptA).contains("Avoid generic clichés like a wooden desk")
+        assertThat(promptA).contains("ZERO text")
+    }
 }

@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component
 import org.springframework.web.client.RestClient
 import tools.jackson.databind.ObjectMapper
 import java.util.Base64
+import java.util.concurrent.ThreadLocalRandom
 
 /**
  * OpenAI Images API(`/v1/images/generations`)를 호출해 글 주제에 어울리는
@@ -98,18 +99,33 @@ class OpenAiThumbnailGenerator(
         }
     }
 
-    private fun buildPrompt(title: String, summary: String?): String = buildString {
+    internal fun buildPrompt(
+        title: String,
+        summary: String?,
+        styleIndex: Int = ThreadLocalRandom.current().nextInt(VISUAL_DIRECTIONS.size),
+    ): String = buildString {
+        val visualDirection = VISUAL_DIRECTIONS[Math.floorMod(styleIndex, VISUAL_DIRECTIONS.size)]
         appendLine("Create a clean, modern, high-taste 16:9 landscape editorial blog cover image inspired by the following article topic.")
         appendLine("Article title: ${title.take(120)}")
         if (!summary.isNullOrBlank()) {
             appendLine("Article context: ${summary.take(260)}")
         }
-        appendLine("Visual direction: warm minimalist editorial illustration or candid natural-light lifestyle photography with balanced composition, clean visual metaphor, soft daylight tones, suitable as a Korean tech/essay blog thumbnail.")
+        appendLine("Visual direction: $visualDirection.")
+        appendLine("Scene guidance: Match the environment, subject, lighting, and color palette directly to the article topic so the image feels distinctive. Avoid generic clichés like a wooden desk, laptop, coffee mug, or beige room unless the article is explicitly about workspace setups.")
         append("Strict constraints: ZERO text, ZERO letters, ZERO numbers, ZERO logos, ZERO watermarks anywhere in the image.")
     }
 
     companion object {
         private const val GPT_IMAGE_SIZE = "1536x1024"
         private const val DALLE3_IMAGE_SIZE = "1792x1024"
+
+        internal val VISUAL_DIRECTIONS = listOf(
+            "bold flat-vector editorial illustration with crisp geometric forms, rich contrasting color palette tailored to the topic, and clean negative space",
+            "vivid outdoor or on-location documentary photography in bright natural daylight, dynamic wide-angle composition, crisp subject focus",
+            "clean tactile 3D isometric or studio object render with balanced studio lighting, refined material textures, and a fresh topic-appropriate backdrop",
+            "modern magazine cover art blending expressive editorial brushwork or risograph texture with a strong central visual metaphor and lively accent colors",
+            "crisp architectural or industrial scene photography with strong leading lines, clear lighting contrast, and an authentic real-world environment matching the subject",
+            "sleek minimalist graphic art with stylized silhouettes, layered translucent shapes, and a distinctive topic-driven color scheme",
+        )
     }
 }
