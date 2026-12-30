@@ -1,6 +1,7 @@
 'use client';
 
 import { recordVisitAction } from '../api/visits';
+import { consumeVisitReferrer } from '../lib/referrer';
 import { useEffect, useRef } from 'react';
 
 interface VisitTrackerProps {
@@ -21,7 +22,7 @@ export default function VisitTracker({ blogId, postId }: VisitTrackerProps) {
     recordVisitAction({
       blogId,
       postId: postId ?? null,
-      referrer: document.referrer || null,
+      referrer: consumeVisitReferrer(),
     });
   }, [blogId, postId]);
 

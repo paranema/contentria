@@ -33,10 +33,19 @@ export interface PopularPost {
   views: number;
 }
 
+export interface ReferrerTraffic {
+  sourceKey: string;
+  label: string;
+  category: string;
+  views: number;
+  visitors: number;
+}
+
 /** 블로그 소유자용 대시보드 통합 조회 응답입니다. (analytics 01-rules 흐름 3) */
 export interface DashboardView {
   summary: TrafficSummary;
   trend: DailyTraffic[];
   popularPosts: PopularPost[];
+  referrers?: ReferrerTraffic[];
   publishedPosts: number;
 }

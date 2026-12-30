@@ -187,6 +187,32 @@ class TrafficSql(jdbc: JdbcTemplate) {
         mapOf("from" to from, "liveFrom" to liveFrom, "liveSince" to Timestamp.from(liveSince)),
     ) { rs, _ -> Counts(rs.getLong("visitors"), rs.getLong("views")) }!!
 
+    /** [since] 이후 특정 블로그의 유입 도메인별 방문자·조회수를 조회합니다. */
+    fun blogReferrers(blogId: UUID, since: Instant): List<ReferrerCount> = named.query(
+        """
+        SELECT referrer_host, count(DISTINCT visitor_key) AS visitors, count(*) AS views
+        FROM analytics.visits
+        WHERE blog_id = :blog AND visited_at >= :since
+        GROUP BY referrer_host
+        """.trimIndent(),
+        mapOf("blog" to blogId, "since" to Timestamp.from(since)),
+    ) { rs, _ -> ReferrerCount(rs.getString("referrer_host"), rs.getLong("visitors"), rs.getLong("views")) }
+
+    /** [since] 이후 플랫폼 전체(블로그 + 플랫폼 메뉴)의 유입 도메인별 방문자·조회수를 조회합니다. */
+    fun platformReferrers(since: Instant): List<ReferrerCount> = named.query(
+        """
+        SELECT referrer_host, count(DISTINCT visitor_key) AS visitors, count(*) AS views FROM (
+            SELECT referrer_host, visitor_key FROM analytics.visits WHERE visited_at >= :since
+            UNION ALL
+            SELECT referrer_host, visitor_key FROM analytics.platform_visits WHERE visited_at >= :since
+        ) combined
+        GROUP BY referrer_host
+        """.trimIndent(),
+        mapOf("since" to Timestamp.from(since)),
+    ) { rs, _ -> ReferrerCount(rs.getString("referrer_host"), rs.getLong("visitors"), rs.getLong("views")) }
+
+    data class ReferrerCount(val host: String?, val visitors: Long, val views: Long)
+
     data class Counts(val visitors: Long, val views: Long) {
         operator fun plus(other: Counts) = Counts(visitors + other.visitors, views + other.views)
 

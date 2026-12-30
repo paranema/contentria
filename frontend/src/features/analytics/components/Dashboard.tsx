@@ -7,6 +7,7 @@ import { useDashboard } from '../hooks/useDashboard';
 import { DASHBOARD_RANGE } from '../queryKeys';
 import { DashboardRange } from '../types';
 import PopularPostList from './PopularPostList';
+import ReferrerList from './ReferrerList';
 import StatGroupCard from './StatGroupCard';
 import TrafficChart, { TRAFFIC_SERIES } from './TrafficChart';
 
@@ -28,6 +29,8 @@ export default function Dashboard({ blogSlug, ownerName }: DashboardProps) {
   const { data, isFetching } = useDashboard(blogSlug, range);
   const stats = data?.summary;
   const publishedPosts = data?.publishedPosts ?? 0;
+  const selectedRangeLabel =
+    RANGE_OPTIONS.find((option) => option.value === range)?.label ?? '30일';
 
   return (
     <div className="space-y-6">
@@ -130,15 +133,29 @@ export default function Dashboard({ blogSlug, ownerName }: DashboardProps) {
         )}
       </div>
 
-      {/* 인기 게시글 Top 5 */}
-      <div className="rounded-2xl border border-gray-200/80 bg-white p-6 shadow-sm">
-        <div className="mb-4 flex items-baseline justify-between gap-2">
-          <div>
-            <h2 className="text-base font-bold text-gray-900">인기 게시글</h2>
-            <p className="mt-0.5 text-xs text-gray-500">최근 30일 조회수 기준 상위 5개 글</p>
+      {/* 인기 게시글 Top 5 및 유입 경로 */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="rounded-2xl border border-gray-200/80 bg-white p-6 shadow-sm">
+          <div className="mb-4 flex items-baseline justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold text-gray-900">인기 게시글</h2>
+              <p className="mt-0.5 text-xs text-gray-500">최근 30일 조회수 기준 상위 5개 글</p>
+            </div>
           </div>
+          <PopularPostList posts={data?.popularPosts ?? []} blogSlug={blogSlug} />
         </div>
-        <PopularPostList posts={data?.popularPosts ?? []} blogSlug={blogSlug} />
+
+        <div className="rounded-2xl border border-gray-200/80 bg-white p-6 shadow-sm">
+          <div className="mb-4 flex items-baseline justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold text-gray-900">유입 경로</h2>
+              <p className="mt-0.5 text-xs text-gray-500">
+                최근 {selectedRangeLabel} 독자 유입 채널 상위 10개
+              </p>
+            </div>
+          </div>
+          <ReferrerList referrers={data?.referrers ?? []} />
+        </div>
       </div>
     </div>
   );

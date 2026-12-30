@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { PATHS } from '@/shared/constants/paths';
 import { recordVisitAction } from '../api/visits';
+import { consumeVisitReferrer } from '../lib/referrer';
 
 function resolvePageKey(pathname: string | null): string | null {
   if (!pathname) return null;
@@ -31,7 +32,7 @@ export default function PlatformVisitTracker() {
 
     recordVisitAction({
       pageKey,
-      referrer: typeof document !== 'undefined' ? document.referrer || null : null,
+      referrer: consumeVisitReferrer(),
     });
   }, [pathname]);
 
