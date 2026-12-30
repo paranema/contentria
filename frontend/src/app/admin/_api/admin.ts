@@ -120,12 +120,21 @@ export interface PlatformPageTraffic {
   periodViews: number;
 }
 
+export interface ReferrerTraffic {
+  sourceKey: string;
+  label: string;
+  category: string;
+  views: number;
+  visitors: number;
+}
+
 export interface AdminOverviewView {
   members: MemberPlatformSummary;
   publishing: PublishingPlatformSummary;
   traffic: PlatformTrafficSummary;
   trend: DailyTrafficPoint[];
   pageBreakdown?: PlatformPageTraffic[];
+  referrers?: ReferrerTraffic[];
   recentMembers: AdminMemberView[];
   recentPosts: AdminPostView[];
 }

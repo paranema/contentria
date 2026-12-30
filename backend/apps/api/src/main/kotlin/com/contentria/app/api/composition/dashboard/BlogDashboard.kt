@@ -2,6 +2,7 @@ package com.contentria.app.api.composition.dashboard
 
 import com.contentria.analytics.api.DailyTraffic
 import com.contentria.analytics.api.GetBlogTrafficQuery
+import com.contentria.analytics.api.ReferrerTraffic
 import com.contentria.analytics.api.TrafficSummary
 import com.contentria.publishing.api.GetBlogReferencesQuery
 import com.contentria.publishing.api.GetPostOverviewsQuery
@@ -33,6 +34,7 @@ class BlogDashboard(
             summary = traffic.summary(blog.blogId),
             trend = traffic.trend(blog.blogId, range.days),
             popularPosts = popular,
+            referrers = traffic.referrers(blog.blogId, range.days, REFERRERS_LIMIT),
             publishedPosts = posts.countPublished(blog.blogId),
         )
     }
@@ -41,6 +43,7 @@ class BlogDashboard(
         /** 최근 30일 기준 상위 5개 인기 글을 노출합니다(01-rules, 처음 정하는 값). */
         const val POPULAR_DAYS = 30
         const val POPULAR_SHOWN = 5
+        const val REFERRERS_LIMIT = 10
     }
 }
 
@@ -60,6 +63,7 @@ data class DashboardView(
     val summary: TrafficSummary,
     val trend: List<DailyTraffic>,
     val popularPosts: List<PopularPostView>,
+    val referrers: List<ReferrerTraffic>,
     val publishedPosts: Long,
 )
 

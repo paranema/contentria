@@ -6,8 +6,10 @@ import com.contentria.analytics.api.GetPlatformTrafficQuery
 import com.contentria.analytics.api.GetViewCountsQuery
 import com.contentria.analytics.api.PlatformPageTraffic
 import com.contentria.analytics.api.PostViews
+import com.contentria.analytics.api.ReferrerTraffic
 import com.contentria.analytics.api.TrafficSummary
 import com.contentria.analytics.domain.visit.PlatformPageKey
+import com.contentria.analytics.domain.visit.ReferrerSources
 import com.contentria.analytics.infra.persistence.TrafficSql
 import com.contentria.analytics.infra.persistence.TrafficSql.Counts
 import org.springframework.stereotype.Service
@@ -75,6 +77,14 @@ class TrafficQueryService(
         val cutoff = aggregatedUntil(today)
         val liveFrom = if (from > cutoff) from else cutoff
         return traffic.popular(blogId, from, liveFrom, startOf(liveFrom), limit).map { (post, views) -> PostViews(post, views) }
+    }
+
+    @Transactional(readOnly = true)
+    override fun referrers(blogId: UUID, days: Int, limit: Int): List<ReferrerTraffic> {
+        require(days in 1..MAX_DAYS) { "Referrers cover 1 to $MAX_DAYS days" }
+        require(limit > 0) { "Limit must be positive" }
+        val since = startOf(today().minusDays(days - 1L))
+        return aggregateReferrers(traffic.blogReferrers(blogId, since), limit)
     }
 
     @Transactional(readOnly = true)
@@ -157,6 +167,29 @@ class TrafficQueryService(
             periodViews = blogPeriod.views,
         )
         return (platformItems + blogsItem).sortedByDescending { it.periodViews }
+    }
+
+    @Transactional(readOnly = true)
+    override fun platformReferrers(days: Int, limit: Int): List<ReferrerTraffic> {
+        require(days in 1..MAX_DAYS) { "Referrers cover 1 to $MAX_DAYS days" }
+        require(limit > 0) { "Limit must be positive" }
+        val since = startOf(today().minusDays(days - 1L))
+        return aggregateReferrers(traffic.platformReferrers(since), limit)
+    }
+
+    private fun aggregateReferrers(rows: List<TrafficSql.ReferrerCount>, limit: Int): List<ReferrerTraffic> {
+        data class Acc(val source: ReferrerSources.Source, var views: Long = 0, var visitors: Long = 0)
+        val grouped = linkedMapOf<String, Acc>()
+        for (row in rows) {
+            val source = ReferrerSources.classify(row.host)
+            val acc = grouped.getOrPut(source.key) { Acc(source) }
+            acc.views += row.views
+            acc.visitors += row.visitors
+        }
+        return grouped.values
+            .sortedWith(compareByDescending<Acc> { it.views }.thenByDescending { it.visitors }.thenBy { it.source.key })
+            .take(limit)
+            .map { ReferrerTraffic(it.source.key, it.source.label, it.source.category, it.views, it.visitors) }
     }
 
     /** 일별 통계 테이블에서 읽을 상한 날짜(exclusive)입니다. 어제 집계가 아직 없으면 어제부터 방문 기록에서 읽습니다. */

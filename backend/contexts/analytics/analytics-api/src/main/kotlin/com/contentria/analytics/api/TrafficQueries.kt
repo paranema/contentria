@@ -17,6 +17,9 @@ interface GetBlogTrafficQuery {
 
     /** 오늘을 포함한 최근 [days]일간 조회수가 높은 게시글을 내림차순으로 최대 [limit]개 반환합니다. */
     fun popularPosts(blogId: UUID, days: Int, limit: Int): List<PostViews>
+
+    /** 오늘을 포함한 최근 [days]일간 블로그 유입 경로를 조회수 내림차순으로 최대 [limit]개 반환합니다. */
+    fun referrers(blogId: UUID, days: Int, limit: Int): List<ReferrerTraffic>
 }
 
 data class TrafficSummary(
@@ -45,6 +48,7 @@ interface GetPlatformTrafficQuery {
     fun platformSummary(): TrafficSummary
     fun platformTrend(days: Int): List<DailyTraffic>
     fun platformPageBreakdown(days: Int): List<PlatformPageTraffic>
+    fun platformReferrers(days: Int, limit: Int): List<ReferrerTraffic>
 }
 
 data class PlatformPageTraffic(
@@ -53,4 +57,12 @@ data class PlatformPageTraffic(
     val todayViews: Long,
     val periodVisitors: Long,
     val periodViews: Long,
+)
+
+data class ReferrerTraffic(
+    val sourceKey: String,
+    val label: String,
+    val category: String,
+    val views: Long,
+    val visitors: Long,
 )

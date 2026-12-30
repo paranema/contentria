@@ -4,6 +4,7 @@ import com.contentria.analytics.api.DailyTraffic
 import com.contentria.analytics.api.GetPlatformTrafficQuery
 import com.contentria.analytics.api.GetViewCountsQuery
 import com.contentria.analytics.api.PlatformPageTraffic
+import com.contentria.analytics.api.ReferrerTraffic
 import com.contentria.analytics.api.TrafficSummary
 import com.contentria.app.api.composition.dashboard.DashboardRange
 import com.contentria.member.api.AdminAccountBrief
@@ -50,6 +51,7 @@ class AdminConsole(
         val trafficSummary = traffic.platformSummary()
         val trend = traffic.platformTrend(range.days)
         val pageBreakdown = traffic.platformPageBreakdown(range.days)
+        val referrers = traffic.platformReferrers(range.days, REFERRERS_LIMIT)
 
         val recentMemberItems = enrichMembers(members.recentMembers(RECENT_ITEMS_LIMIT))
         val recentPostPage = publishing.listPosts(AdminPostFilter(status = "PUBLISHED"), 0, RECENT_ITEMS_LIMIT)
@@ -61,6 +63,7 @@ class AdminConsole(
             traffic = trafficSummary,
             trend = trend,
             pageBreakdown = pageBreakdown,
+            referrers = referrers,
             recentMembers = recentMemberItems,
             recentPosts = recentPostItems,
         )
@@ -198,6 +201,7 @@ class AdminConsole(
         val SEOUL: ZoneId = ZoneId.of("Asia/Seoul")
         const val RECENT_MEMBER_DAYS = 7L
         const val RECENT_ITEMS_LIMIT = 5
+        const val REFERRERS_LIMIT = 10
     }
 }
 
@@ -207,6 +211,7 @@ data class AdminOverviewView(
     val traffic: TrafficSummary,
     val trend: List<DailyTraffic>,
     val pageBreakdown: List<PlatformPageTraffic>,
+    val referrers: List<ReferrerTraffic>,
     val recentMembers: List<AdminMemberView>,
     val recentPosts: List<AdminPostView>,
 )
