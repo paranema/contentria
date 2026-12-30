@@ -558,6 +558,11 @@ export function PostEditorClient({
             <ForwardRefEditor
               ref={editorRef}
               markdown={markdown}
+              toMarkdownOptions={{
+                listItemIndent: 'one',
+                bullet: '-',
+                rule: '-',
+              }}
               placeholder="이야기를 자유롭게 적어 보세요. 마크다운 문법(#, -, >, ```)도 그대로 사용할 수 있습니다."
               spellCheck={false}
               translation={mdxEditorKoTranslation}
