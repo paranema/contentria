@@ -7,6 +7,7 @@ dependencies {
     implementation(project(":contexts:media:media-core"))
 
     implementation("org.springframework.boot:spring-boot-starter")
+    implementation("org.springframework.boot:spring-boot-starter-opentelemetry")
 
     runtimeOnly("org.postgresql:postgresql")
 

@@ -1,0 +1,7 @@
+# 개발 환경 (2Gi, 3일 보관)
+tempo:
+  retention: 72h
+
+persistence:
+  enabled: true
+  size: 2Gi

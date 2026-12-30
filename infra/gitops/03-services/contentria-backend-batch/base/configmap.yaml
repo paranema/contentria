@@ -14,3 +14,7 @@ data:
   # 테크 기업 채용 배치 수집 병렬 스레드 수 및 회당 JD AI 분석 상한
   CURATION_TECH_JOBS_CONCURRENCY: "4"
   CURATION_TECH_JOBS_MAX_ANALYSES_PER_RUN: "1000"
+  # OpenTelemetry 분산 트레이싱 (Alloy OTLP HTTP -> Tempo)
+  MANAGEMENT_TRACING_EXPORT_ENABLED: "true"
+  MANAGEMENT_TRACING_SAMPLING_PROBABILITY: "1.0"
+  MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT: "http://alloy.monitoring.svc.cluster.local:4318/v1/traces"

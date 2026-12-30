@@ -86,6 +86,22 @@ management:
   metrics:
     tags:
       application: ${spring.application.name}
+  # 로컬 개발·테스트에서는 외부 OTLP 수집기 없이 동작하도록 기본 비활성화하고, 클러스터 ConfigMap에서 활성화합니다.
+  # 메트릭은 Prometheus 스크래핑, 로그는 stdout ECS JSON(Alloy->Loki)을 사용하므로 OTLP는 트레이스만 전송합니다.
+  tracing:
+    export:
+      enabled: false
+    sampling:
+      probability: 1.0
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  opentelemetry:
+    logging:
+      export:
+        otlp:
+          enabled: false
 
 contentria:
   # 독자 방문 기록 설정입니다. 방문자 해시용 비밀 키는 반드시 지정해야 합니다.
