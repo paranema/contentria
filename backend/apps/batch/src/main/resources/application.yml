@@ -21,6 +21,22 @@ spring:
     job:
       name: ${BATCH_JOB_NAME:}
 
+management:
+  tracing:
+    export:
+      enabled: false
+    sampling:
+      probability: 1.0
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  opentelemetry:
+    logging:
+      export:
+        otlp:
+          enabled: false
+
 contentria:
   media:
     public-base-url: ${MEDIA_PUBLIC_BASE_URL}

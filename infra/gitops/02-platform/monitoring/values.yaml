@@ -76,6 +76,30 @@ grafana:
       access: proxy
       url: http://loki.monitoring.svc.cluster.local:3100
       isDefault: false
+      jsonData:
+        derivedFields:
+          # Spring Boot ECS JSON 로그의 trace.id를 클릭하면 Tempo 트레이스로 바로 이동합니다.
+          - name: TraceID
+            datasourceUid: tempo
+            matcherRegex: '"trace\.id":"([0-9a-f]+)"'
+            url: '$${__value.raw}'
+    - name: Tempo
+      uid: tempo
+      type: tempo
+      access: proxy
+      url: http://tempo.monitoring.svc.cluster.local:3200
+      isDefault: false
+      jsonData:
+        tracesToLogsV2:
+          datasourceUid: loki
+          spanStartTimeShift: '-1m'
+          spanEndTimeShift: '1m'
+          filterByTraceID: true
+          filterBySpanID: false
+          customQuery: true
+          query: '{namespace="contentria"} |= "$${__trace.id}"'
+        nodeGraph:
+          enabled: true
 
 prometheus-node-exporter:
   resources:

@@ -1,15 +1,24 @@
-# Grafana Alloy DaemonSet: 클러스터 Pod 로그를 수집해 Loki로 전송합니다.
+# Grafana Alloy DaemonSet: 클러스터 Pod 로그(Loki) 및 OTLP 트레이스(Tempo)를 수집해 전송합니다.
 controller:
   type: daemonset
 
 alloy:
+  extraPorts:
+    - name: otlp-grpc
+      port: 4317
+      targetPort: 4317
+      protocol: TCP
+    - name: otlp-http
+      port: 4318
+      targetPort: 4318
+      protocol: TCP
   resources:
     requests:
       cpu: 50m
-      memory: 64Mi
+      memory: 96Mi
     limits:
-      cpu: 200m
-      memory: 192Mi
+      cpu: 300m
+      memory: 256Mi
   configMap:
     content: |
       discovery.kubernetes "pods" {
@@ -52,5 +61,33 @@ alloy:
       loki.write "default" {
         endpoint {
           url = "http://loki.monitoring.svc.cluster.local:3100/loki/api/v1/push"
+        }
+      }
+
+      // 백엔드 앱(Spring Boot OpenTelemetry)에서 OTLP(gRPC/HTTP)로 보낸 트레이스를 배치로 묶어 Tempo로 전달합니다.
+      otelcol.receiver.otlp "default" {
+        grpc {
+          endpoint = "0.0.0.0:4317"
+        }
+        http {
+          endpoint = "0.0.0.0:4318"
+        }
+        output {
+          traces = [otelcol.processor.batch.default.input]
+        }
+      }
+
+      otelcol.processor.batch "default" {
+        output {
+          traces = [otelcol.exporter.otlp.tempo.input]
+        }
+      }
+
+      otelcol.exporter.otlp "tempo" {
+        client {
+          endpoint = "tempo.monitoring.svc.cluster.local:4317"
+          tls {
+            insecure = true
+          }
         }
       }

@@ -12,3 +12,7 @@ data:
   # 클러스터 환경에서는 Loki 검색을 위해 ECS JSON 구조화 로그를 출력하고 SQL 디버그 로그를 비활성화합니다.
   LOGGING_STRUCTURED_FORMAT_CONSOLE: "ecs"
   LOGGING_LEVEL_ORG_HIBERNATE_SQL: "WARN"
+  # OpenTelemetry 분산 트레이싱 (Alloy OTLP HTTP -> Tempo)
+  MANAGEMENT_TRACING_EXPORT_ENABLED: "true"
+  MANAGEMENT_TRACING_SAMPLING_PROBABILITY: "1.0"
+  MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT: "http://alloy.monitoring.svc.cluster.local:4318/v1/traces"

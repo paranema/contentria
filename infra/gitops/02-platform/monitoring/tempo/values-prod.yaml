@@ -1,0 +1,7 @@
+# 베어메탈 운영 환경 (5Gi, 7일 보관)
+tempo:
+  retention: 168h
+
+persistence:
+  enabled: true
+  size: 5Gi

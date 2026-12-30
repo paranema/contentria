@@ -9,6 +9,7 @@ dependencies {
     implementation(project(":contexts:curation:curation-core"))
 
     implementation("org.springframework.boot:spring-boot-starter-batch")
+    implementation("org.springframework.boot:spring-boot-starter-opentelemetry")
     runtimeOnly("org.postgresql:postgresql")
 
     testImplementation(project(":platform:architecture-rules"))
