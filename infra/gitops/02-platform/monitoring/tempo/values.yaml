@@ -16,6 +16,20 @@ tempo:
         path: /var/tempo/traces
       wal:
         path: /var/tempo/wal
+  # Grafana 12 Drilldown > Traces(TraceQL Metrics: rate, quantile 등)가 500 오류 없이 동작하도록
+  # local-blocks 프로세서를 활성화합니다.
+  metricsGenerator:
+    enabled: true
+    remoteWriteUrl: ""
+    processor:
+      local_blocks:
+        filter_server_spans: false
+        flush_to_storage: true
+  overrides:
+    defaults:
+      metrics_generator:
+        processors:
+          - local-blocks
   resources:
     requests:
       cpu: 50m
