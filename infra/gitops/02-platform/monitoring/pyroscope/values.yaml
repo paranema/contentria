@@ -1,0 +1,28 @@
+# Grafana Pyroscope SingleBinary 경량 설정 (단일 Pod + 로컬 PVC 스토리지)
+pyroscope:
+  replicaCount: 1
+  extraArgs:
+    log.level: info
+  persistence:
+    enabled: true
+    accessModes:
+      - ReadWriteOnce
+    size: 5Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+  structuredConfig:
+    compactor:
+      blocks_retention_period: 168h
+
+# 로컬 PVC 단일 노드 구성이므로 내장 MinIO와 중복 Alloy/Agent 서브차트를 비활성화합니다.
+minio:
+  enabled: false
+alloy:
+  enabled: false
+agent:
+  enabled: false

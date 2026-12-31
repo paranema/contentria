@@ -1,0 +1,8 @@
+# 베어메탈 운영 환경 (5Gi, 7일 보관)
+pyroscope:
+  persistence:
+    enabled: true
+    size: 5Gi
+  structuredConfig:
+    compactor:
+      blocks_retention_period: 168h
