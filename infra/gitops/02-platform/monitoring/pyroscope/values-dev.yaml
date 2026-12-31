@@ -4,5 +4,5 @@ pyroscope:
     enabled: true
     size: 2Gi
   structuredConfig:
-    compactor:
-      blocks_retention_period: 72h
+    limits:
+      compactor_blocks_retention_period: 72h
