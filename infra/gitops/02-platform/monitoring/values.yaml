@@ -103,8 +103,21 @@ grafana:
           filterBySpanID: false
           customQuery: true
           query: '{namespace="contentria"} |= "$${__trace.id}"'
+        tracesToProfiles:
+          datasourceUid: pyroscope
+          profileTypeId: 'process_cpu:cpu:nanoseconds:cpu:nanoseconds'
+          customQuery: false
+          tags:
+            - key: service.name
+              value: service_name
         nodeGraph:
           enabled: true
+    - name: Pyroscope
+      uid: pyroscope
+      type: grafana-pyroscope-datasource
+      access: proxy
+      url: http://pyroscope.monitoring.svc.cluster.local:4040
+      isDefault: false
 
 prometheus-node-exporter:
   resources:

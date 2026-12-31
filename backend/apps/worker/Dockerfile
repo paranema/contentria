@@ -20,5 +20,8 @@ COPY --from=extract --chown=10001:10001 /layers/dependencies/ ./
 COPY --from=extract --chown=10001:10001 /layers/spring-boot-loader/ ./
 COPY --from=extract --chown=10001:10001 /layers/snapshot-dependencies/ ./
 COPY --from=extract --chown=10001:10001 /layers/application/ ./
+# Grafana Pyroscope 지속적 프로파일링 Java Agent (클러스터 ConfigMap의 JAVA_TOOL_OPTIONS로 활성화)
+ARG PYROSCOPE_AGENT_VERSION=2.10.0
+ADD --chown=10001:10001 https://github.com/grafana/pyroscope-java/releases/download/v${PYROSCOPE_AGENT_VERSION}/pyroscope.jar /app/pyroscope.jar
 USER 10001:10001
 ENTRYPOINT ["/usr/bin/tini", "-g", "--", "java", "-jar", "application.jar"]
