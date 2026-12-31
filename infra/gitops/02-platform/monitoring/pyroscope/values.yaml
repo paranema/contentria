@@ -3,6 +3,8 @@ pyroscope:
   replicaCount: 1
   extraArgs:
     log.level: info
+  extraEnvVars:
+    GOMEMLIMIT: "800MiB"
   persistence:
     enabled: true
     accessModes:
@@ -16,8 +18,8 @@ pyroscope:
       cpu: 1000m
       memory: 1Gi
   structuredConfig:
-    compactor:
-      blocks_retention_period: 168h
+    limits:
+      compactor_blocks_retention_period: 168h
 
 # 로컬 PVC 단일 노드 구성이므로 내장 MinIO와 중복 Alloy/Agent 서브차트를 비활성화합니다.
 minio:

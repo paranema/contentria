@@ -30,13 +30,16 @@ tempo:
       metrics_generator:
         processors:
           - local-blocks
+  extraEnv:
+    - name: GOMEMLIMIT
+      value: "1200MiB"
   resources:
     requests:
       cpu: 100m
       memory: 256Mi
     limits:
       cpu: 1000m
-      memory: 1Gi
+      memory: 1536Mi
 
 persistence:
   enabled: true
