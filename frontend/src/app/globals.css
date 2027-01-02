@@ -658,3 +658,25 @@ input:-webkit-autofill:active {
   -webkit-text-fill-color: black !important;
   transition: background-color 5000s ease-in-out 0s;
 }
+
+/* 채용 지도에서 1단계 기업 호버 시 마커가 과하지 않게 떠오르는 부유 애니메이션입니다. */
+@keyframes job-marker-float {
+  0%,
+  100% {
+    transform: translateY(0) scale(1.06);
+  }
+  50% {
+    transform: translateY(-5px) scale(1.08);
+  }
+}
+
+.animate-job-marker-float {
+  animation: job-marker-float 0.85s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-job-marker-float {
+    animation: none;
+    transform: scale(1.06);
+  }
+}
