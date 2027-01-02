@@ -115,7 +115,7 @@ class AnalyticsVisitIntegrationTest : ApiIntegrationTest() {
     fun `admin visits are excluded from platform and blog analytics`() {
         val blog = blogger()
         val post = publish(blog)
-        val admin = signInOrSignUpSeedAdmin()
+        val admin = adminMember()
         val member = TestBrowser(port).also { it.signUpAsNewMember(codes) }
 
         val platformBefore = platformVisitsOf("jobs")
@@ -170,23 +170,12 @@ class AnalyticsVisitIntegrationTest : ApiIntegrationTest() {
     private fun platformVisitsOf(pageKey: String): Long =
         ApiTestEnvironment.row("select count(*) as n from analytics.platform_page_visits where page_key = ?", pageKey)!!["n"] as Long
 
-    private fun signInOrSignUpSeedAdmin(): TestBrowser {
+    private fun adminMember(): TestBrowser {
         val browser = TestBrowser(port)
-        val email = ApiTestEnvironment.SEED_ADMIN_EMAIL
-        val exists = ApiTestEnvironment.row("select id from member.accounts where email = ?", email) != null
-        if (!exists) {
-            browser.signUpAsNewMember(codes, email)
-            return browser
-        }
-        val attemptId = browser.post(
-            "/auth/login/code/start",
-            """{"email":"$email","recaptchaV3Token":"${FakeHumanVerifier.HUMAN}"}""",
-        ).field("attemptId")
-        val completed = browser.post(
-            "/auth/login/code/complete",
-            """{"attemptId":"$attemptId","code":"${codes.lastCodeFor(email)}"}""",
-        )
-        check(completed.statusCode() == 200) { "Code login failed: ${completed.body()}" }
+        val accountId = browser.signUpAsNewMember(codes)
+        ApiTestEnvironment.execute("insert into member.account_roles (account_id, role) values (?, 'ADMIN')", accountId)
+        val refreshed = browser.post("/auth/refresh", "")
+        check(refreshed.statusCode() == 200) { "Refresh failed: ${refreshed.body()}" }
         return browser
     }
 
