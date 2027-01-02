@@ -40,7 +40,7 @@ class OutboxRelay(
         val mine = jdbc.queryForObject("SELECT pg_try_advisory_xact_lock(hashtext(?))", Boolean::class.java, "outbox-relay:${source.schema}")
         if (mine != true) return@execute 0
 
-        var sent = 0
+        val sentIds = mutableListOf<UUID>()
         for (row in jdbc.query(unsent(source), ::toRow)) {
             try {
                 sender.send("${source.schema}.${row.aggregateType}", row.envelope.aggregateId.toString(), row.envelope.toJson())
@@ -49,11 +49,20 @@ class OutboxRelay(
                 log.warn("Outbox relay stopped at event {} of {}", row.envelope.eventId, source.schema, e)
                 break
             }
-            jdbc.update("UPDATE ${source.schema}.outbox_event SET published_at = ? WHERE id = ?", Timestamp.from(clock.instant()), row.envelope.eventId)
-            sent++
+            sentIds.add(row.envelope.eventId)
         }
-        sent
+        if (sentIds.isNotEmpty()) {
+            markPublished(source, sentIds, Timestamp.from(clock.instant()))
+        }
+        sentIds.size
     }!!
+
+    private fun markPublished(source: OutboxSource, ids: List<UUID>, publishedAt: Timestamp) {
+        jdbc.update("UPDATE ${source.schema}.outbox_event SET published_at = ? WHERE id = ANY(?)") { ps ->
+            ps.setTimestamp(1, publishedAt)
+            ps.setArray(2, ps.connection.createArrayOf("uuid", ids.toTypedArray()))
+        }
+    }
 
     private fun unsent(source: OutboxSource) =
         "SELECT id, aggregate_type, aggregate_id, event_type, event_version, payload::text AS payload, occurred_at " +

@@ -308,4 +308,84 @@ class TechJobServiceTest {
         assertThat(progressCompleted.first()).isEqualTo(0)
         assertThat(progressCompleted.last()).isEqualTo(6)
     }
+
+    @Test
+    fun `오픈 공고 조회 스냅샷은 TTL 동안 캐시되고 만료되거나 수집 완료 시 갱신된다`() {
+        val company = JobCompany(
+            slug = "daangn",
+            nameKo = "당근",
+            nameEn = "Karrot",
+            atsType = AtsType.GREENHOUSE,
+            boardSlug = "daangn",
+            officeRegion = "서초",
+            officeAddress = "서울 서초구 강남대로 465",
+            latitude = 37.5048,
+            longitude = 127.0245,
+            careersUrl = "https://about.daangn.com/jobs",
+        )
+        val store = mutableListOf(
+            JobPosting(
+                companySlug = "daangn",
+                externalId = "job-1",
+                title = "Backend Engineer",
+                department = "Engineering",
+                jobFamily = "백엔드",
+                locationRaw = "Seoul, Korea",
+                applyUrl = "https://example.com/job-1",
+                techTags = "Kotlin",
+                publishedAt = fixedInstant,
+                lastSeenAt = fixedInstant,
+                isOpen = true,
+                createdAt = fixedInstant,
+            ),
+        )
+        var currentTime = fixedInstant
+        val mutableClock = object : Clock() {
+            override fun getZone() = ZoneOffset.UTC
+            override fun withZone(zone: java.time.ZoneId) = this
+            override fun instant() = currentTime
+        }
+        val postingReadCount = AtomicInteger(0)
+
+        val service = TechJobService(
+            companyRepository = object : JobCompanyRepository {
+                override fun findAllByIsActiveTrueOrderByNameKoAsc() = listOf(company)
+                override fun saveAll(companies: Iterable<JobCompany>) = companies.toList()
+            },
+            postingRepository = object : JobPostingRepository {
+                override fun findAllByIsOpenTrueOrderByPublishedAtDescCreatedAtDesc(): List<JobPosting> {
+                    postingReadCount.incrementAndGet()
+                    return store.filter { it.isOpen }
+                }
+
+                override fun findAllByCompanySlug(companySlug: String) = store.filter { it.companySlug == companySlug }
+                override fun saveAll(postings: Iterable<JobPosting>) = postings.toList()
+                override fun deleteByIsOpenFalseAndLastSeenAtBefore(cutoff: Instant) = 0L
+            },
+            jobFetcher = object : TechJobFetcher {
+                override fun fetchCompanyJobs(company: JobCompany) = emptyList<FetchedTechJob>()
+            },
+            jobAnalyzer = object : TechJobAnalyzer {
+                override fun analyze(target: TechJobAnalysisTarget) = null
+            },
+            transactions = noopTxTemplate,
+            clock = mutableClock,
+        )
+
+        // TTL 이내 반복 조회는 DB를 한 번만 읽어야 합니다.
+        assertThat(service.getOpenJobs().totalOpenCount).isEqualTo(1)
+        currentTime = currentTime.plus(TechJobService.SNAPSHOT_CACHE_TTL.minusSeconds(1))
+        assertThat(service.getOpenJobs(family = "백엔드").totalOpenCount).isEqualTo(1)
+        assertThat(postingReadCount.get()).isEqualTo(1)
+
+        // TTL 만료 후에는 DB에서 다시 읽어옵니다.
+        currentTime = currentTime.plusSeconds(1)
+        assertThat(service.getOpenJobs().totalOpenCount).isEqualTo(1)
+        assertThat(postingReadCount.get()).isEqualTo(2)
+
+        // TTL 이내라도 collectDaily 실행 후에는 캐시가 즉시 무효화됩니다.
+        service.collectDaily()
+        assertThat(service.getOpenJobs().totalOpenCount).isEqualTo(1)
+        assertThat(postingReadCount.get()).isEqualTo(3)
+    }
 }
