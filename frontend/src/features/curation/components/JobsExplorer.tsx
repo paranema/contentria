@@ -25,6 +25,7 @@ interface JobsExplorerProps {
   initialRegion?: string | null;
   initialFamily?: string | null;
   initialCompany?: string | null;
+  initialJobId?: string | null;
 }
 
 const FAMILY_ORDER = [
@@ -230,6 +231,7 @@ export default function JobsExplorer({
   initialRegion = null,
   initialFamily = null,
   initialCompany = null,
+  initialJobId = null,
 }: JobsExplorerProps) {
   const [mobileView, setMobileView] = useState<'list' | 'map'>(initialView);
   const [selectedRegions, setSelectedRegions] = useState<string[]>(() =>
@@ -239,15 +241,43 @@ export default function JobsExplorer({
   const [selectedCareers, setSelectedCareers] = useState<string[]>([]);
   const [selectedCompany, setSelectedCompany] = useState<string | null>(initialCompany);
   const [hoveredCompany, setHoveredCompany] = useState<string | null>(null);
-  const [selectedJob, setSelectedJob] = useState<TechJobItem | null>(null);
+  const [selectedJob, setSelectedJob] = useState<TechJobItem | null>(() =>
+    initialJobId ? (initialData.items.find((item) => item.id === initialJobId) ?? null) : null
+  );
   const [mobileModalJob, setMobileModalJob] = useState<TechJobItem | null>(null);
 
   const listScrollYRef = useRef<number | null>(null);
   const shouldRestoreScrollRef = useRef(false);
   const prevSelectedCompanyRef = useRef<string | null>(initialCompany);
 
+  const syncUrlParams = useCallback(
+    (companySlug: string | null, jobId: string | null, mode: 'push' | 'replace') => {
+      if (typeof window === 'undefined') return;
+      const url = new URL(window.location.href);
+      if (companySlug) {
+        url.searchParams.set('company', companySlug);
+      } else {
+        url.searchParams.delete('company');
+      }
+      if (companySlug && jobId) {
+        url.searchParams.set('job', jobId);
+      } else {
+        url.searchParams.delete('job');
+      }
+      const next = `${url.pathname}${url.search}${url.hash}`;
+      const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      if (next === current) return;
+      if (mode === 'push') {
+        window.history.pushState(null, '', next);
+      } else {
+        window.history.replaceState(null, '', next);
+      }
+    },
+    []
+  );
+
   const selectCompany = useCallback(
-    (slug: string | null, options?: { restoreScroll?: boolean }) => {
+    (slug: string | null, options?: { restoreScroll?: boolean; skipHistory?: boolean }) => {
       if (slug !== null) {
         if (prevSelectedCompanyRef.current === null && typeof window !== 'undefined') {
           listScrollYRef.current = window.scrollY;
@@ -260,9 +290,46 @@ export default function JobsExplorer({
       setSelectedCompany(slug);
       setSelectedJob(null);
       setMobileModalJob(null);
+      if (!options?.skipHistory) {
+        syncUrlParams(slug, null, 'push');
+      }
     },
-    []
+    [syncUrlParams]
   );
+
+  const selectJob = useCallback(
+    (job: TechJobItem, openMobileModal: boolean) => {
+      setSelectedJob(job);
+      if (openMobileModal) {
+        setMobileModalJob(job);
+      }
+      syncUrlParams(job.companySlug, job.id, 'replace');
+    },
+    [syncUrlParams]
+  );
+
+  // 브라우저 뒤로가기·앞으로가기 시 URL 쿼리(?company=...&job=...)와 1·2단계 상태를 동기화합니다.
+  useEffect(() => {
+    const handlePopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      const companyParam = params.get('company')?.trim() || null;
+      const jobParam = params.get('job')?.trim() || null;
+      if (companyParam === null) {
+        shouldRestoreScrollRef.current = true;
+      }
+      setSelectedCompany(companyParam);
+      setSelectedJob(
+        companyParam && jobParam
+          ? (initialData.items.find(
+              (item) => item.companySlug === companyParam && item.id === jobParam
+            ) ?? null)
+          : null
+      );
+      setMobileModalJob(null);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [initialData.items]);
 
   useEffect(() => {
     const prev = prevSelectedCompanyRef.current;
@@ -471,10 +538,7 @@ export default function JobsExplorer({
                   return (
                     <li
                       key={job.id}
-                      onClick={() => {
-                        setSelectedJob(job);
-                        setMobileModalJob(job);
-                      }}
+                      onClick={() => selectJob(job, true)}
                       className={`group cursor-pointer px-4 py-3.5 transition-colors sm:px-5 ${
                         isActive
                           ? 'lg:border-l-[3px] lg:border-l-indigo-600 lg:bg-indigo-50/50'
@@ -502,8 +566,7 @@ export default function JobsExplorer({
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              setSelectedJob(job);
-                              setMobileModalJob(job);
+                              selectJob(job, true);
                             }}
                             className={`mt-1 block break-keep text-left text-sm font-bold leading-snug transition-colors sm:text-[15px] ${
                               isActive

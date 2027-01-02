@@ -116,7 +116,37 @@ class OpenDartCompanyFinancialsFetcher(
                 avgSalaryKrw = emp?.avgSalaryKrw,
             )
         }
-        return null
+
+        // 사업보고서 미제출 비상장 외감법인은 최신 DART 감사보고서 공시 링크를 조회합니다.
+        val startYear = candidateYears.minOrNull() ?: (Year.now(clock.withZone(SEOUL)).value - 2)
+        val audit = fetchLatestAuditReport(apiKey, entry.corpCode, startYear) ?: return null
+        return FetchedCompanyFinancials(
+            corpCode = entry.corpCode,
+            auditRceptNo = audit.rceptNo,
+            auditReportName = audit.reportName,
+        )
+    }
+
+    private fun fetchLatestAuditReport(apiKey: String, corpCode: String, startYear: Int): ParsedAuditReport? {
+        return try {
+            val body = client.get()
+                .uri {
+                    it.path("/list.json")
+                        .queryParam("crtfc_key", apiKey)
+                        .queryParam("corp_code", corpCode)
+                        .queryParam("bgn_de", "${startYear}0101")
+                        .queryParam("pblntf_ty", EXTERNAL_AUDIT_TYPE)
+                        .queryParam("page_count", 20)
+                        .build()
+                }
+                .retrieve()
+                .body(String::class.java)
+                ?: return null
+            parseAuditReportListJson(body)
+        } catch (ex: Exception) {
+            log.debug("DART list.json failed for corp={}: {}", corpCode, ex.message)
+            null
+        }
     }
 
     private fun fetchFinancialAccounts(apiKey: String, corpCode: String, year: Int): ParsedAccounts? {
@@ -319,6 +349,28 @@ class OpenDartCompanyFinancialsFetcher(
         return ParsedEmployees(employeeCount = totalEmployees, avgSalaryKrw = weightedAvg)
     }
 
+    internal fun parseAuditReportListJson(json: String): ParsedAuditReport? {
+        val root = objectMapper.readTree(json)
+        if (root.path("status").asText("") != "000") return null
+        val list = root.path("list")
+        if (!list.isArray || list.size() == 0) return null
+
+        val reports = list.mapNotNull { row ->
+            val rceptNo = row.path("rcept_no").asText("").trim()
+            val reportName = row.path("report_nm").asText("").trim()
+            if (rceptNo.isEmpty() || !reportName.contains("감사보고서")) return@mapNotNull null
+            ParsedAuditReport(rceptNo = rceptNo, reportName = reportName.take(128))
+        }
+        if (reports.isEmpty()) return null
+        // 연결감사보고서가 있으면 우선 선택하고, 없으면 가장 최근 감사보고서를 선택합니다.
+        return reports.firstOrNull { it.reportName.contains("연결감사보고서") } ?: reports.first()
+    }
+
+    internal data class ParsedAuditReport(
+        val rceptNo: String,
+        val reportName: String,
+    )
+
     internal data class DartCorpEntry(
         val corpCode: String,
         val corpName: String,
@@ -339,6 +391,7 @@ class OpenDartCompanyFinancialsFetcher(
 
     companion object {
         private const val ANNUAL_REPORT_CODE = "11011"
+        private const val EXTERNAL_AUDIT_TYPE = "F"
         private val SEOUL: ZoneId = ZoneId.of("Asia/Seoul")
 
         private val REVENUE_ACCOUNTS = setOf("매출액", "영업수익", "수익(매출액)")

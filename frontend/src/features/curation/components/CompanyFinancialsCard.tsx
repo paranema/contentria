@@ -1,6 +1,6 @@
 'use client';
 
-import { Building2, TrendingDown, TrendingUp, Users } from 'lucide-react';
+import { Building2, ExternalLink, FileText, TrendingDown, TrendingUp, Users } from 'lucide-react';
 import type { CompanyFinancialsSummary } from '../types';
 
 interface CompanyFinancialsCardProps {
@@ -51,6 +51,44 @@ export default function CompanyFinancialsCard({
   companyName,
   financials,
 }: CompanyFinancialsCardProps) {
+  const hasNumeric =
+    financials.fiscalYear !== null &&
+    financials.fiscalYear !== undefined &&
+    (financials.revenueKrw !== null ||
+      financials.operatingProfitKrw !== null ||
+      financials.netIncomeKrw !== null);
+
+  if (!hasNumeric && financials.auditReportUrl) {
+    return (
+      <div className="rounded-2xl border border-gray-200/80 bg-white p-4 shadow-sm sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-gray-900">
+              <FileText className="h-3.5 w-3.5 text-indigo-600" />
+              <span>{companyName} DART 감사보고서</span>
+            </div>
+            <p className="mt-0.5 text-xs text-gray-500">
+              {financials.auditReportName || '최신 외부감사 보고서'} · 출처: 금융감독원 DART
+            </p>
+          </div>
+          <a
+            href={financials.auditReportUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 transition-colors hover:border-indigo-200 hover:text-indigo-600"
+          >
+            <span>감사보고서 보기</span>
+            <ExternalLink className="h-3 w-3" />
+          </a>
+        </div>
+      </div>
+    );
+  }
+
+  if (!hasNumeric) {
+    return null;
+  }
+
   const growth = financials.revenueGrowthPct;
   const op = financials.operatingProfitKrw;
 

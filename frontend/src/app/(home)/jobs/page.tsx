@@ -17,9 +17,10 @@ export default async function TechJobsPage({
     region?: string;
     family?: string;
     company?: string;
+    job?: string;
   }>;
 }) {
-  const { view, region, family, company } = await searchParams;
+  const { view, region, family, company, job } = await searchParams;
   const jobs = await getTechJobs({ limit: 1000 });
 
   return (
@@ -50,6 +51,7 @@ export default async function TechJobsPage({
           initialRegion={region?.trim() || null}
           initialFamily={family?.trim() || null}
           initialCompany={company?.trim() || null}
+          initialJobId={job?.trim() || null}
         />
 
         <p className="mt-6 text-center text-xs text-gray-400">
