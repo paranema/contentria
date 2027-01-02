@@ -11,7 +11,7 @@ patches:
 
 images:
   - name: ghcr.io/paranema/contentria-worker
-    newTag: sha-ac12e2e519ed
+    newTag: sha-e273e97fad76
 
 replicas:
   - name: contentria-backend-worker
