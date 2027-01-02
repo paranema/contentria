@@ -168,7 +168,7 @@ class AnalyticsVisitIntegrationTest : ApiIntegrationTest() {
         )
 
     private fun platformVisitsOf(pageKey: String): Long =
-        ApiTestEnvironment.row("select count(*) as n from analytics.platform_page_visits where page_key = ?", pageKey)!!["n"] as Long
+        ApiTestEnvironment.row("select count(*) as n from analytics.platform_visits where page_key = ?", pageKey)!!["n"] as Long
 
     private fun adminMember(): TestBrowser {
         val browser = TestBrowser(port)
