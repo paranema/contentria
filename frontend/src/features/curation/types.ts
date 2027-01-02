@@ -95,6 +95,16 @@ export interface TechTagCount {
   count: number;
 }
 
+export interface CompanyFinancialsSummary {
+  fiscalYear: number;
+  revenueKrw?: number | null;
+  revenueGrowthPct?: number | null;
+  operatingProfitKrw?: number | null;
+  netIncomeKrw?: number | null;
+  employeeCount?: number | null;
+  avgSalaryKrw?: number | null;
+}
+
 export interface JobCompanySummary {
   slug: string;
   nameKo: string;
@@ -105,6 +115,7 @@ export interface JobCompanySummary {
   longitude: number;
   careersUrl: string;
   openCount: number;
+  financials?: CompanyFinancialsSummary | null;
 }
 
 export interface TechJobItem {

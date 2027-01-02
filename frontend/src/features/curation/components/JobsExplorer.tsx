@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { PATHS } from '@/shared/constants/paths';
 import type { JobCompanySummary, TechJobItem, TechJobsPage } from '../types';
+import CompanyFinancialsCard from './CompanyFinancialsCard';
 import JobsFilterBar from './JobsFilterBar';
 import KakaoCompanyMiniMap from './KakaoCompanyMiniMap';
 import KakaoJobsMap from './KakaoJobsMap';
@@ -534,18 +535,31 @@ export default function JobsExplorer({
               </ul>
             </div>
 
-            {/* 모바일: 공고 목록 아래에 해당 기업 오피스 미니 지도 표시 */}
-            <div className="mt-4 lg:hidden">
+            {/* 모바일: 공고 목록 아래에 기업 실적 및 오피스 미니 지도 표시 */}
+            <div className="mt-4 space-y-4 lg:hidden">
+              {selectedEntry.company.financials && (
+                <CompanyFinancialsCard
+                  companyName={selectedEntry.company.nameKo}
+                  financials={selectedEntry.company.financials}
+                />
+              )}
               <KakaoCompanyMiniMap company={selectedEntry.company} />
             </div>
           </div>
 
-          {/* PC: 우측 고정 공고 상세 패널 + 하단 단일 기업 미니 지도 */}
+          {/* PC: 우측 고정 공고 상세 패널 + 기업 실적 + 하단 단일 기업 미니 지도 */}
           <aside className="hidden space-y-4 lg:sticky lg:top-24 lg:block">
             {activeJob && (
               <div className="rounded-2xl border border-gray-200/80 bg-white p-6 shadow-sm">
                 <JobDetailContent job={activeJob} showHeaderCta />
               </div>
+            )}
+
+            {selectedEntry.company.financials && (
+              <CompanyFinancialsCard
+                companyName={selectedEntry.company.nameKo}
+                financials={selectedEntry.company.financials}
+              />
             )}
 
             <div id="company-office-mini-map">

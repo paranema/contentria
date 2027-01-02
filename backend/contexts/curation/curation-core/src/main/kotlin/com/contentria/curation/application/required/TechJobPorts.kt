@@ -8,6 +8,7 @@ import java.util.UUID
 
 interface JobCompanyRepository : Repository<JobCompany, String> {
     fun findAllByIsActiveTrueOrderByNameKoAsc(): List<JobCompany>
+    fun saveAll(companies: Iterable<JobCompany>): List<JobCompany>
 }
 
 interface JobPostingRepository : Repository<JobPosting, UUID> {
@@ -22,6 +23,28 @@ interface TechJobFetcher {
     fun fetchCompanyJobs(company: JobCompany): List<FetchedTechJob>
     fun fetchJobDescription(applyUrl: String): String = ""
 }
+
+/** 금융감독원 Open DART에서 국내 외감·상장 테크 기업의 재무 실적 및 임직원·평균 급여를 조회하는 포트입니다. */
+interface CompanyFinancialsFetcher {
+    fun fetchAll(companies: List<JobCompany>): Map<String, FetchedCompanyFinancials>
+
+    companion object {
+        val NOOP = object : CompanyFinancialsFetcher {
+            override fun fetchAll(companies: List<JobCompany>): Map<String, FetchedCompanyFinancials> = emptyMap()
+        }
+    }
+}
+
+data class FetchedCompanyFinancials(
+    val corpCode: String,
+    val fiscalYear: Int,
+    val revenueKrw: Long?,
+    val prevRevenueKrw: Long?,
+    val operatingProfitKrw: Long?,
+    val netIncomeKrw: Long?,
+    val employeeCount: Int?,
+    val avgSalaryKrw: Long?,
+)
 
 /** 채용 공고 JD 본문을 분석해 해결하는 문제·주요 역할·기대 경험·블로그 주제를 추출하는 포트입니다. */
 interface TechJobAnalyzer {

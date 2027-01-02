@@ -1,0 +1,313 @@
+package com.contentria.curation.adapter.required.dart
+
+import com.contentria.curation.application.required.CompanyFinancialsFetcher
+import com.contentria.curation.application.required.FetchedCompanyFinancials
+import com.contentria.curation.config.CurationProperties
+import com.contentria.curation.domain.JobCompany
+import org.slf4j.LoggerFactory
+import org.springframework.stereotype.Component
+import org.springframework.web.client.RestClient
+import tools.jackson.databind.ObjectMapper
+import java.io.ByteArrayInputStream
+import java.time.Clock
+import java.time.Year
+import java.time.ZoneId
+import java.util.zip.ZipInputStream
+import javax.xml.XMLConstants
+import javax.xml.parsers.DocumentBuilderFactory
+
+/**
+ * 금융감독원 전자공시시스템 Open DART API를 통해 국내 외감·상장 테크 기업의
+ * 최근 결산 재무 실적(매출액·전년 매출·영업이익·당기순이익)과 상장사 임직원·1인 평균 급여를 조회합니다.
+ * `OPEN_DART_API_KEY`가 비어 있으면 호출을 건너뛰고 빈 맵을 반환합니다.
+ */
+@Component
+class OpenDartCompanyFinancialsFetcher(
+    private val properties: CurationProperties,
+    private val objectMapper: ObjectMapper,
+    private val clock: Clock,
+) : CompanyFinancialsFetcher {
+
+    private val log = LoggerFactory.getLogger(javaClass)
+
+    private val client: RestClient = RestClient.builder()
+        .baseUrl(properties.dart.baseUrl)
+        .build()
+
+    override fun fetchAll(companies: List<JobCompany>): Map<String, FetchedCompanyFinancials> {
+        val apiKey = properties.dart.apiKey.trim()
+        if (apiKey.isBlank()) {
+            log.info("OPEN_DART_API_KEY is blank; skipping DART company financials sync.")
+            return emptyMap()
+        }
+        val targets = companies.filter { !it.dartCorpName.isNullOrBlank() }
+        if (targets.isEmpty()) return emptyMap()
+
+        val corpIndex = fetchCorpCodeIndex(apiKey)
+        if (corpIndex.isEmpty()) return emptyMap()
+
+        val currentYear = Year.now(clock.withZone(SEOUL)).value
+        val candidateYears = listOf(currentYear - 1, currentYear - 2)
+        val results = mutableMapOf<String, FetchedCompanyFinancials>()
+
+        for (company in targets) {
+            val entry = resolveCorpEntry(company, corpIndex) ?: continue
+            val financial = fetchLatestFinancials(apiKey, entry, candidateYears) ?: continue
+            results[company.slug] = financial
+        }
+        return results
+    }
+
+    private fun resolveCorpEntry(
+        company: JobCompany,
+        corpIndex: Map<String, DartCorpEntry>,
+    ): DartCorpEntry? {
+        val existingCode = company.dartCorpCode?.trim()?.takeIf(String::isNotEmpty)
+        if (existingCode != null) {
+            val byCode = corpIndex.values.firstOrNull { it.corpCode == existingCode }
+            if (byCode != null) return byCode
+        }
+        val normalized = normalizeCorpName(company.dartCorpName.orEmpty())
+        if (normalized.isEmpty()) return null
+        return corpIndex[normalized]
+    }
+
+    private fun fetchCorpCodeIndex(apiKey: String): Map<String, DartCorpEntry> {
+        return try {
+            val zipBytes = client.get()
+                .uri { it.path("/corpCode.xml").queryParam("crtfc_key", apiKey).build() }
+                .retrieve()
+                .body(ByteArray::class.java)
+                ?: return emptyMap()
+
+            parseCorpCodeZip(zipBytes)
+        } catch (ex: Exception) {
+            log.warn("Failed to download DART corpCode.xml: {}", ex.message)
+            emptyMap()
+        }
+    }
+
+    private fun fetchLatestFinancials(
+        apiKey: String,
+        entry: DartCorpEntry,
+        candidateYears: List<Int>,
+    ): FetchedCompanyFinancials? {
+        for (year in candidateYears) {
+            val accounts = fetchFinancialAccounts(apiKey, entry.corpCode, year) ?: continue
+            val emp = if (entry.stockCode.isNotBlank()) {
+                fetchEmployeeStatus(apiKey, entry.corpCode, year)
+            } else {
+                null
+            }
+            return FetchedCompanyFinancials(
+                corpCode = entry.corpCode,
+                fiscalYear = year,
+                revenueKrw = accounts.revenueKrw,
+                prevRevenueKrw = accounts.prevRevenueKrw,
+                operatingProfitKrw = accounts.operatingProfitKrw,
+                netIncomeKrw = accounts.netIncomeKrw,
+                employeeCount = emp?.employeeCount,
+                avgSalaryKrw = emp?.avgSalaryKrw,
+            )
+        }
+        return null
+    }
+
+    private fun fetchFinancialAccounts(apiKey: String, corpCode: String, year: Int): ParsedAccounts? {
+        return try {
+            val body = client.get()
+                .uri {
+                    it.path("/fnlttSinglAcnt.json")
+                        .queryParam("crtfc_key", apiKey)
+                        .queryParam("corp_code", corpCode)
+                        .queryParam("bsns_year", year)
+                        .queryParam("reprt_code", ANNUAL_REPORT_CODE)
+                        .build()
+                }
+                .retrieve()
+                .body(String::class.java)
+                ?: return null
+            parseFinancialAccountsJson(body)
+        } catch (ex: Exception) {
+            log.debug("DART fnlttSinglAcnt failed for corp={} year={}: {}", corpCode, year, ex.message)
+            null
+        }
+    }
+
+    private fun fetchEmployeeStatus(apiKey: String, corpCode: String, year: Int): ParsedEmployees? {
+        return try {
+            val body = client.get()
+                .uri {
+                    it.path("/empSttus.json")
+                        .queryParam("crtfc_key", apiKey)
+                        .queryParam("corp_code", corpCode)
+                        .queryParam("bsns_year", year)
+                        .queryParam("reprt_code", ANNUAL_REPORT_CODE)
+                        .build()
+                }
+                .retrieve()
+                .body(String::class.java)
+                ?: return null
+            parseEmployeeStatusJson(body)
+        } catch (ex: Exception) {
+            log.debug("DART empSttus failed for corp={} year={}: {}", corpCode, year, ex.message)
+            null
+        }
+    }
+
+    internal fun parseCorpCodeZip(zipBytes: ByteArray): Map<String, DartCorpEntry> {
+        val xmlBytes = ZipInputStream(ByteArrayInputStream(zipBytes)).use { zis ->
+            var entry = zis.nextEntry
+            while (entry != null) {
+                if (entry.name.endsWith(".xml", ignoreCase = true)) {
+                    return@use zis.readAllBytes()
+                }
+                entry = zis.nextEntry
+            }
+            null
+        } ?: return emptyMap()
+
+        val factory = DocumentBuilderFactory.newInstance().apply {
+            setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true)
+            setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+            setFeature("http://xml.org/sax/features/external-general-entities", false)
+            setFeature("http://xml.org/sax/features/external-parameter-entities", false)
+            isExpandEntityReferences = false
+        }
+        val doc = factory.newDocumentBuilder().parse(ByteArrayInputStream(xmlBytes))
+        val nodes = doc.getElementsByTagName("list")
+        val map = mutableMapOf<String, DartCorpEntry>()
+
+        for (i in 0 until nodes.length) {
+            val el = nodes.item(i) as? org.w3c.dom.Element ?: continue
+            val corpCode = el.getElementsByTagName("corp_code").item(0)?.textContent?.trim().orEmpty()
+            val corpName = el.getElementsByTagName("corp_name").item(0)?.textContent?.trim().orEmpty()
+            val stockCode = el.getElementsByTagName("stock_code").item(0)?.textContent?.trim().orEmpty()
+            if (corpCode.isEmpty() || corpName.isEmpty()) continue
+
+            val key = normalizeCorpName(corpName)
+            val candidate = DartCorpEntry(corpCode = corpCode, corpName = corpName, stockCode = stockCode)
+            val existing = map[key]
+            // 동명 법인이 있을 때는 상장 법인(stock_code 보유)을 우선합니다.
+            if (existing == null || (existing.stockCode.isBlank() && candidate.stockCode.isNotBlank())) {
+                map[key] = candidate
+            }
+        }
+        return map
+    }
+
+    internal fun parseFinancialAccountsJson(json: String): ParsedAccounts? {
+        val root = objectMapper.readTree(json)
+        if (root.path("status").asText("") != "000") return null
+        val list = root.path("list")
+        if (!list.isArray || list.size() == 0) return null
+
+        val rows = list.toList()
+        val hasCfs = rows.any { it.path("fs_div").asText("") == "CFS" }
+        val preferred = if (hasCfs) {
+            rows.filter { it.path("fs_div").asText("") == "CFS" }
+        } else {
+            rows.filter { it.path("fs_div").asText("") == "OFS" }.ifEmpty { rows }
+        }
+
+        var revenue: Long? = null
+        var prevRevenue: Long? = null
+        var operatingProfit: Long? = null
+        var netIncome: Long? = null
+
+        for (row in preferred) {
+            val accountName = row.path("account_nm").asText("").replace(" ", "")
+            val current = parseKrwAmount(row.path("thstrm_amount").asText(""))
+            val previous = parseKrwAmount(row.path("frmtrm_amount").asText(""))
+
+            when {
+                revenue == null && accountName in REVENUE_ACCOUNTS -> {
+                    revenue = current
+                    prevRevenue = previous
+                }
+                operatingProfit == null && accountName in OPERATING_PROFIT_ACCOUNTS -> {
+                    operatingProfit = current
+                }
+                netIncome == null && accountName in NET_INCOME_ACCOUNTS -> {
+                    netIncome = current
+                }
+            }
+        }
+
+        if (revenue == null && operatingProfit == null && netIncome == null) return null
+        return ParsedAccounts(
+            revenueKrw = revenue,
+            prevRevenueKrw = prevRevenue,
+            operatingProfitKrw = operatingProfit,
+            netIncomeKrw = netIncome,
+        )
+    }
+
+    internal fun parseEmployeeStatusJson(json: String): ParsedEmployees? {
+        val root = objectMapper.readTree(json)
+        if (root.path("status").asText("") != "000") return null
+        val list = root.path("list")
+        if (!list.isArray || list.size() == 0) return null
+
+        var totalEmployees = 0
+        var weightedSalarySum = 0.0
+        var weightedHeadcount = 0
+
+        for (row in list) {
+            val headcount = parseKrwAmount(row.path("sm").asText(""))?.toInt() ?: 0
+            if (headcount <= 0) continue
+            totalEmployees += headcount
+
+            val avgSalary = parseKrwAmount(row.path("jan_salary_am").asText(""))
+            if (avgSalary != null && avgSalary > 0) {
+                weightedSalarySum += avgSalary.toDouble() * headcount
+                weightedHeadcount += headcount
+            }
+        }
+
+        if (totalEmployees <= 0) return null
+        val weightedAvg = if (weightedHeadcount > 0) (weightedSalarySum / weightedHeadcount).toLong() else null
+        return ParsedEmployees(employeeCount = totalEmployees, avgSalaryKrw = weightedAvg)
+    }
+
+    internal data class DartCorpEntry(
+        val corpCode: String,
+        val corpName: String,
+        val stockCode: String,
+    )
+
+    internal data class ParsedAccounts(
+        val revenueKrw: Long?,
+        val prevRevenueKrw: Long?,
+        val operatingProfitKrw: Long?,
+        val netIncomeKrw: Long?,
+    )
+
+    internal data class ParsedEmployees(
+        val employeeCount: Int,
+        val avgSalaryKrw: Long?,
+    )
+
+    companion object {
+        private const val ANNUAL_REPORT_CODE = "11011"
+        private val SEOUL: ZoneId = ZoneId.of("Asia/Seoul")
+
+        private val REVENUE_ACCOUNTS = setOf("매출액", "영업수익", "수익(매출액)")
+        private val OPERATING_PROFIT_ACCOUNTS = setOf("영업이익", "영업이익(손실)")
+        private val NET_INCOME_ACCOUNTS = setOf("당기순이익", "당기순이익(손실)", "당기순손익")
+
+        internal fun normalizeCorpName(raw: String): String = raw
+            .replace("주식회사", "")
+            .replace("(주)", "")
+            .replace("㈜", "")
+            .replace(" ", "")
+            .trim()
+            .lowercase()
+
+        internal fun parseKrwAmount(raw: String): Long? {
+            val cleaned = raw.trim().replace(",", "")
+            if (cleaned.isEmpty() || cleaned == "-") return null
+            return cleaned.toLongOrNull()
+        }
+    }
+}

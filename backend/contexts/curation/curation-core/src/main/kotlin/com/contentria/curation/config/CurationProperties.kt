@@ -7,6 +7,7 @@ data class CurationProperties(
     val github: Github = Github(),
     val policyNews: PolicyNews = PolicyNews(),
     val assembly: Assembly = Assembly(),
+    val dart: Dart = Dart(),
     val llm: Llm = Llm(),
     val techJobs: TechJobs = TechJobs(),
 ) {
@@ -27,6 +28,12 @@ data class CurationProperties(
         val baseUrl: String = "https://open.assembly.go.kr/portal/openapi",
         val apiKey: String = "",
         val age: Int = 22,
+    )
+
+    /** 금융감독원 전자공시시스템 Open DART API 설정입니다. */
+    data class Dart(
+        val baseUrl: String = "https://opendart.fss.or.kr/api",
+        val apiKey: String = "",
     )
 
     /**
