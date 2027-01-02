@@ -11,4 +11,4 @@ patches:
 
 images:
   - name: ghcr.io/paranema/contentria-batch
-    newTag: sha-5acb1406ed77
+    newTag: sha-f1a79beca0c0
