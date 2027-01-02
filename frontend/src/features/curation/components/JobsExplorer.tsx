@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Briefcase,
@@ -67,6 +67,43 @@ export default function JobsExplorer({
   const [selectedCareer, setSelectedCareer] = useState<string | null>(null);
   const [selectedCompany, setSelectedCompany] = useState<string | null>(initialCompany);
   const [selectedJob, setSelectedJob] = useState<TechJobItem | null>(null);
+  const listScrollYRef = useRef<number | null>(null);
+  const shouldRestoreScrollRef = useRef(false);
+  const prevSelectedCompanyRef = useRef<string | null>(initialCompany);
+
+  const selectCompany = useCallback(
+    (slug: string | null, options?: { restoreScroll?: boolean }) => {
+      if (slug !== null) {
+        if (prevSelectedCompanyRef.current === null && typeof window !== 'undefined') {
+          listScrollYRef.current = window.scrollY;
+        }
+        shouldRestoreScrollRef.current = false;
+      } else {
+        shouldRestoreScrollRef.current = Boolean(options?.restoreScroll);
+      }
+      setSelectedCompany(slug);
+    },
+    []
+  );
+
+  useEffect(() => {
+    const prev = prevSelectedCompanyRef.current;
+    prevSelectedCompanyRef.current = selectedCompany;
+
+    if (selectedCompany !== null && prev !== selectedCompany) {
+      window.scrollTo(0, 0);
+      return;
+    }
+
+    if (selectedCompany === null && prev !== null && shouldRestoreScrollRef.current) {
+      const savedY = listScrollYRef.current;
+      shouldRestoreScrollRef.current = false;
+      listScrollYRef.current = null;
+      if (savedY !== null) {
+        requestAnimationFrame(() => window.scrollTo(0, savedY));
+      }
+    }
+  }, [selectedCompany]);
 
   useEffect(() => {
     if (!selectedJob) return;
@@ -141,7 +178,7 @@ export default function JobsExplorer({
     setSelectedRegion(null);
     setSelectedFamily(null);
     setSelectedCareer(null);
-    setSelectedCompany(null);
+    selectCompany(null);
   };
 
   return (
@@ -242,7 +279,7 @@ export default function JobsExplorer({
               type="button"
               onClick={() => {
                 setSelectedRegion(selectedRegion === region ? null : region);
-                setSelectedCompany(null);
+                selectCompany(null);
               }}
               className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
                 selectedRegion === region
@@ -285,7 +322,7 @@ export default function JobsExplorer({
               <div className="border-b border-gray-100 bg-gray-50/70 px-4 py-3.5 sm:px-5">
                 <button
                   type="button"
-                  onClick={() => setSelectedCompany(null)}
+                  onClick={() => selectCompany(null, { restoreScroll: true })}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
@@ -399,7 +436,7 @@ export default function JobsExplorer({
                 <li key={company.slug}>
                   <button
                     type="button"
-                    onClick={() => setSelectedCompany(company.slug)}
+                    onClick={() => selectCompany(company.slug)}
                     className="group flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-indigo-50/30 sm:px-5"
                   >
                     <div className="min-w-0 flex-1">
@@ -451,12 +488,12 @@ export default function JobsExplorer({
             selectedCompany={selectedCompany}
             selectedRegion={selectedRegion}
             onSelectCompany={(slug) => {
-              setSelectedCompany(slug);
+              selectCompany(slug);
               if (slug) setMobileView('list');
             }}
             onSelectRegion={(region) => {
               setSelectedRegion(region);
-              setSelectedCompany(null);
+              selectCompany(null);
             }}
           />
         </aside>
