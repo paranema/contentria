@@ -1,6 +1,14 @@
 name: Frontend image
 
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "frontend/**"
+      - "!frontend/docs/**"
+      - "!frontend/**/*.md"
+      - ".github/workflows/frontend-images.yml"
   push:
     branches:
       - main
@@ -15,8 +23,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: frontend-images
-  cancel-in-progress: false
+  group: frontend-images-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
