@@ -3,6 +3,7 @@ package com.contentria.curation.adapter.required.jobs
 import com.contentria.curation.application.required.FetchedTechJob
 import com.contentria.curation.application.required.TechJobFetcher
 import com.contentria.curation.domain.AtsType
+import com.contentria.curation.domain.JobClassifier
 import com.contentria.curation.domain.JobCompany
 import org.jsoup.Jsoup
 import org.slf4j.LoggerFactory
@@ -31,7 +32,9 @@ class PublicAtsJobFetcher(
 
     override fun fetchCompanyJobs(company: JobCompany): List<FetchedTechJob> {
         val url = when (company.atsType) {
-            AtsType.GREENHOUSE -> "https://boards-api.greenhouse.io/v1/boards/${company.boardSlug}/jobs?content=true"
+            // 글로벌 대형 Greenhouse 보드(수백~수천 건)에 ?content=true를 붙이면 해외 공고 HTML 본문까지
+            // 수십 MB씩 내려받아 힙 OOM을 유발하므로 목록만 조회하고, 한국 공고 JD 본문은 개별 조회합니다.
+            AtsType.GREENHOUSE -> "https://boards-api.greenhouse.io/v1/boards/${company.boardSlug}/jobs"
             AtsType.ASHBY -> "https://api.ashbyhq.com/posting-api/job-board/${company.boardSlug}"
             AtsType.LEVER -> "https://api.lever.co/v0/postings/${company.boardSlug}?mode=json"
             AtsType.GREETING, AtsType.GREETING_LINKS -> "https://${company.boardSlug}"
@@ -114,9 +117,13 @@ class PublicAtsJobFetcher(
                 .ifBlank { node.path("team").asText("").trim() }
             val locationRaw = node.path("location").asText("").trim()
             val publishedAt = parseIsoInstant(node.path("publishedAt").asText(""))
-            val snippet = node.path("descriptionPlain").asText("").trim()
-                .ifBlank { stripHtml(node.path("descriptionHtml").asText("")) }
-                .take(MAX_JD_SNIPPET_CHARS)
+            val snippet = if (locationRaw.isBlank() || JobClassifier.isKoreaLocation(locationRaw)) {
+                node.path("descriptionPlain").asText("").trim()
+                    .ifBlank { stripHtml(node.path("descriptionHtml").asText("")) }
+                    .take(MAX_JD_SNIPPET_CHARS)
+            } else {
+                ""
+            }
 
             FetchedTechJob(
                 externalId = externalId,
@@ -146,19 +153,23 @@ class PublicAtsJobFetcher(
             val locationRaw = categories.path("location").asText("").trim()
             val createdAtMs = node.path("createdAt").asLong(0L)
             val publishedAt = if (createdAtMs > 0L) Instant.ofEpochMilli(createdAtMs) else null
-            val snippet = buildString {
-                val intro = node.path("descriptionPlain").asText("").trim()
-                if (intro.isNotBlank()) appendLine(intro)
-                val lists = node.path("lists")
-                if (lists.isArray) {
-                    for (section in lists) {
-                        val heading = section.path("text").asText("").trim()
-                        val body = stripHtml(section.path("content").asText(""))
-                        if (heading.isNotBlank()) appendLine(heading)
-                        if (body.isNotBlank()) appendLine(body)
+            val snippet = if (locationRaw.isBlank() || JobClassifier.isKoreaLocation(locationRaw)) {
+                buildString {
+                    val intro = node.path("descriptionPlain").asText("").trim()
+                    if (intro.isNotBlank()) appendLine(intro)
+                    val lists = node.path("lists")
+                    if (lists.isArray) {
+                        for (section in lists) {
+                            val heading = section.path("text").asText("").trim()
+                            val body = stripHtml(section.path("content").asText(""))
+                            if (heading.isNotBlank()) appendLine(heading)
+                            if (body.isNotBlank()) appendLine(body)
+                        }
                     }
-                }
-            }.trim().take(MAX_JD_SNIPPET_CHARS)
+                }.trim().take(MAX_JD_SNIPPET_CHARS)
+            } else {
+                ""
+            }
 
             FetchedTechJob(
                 externalId = externalId,
@@ -333,19 +344,20 @@ class PublicAtsJobFetcher(
             }
         }
         doc.select("script, style, nav, header, footer").remove()
-        return doc.body().text().replace(Regex("\\s+"), " ").trim().take(MAX_JD_SNIPPET_CHARS)
+        return doc.body().text().replace(WHITESPACE_REGEX, " ").trim().take(MAX_JD_SNIPPET_CHARS)
     }
 
     private fun stripHtml(raw: String): String {
         if (raw.isBlank()) return ""
+        val bounded = raw.take(MAX_RAW_HTML_CHARS)
         // Greenhouse API는 HTML 엔티티(&lt;p&gt; 등)로 한 번 이스케이프해 반환하므로 2단계로 텍스트만 추출합니다.
-        val decoded = Jsoup.parse(raw).text()
+        val decoded = Jsoup.parse(bounded).text()
         val text = if (decoded.contains('<') && decoded.contains('>')) {
             Jsoup.parse(decoded).text()
         } else {
             decoded
         }
-        return text.replace(Regex("\\s+"), " ").trim().take(MAX_JD_SNIPPET_CHARS)
+        return text.replace(WHITESPACE_REGEX, " ").trim().take(MAX_JD_SNIPPET_CHARS)
     }
 
     private fun parseIsoInstant(raw: String?): Instant? {
@@ -364,6 +376,8 @@ class PublicAtsJobFetcher(
     companion object {
         private const val USER_AGENT = "ContentriaCurationBot/1.0 (+https://www.contentria.com)"
         private const val MAX_JD_SNIPPET_CHARS = 4_000
+        private const val MAX_RAW_HTML_CHARS = 60_000
+        private val WHITESPACE_REGEX = Regex("\\s+")
         private val GREETING_OPENING_ID_REGEX = Regex("/ko/o/(\\d+)")
         private val OVERSEAS_LOCATION_KEYWORDS = listOf(
             "독일",
