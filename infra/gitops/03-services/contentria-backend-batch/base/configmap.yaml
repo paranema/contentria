@@ -18,3 +18,5 @@ data:
   MANAGEMENT_TRACING_EXPORT_ENABLED: "true"
   MANAGEMENT_TRACING_SAMPLING_PROBABILITY: "1.0"
   MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT: "http://alloy.monitoring.svc.cluster.local:4318/v1/traces"
+  # 컨테이너 1Gi 상한 기준 JVM 힙을 50%(512MiB)로 할당합니다(ADR-0010).
+  JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=50.0"

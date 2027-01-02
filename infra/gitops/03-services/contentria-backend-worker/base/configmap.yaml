@@ -17,7 +17,8 @@ data:
   MANAGEMENT_TRACING_SAMPLING_PROBABILITY: "1.0"
   MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT: "http://alloy.monitoring.svc.cluster.local:4318/v1/traces"
   # Grafana Pyroscope 지속적 프로파일링 (Java Agent -> Pyroscope)
-  JAVA_TOOL_OPTIONS: "-javaagent:/app/pyroscope.jar"
+  # 컨테이너 1Gi 상한 기준 JVM 힙을 50%(512MiB)로 할당하고(ADR-0010), Pyroscope Java Agent를 활성화합니다.
+  JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=50.0 -javaagent:/app/pyroscope.jar"
   PYROSCOPE_APPLICATION_NAME: "contentria-worker"
   PYROSCOPE_SERVER_ADDRESS: "http://pyroscope.monitoring.svc.cluster.local:4040"
   PYROSCOPE_FORMAT: "jfr"
