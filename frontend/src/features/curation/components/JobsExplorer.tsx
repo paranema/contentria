@@ -583,9 +583,6 @@ export default function JobsExplorer({
                           <span className="text-[15px] font-bold text-gray-900 transition-colors group-hover:text-indigo-600">
                             {company.nameKo}
                           </span>
-                          {company.nameEn !== company.nameKo && (
-                            <span className="text-xs text-gray-400">{company.nameEn}</span>
-                          )}
                           <span className="inline-flex items-center gap-0.5 text-xs text-gray-400">
                             <MapPin className="h-3 w-3" />
                             {company.officeRegion}
