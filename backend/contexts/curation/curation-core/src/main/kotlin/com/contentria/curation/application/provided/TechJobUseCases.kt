@@ -36,6 +36,16 @@ data class TechTagCount(
     val count: Int,
 )
 
+data class CompanyFinancialsSummary(
+    val fiscalYear: Int,
+    val revenueKrw: Long?,
+    val revenueGrowthPct: Double?,
+    val operatingProfitKrw: Long?,
+    val netIncomeKrw: Long?,
+    val employeeCount: Int?,
+    val avgSalaryKrw: Long?,
+)
+
 data class JobCompanySummary(
     val slug: String,
     val nameKo: String,
@@ -46,6 +56,7 @@ data class JobCompanySummary(
     val longitude: Double,
     val careersUrl: String,
     val openCount: Int,
+    val financials: CompanyFinancialsSummary? = null,
 )
 
 data class TechJobItem(

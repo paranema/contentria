@@ -99,6 +99,7 @@ class TechJobServiceTest {
         val service = TechJobService(
             companyRepository = object : JobCompanyRepository {
                 override fun findAllByIsActiveTrueOrderByNameKoAsc() = listOf(company)
+                override fun saveAll(companies: Iterable<JobCompany>) = companies.toList()
             },
             postingRepository = object : JobPostingRepository {
                 override fun findAllByIsOpenTrueOrderByPublishedAtDescCreatedAtDesc() =
@@ -233,6 +234,7 @@ class TechJobServiceTest {
         val service = TechJobService(
             companyRepository = object : JobCompanyRepository {
                 override fun findAllByIsActiveTrueOrderByNameKoAsc() = companies
+                override fun saveAll(companies: Iterable<JobCompany>) = companies.toList()
             },
             postingRepository = object : JobPostingRepository {
                 override fun findAllByIsOpenTrueOrderByPublishedAtDescCreatedAtDesc() =

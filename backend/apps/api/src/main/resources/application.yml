@@ -164,6 +164,8 @@ contentria:
       api-key: ${DATA_GO_KR_SERVICE_KEY:}
     assembly:
       api-key: ${ASSEMBLY_OPEN_API_KEY:}
+    dart:
+      api-key: ${OPEN_DART_API_KEY:}
     llm:
       base-url: ${CURATION_LLM_BASE_URL:https://api.openai.com/v1}
       api-key: ${OPENAI_API_KEY:}

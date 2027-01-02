@@ -2,11 +2,13 @@ package com.contentria.curation.application.service
 
 import com.contentria.curation.application.provided.CollectTechJobsResult
 import com.contentria.curation.application.provided.CollectTechJobsUseCase
+import com.contentria.curation.application.provided.CompanyFinancialsSummary
 import com.contentria.curation.application.provided.JobCompanySummary
 import com.contentria.curation.application.provided.TechJobItem
 import com.contentria.curation.application.provided.TechJobQuery
 import com.contentria.curation.application.provided.TechJobsPage
 import com.contentria.curation.application.provided.TechTagCount
+import com.contentria.curation.application.required.CompanyFinancialsFetcher
 import com.contentria.curation.application.required.JobCompanyRepository
 import com.contentria.curation.application.required.JobPostingRepository
 import com.contentria.curation.application.required.TechJobAnalysisResult
@@ -18,6 +20,7 @@ import com.contentria.curation.domain.JobClassifier
 import com.contentria.curation.domain.JobCompany
 import com.contentria.curation.domain.JobPosting
 import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.stereotype.Service
 import org.springframework.transaction.support.TransactionTemplate
 import java.time.Clock
@@ -28,7 +31,7 @@ import java.util.concurrent.ThreadFactory
 import java.util.concurrent.atomic.AtomicInteger
 
 @Service
-class TechJobService(
+class TechJobService @Autowired constructor(
     private val companyRepository: JobCompanyRepository,
     private val postingRepository: JobPostingRepository,
     private val jobFetcher: TechJobFetcher,
@@ -36,6 +39,7 @@ class TechJobService(
     private val transactions: TransactionTemplate,
     private val clock: Clock,
     private val properties: CurationProperties = CurationProperties(),
+    private val financialsFetcher: CompanyFinancialsFetcher = CompanyFinancialsFetcher.NOOP,
 ) : TechJobQuery, CollectTechJobsUseCase {
 
     private val log = LoggerFactory.getLogger(javaClass)
@@ -82,6 +86,7 @@ class TechJobService(
                     longitude = comp.longitude,
                     careersUrl = comp.careersUrl,
                     openCount = count,
+                    financials = comp.toFinancialsSummary(),
                 )
             }
             .sortedByDescending { it.openCount }
@@ -231,6 +236,8 @@ class TechJobService(
         val purgedCount = transactions.execute {
             postingRepository.deleteByIsOpenFalseAndLastSeenAtBefore(purgedCutoff)
         } ?: 0L
+
+        refreshCompanyFinancials(activeCompanies, now)
         onProgress?.invoke(activeCompanies.size, activeCompanies.size, "완료")
 
         log.info(
@@ -405,10 +412,65 @@ class TechJobService(
         }
     }
 
+    private fun refreshCompanyFinancials(activeCompanies: List<JobCompany>, now: Instant) {
+        val staleCutoff = now.minus(FINANCIALS_REFRESH_DAYS, ChronoUnit.DAYS)
+        val targets = activeCompanies.filter { comp ->
+            !comp.dartCorpName.isNullOrBlank() &&
+                (comp.financialsUpdatedAt == null || comp.financialsUpdatedAt!!.isBefore(staleCutoff))
+        }
+        if (targets.isEmpty()) return
+
+        val fetchedBySlug = try {
+            financialsFetcher.fetchAll(targets)
+        } catch (ex: Exception) {
+            log.warn("Failed to fetch DART company financials: {}", ex.message, ex)
+            return
+        }
+        if (fetchedBySlug.isEmpty()) return
+
+        val updated = mutableListOf<JobCompany>()
+        for (company in targets) {
+            val fin = fetchedBySlug[company.slug] ?: continue
+            company.updateFinancials(
+                corpCode = fin.corpCode,
+                fiscalYear = fin.fiscalYear,
+                revenueKrw = fin.revenueKrw,
+                prevRevenueKrw = fin.prevRevenueKrw,
+                operatingProfitKrw = fin.operatingProfitKrw,
+                netIncomeKrw = fin.netIncomeKrw,
+                employeeCount = fin.employeeCount,
+                avgSalaryKrw = fin.avgSalaryKrw,
+                updatedAt = now,
+            )
+            updated.add(company)
+        }
+        if (updated.isNotEmpty()) {
+            transactions.executeWithoutResult {
+                companyRepository.saveAll(updated)
+            }
+            log.info("Updated DART financials for {} companies", updated.size)
+        }
+    }
+
+    private fun JobCompany.toFinancialsSummary(): CompanyFinancialsSummary? {
+        val year = fiscalYear ?: return null
+        if (revenueKrw == null && operatingProfitKrw == null && netIncomeKrw == null) return null
+        return CompanyFinancialsSummary(
+            fiscalYear = year,
+            revenueKrw = revenueKrw,
+            revenueGrowthPct = revenueGrowthPct(),
+            operatingProfitKrw = operatingProfitKrw,
+            netIncomeKrw = netIncomeKrw,
+            employeeCount = employeeCount,
+            avgSalaryKrw = avgSalaryKrw,
+        )
+    }
+
     companion object {
         private const val MAX_LIMIT = 1000
         private const val TOP_TECH_LIMIT = 12
         private const val CLOSED_RETENTION_DAYS = 30L
+        private const val FINANCIALS_REFRESH_DAYS = 30L
         private const val MIN_JD_TEXT_LENGTH = 40
     }
 }
