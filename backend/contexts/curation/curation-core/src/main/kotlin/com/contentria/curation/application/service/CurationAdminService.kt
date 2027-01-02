@@ -10,15 +10,23 @@ import com.contentria.curation.application.provided.CurationJobProgress
 import com.contentria.curation.application.provided.CurationJobType
 import com.contentria.curation.application.provided.CurationRunStatus
 import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.DisposableBean
 import org.springframework.stereotype.Service
 import java.time.Clock
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executor
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /**
  * 관리자 콘솔에서 요청한 큐레이션 수동 수집을 비동기로 실행하고 진행률을 추적합니다.
  * 동일 큐레이션 작업이 이미 실행 중이면 중복 실행하지 않고 현재 진행 상태를 그대로 반환합니다.
+ *
+ * 실행 경계:
+ * - 현재는 단일 API 파드 운영을 전제로 API 프로세스 내부 단일 워커 스레드에서 수동 수집을 순차 실행해
+ *   여러 수집이 동시에 돌며 API 힙·CPU를 과점하는 상황을 막고, 진행 상태는 인메모리로만 유지합니다.
+ * - API 파드를 다중 복제본으로 확장하거나 수동 수집 부하를 API와 완전히 격리해야 할 시점에는
+ *   Kubernetes Job 등 별도 배치 트리거로 분리합니다.
  */
 @Service
 class CurationAdminService(
@@ -28,15 +36,22 @@ class CurationAdminService(
     private val assemblyBills: CollectAssemblyBillsUseCase,
     private val techJobs: CollectTechJobsUseCase,
     private val clock: Clock = Clock.systemUTC(),
-) : CurationAdminUseCase {
+) : CurationAdminUseCase, DisposableBean {
 
     private val log = LoggerFactory.getLogger(javaClass)
-    internal var executor: Executor = Executors.newVirtualThreadPerTaskExecutor()
+    private val ownedExecutor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "curation-admin-manual").apply { isDaemon = true }
+    }
+    internal var executor: Executor = ownedExecutor
 
     private val states = ConcurrentHashMap<CurationJobType, CurationJobProgress>().apply {
         for (type in CurationJobType.entries) {
             put(type, idleState(type))
         }
+    }
+
+    override fun destroy() {
+        ownedExecutor.shutdown()
     }
 
     override fun getStatuses(): List<CurationJobProgress> =
@@ -58,7 +73,7 @@ class CurationAdminService(
                     schedule = type.schedule,
                     status = CurationRunStatus.RUNNING,
                     percent = 5,
-                    message = "수집을 시작했습니다...",
+                    message = "수집 대기열에 등록했습니다...",
                     startedAt = clock.instant(),
                     finishedAt = null,
                 )
@@ -66,7 +81,23 @@ class CurationAdminService(
         }!!
 
         if (startedByThisCall) {
-            executor.execute { runCollection(type) }
+            try {
+                executor.execute { runCollection(type) }
+            } catch (ex: Throwable) {
+                log.error("Failed to schedule manual curation collection for {}: {}", type.key, ex.message, ex)
+                val failed = CurationJobProgress(
+                    type = type.key,
+                    label = type.label,
+                    schedule = type.schedule,
+                    status = CurationRunStatus.FAILED,
+                    percent = 0,
+                    message = "수집 실행 등록 실패: ${ex.message ?: ex.javaClass.simpleName}",
+                    startedAt = current.startedAt,
+                    finishedAt = clock.instant(),
+                )
+                states[type] = failed
+                return failed
+            }
         }
         return current
     }
@@ -121,7 +152,10 @@ class CurationAdminService(
                 startedAt = startedAt,
                 finishedAt = clock.instant(),
             )
-        } catch (ex: Exception) {
+        } catch (ex: Throwable) {
+            if (ex is InterruptedException) {
+                Thread.currentThread().interrupt()
+            }
             log.error("Manual curation collection failed for {}: {}", type.key, ex.message, ex)
             states[type] = CurationJobProgress(
                 type = type.key,
