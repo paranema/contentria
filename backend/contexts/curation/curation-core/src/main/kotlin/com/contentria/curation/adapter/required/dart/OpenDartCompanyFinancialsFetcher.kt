@@ -13,8 +13,8 @@ import java.time.Clock
 import java.time.Year
 import java.time.ZoneId
 import java.util.zip.ZipInputStream
-import javax.xml.XMLConstants
-import javax.xml.parsers.DocumentBuilderFactory
+import javax.xml.stream.XMLInputFactory
+import javax.xml.stream.XMLStreamConstants
 
 /**
  * 금융감독원 전자공시시스템 Open DART API를 통해 국내 외감·상장 테크 기업의
@@ -43,7 +43,9 @@ class OpenDartCompanyFinancialsFetcher(
         val targets = companies.filter { !it.dartCorpName.isNullOrBlank() }
         if (targets.isEmpty()) return emptyMap()
 
-        val corpIndex = fetchCorpCodeIndex(apiKey)
+        val targetNames = targets.mapNotNull { it.dartCorpName?.let(::normalizeCorpName)?.takeIf(String::isNotEmpty) }.toSet()
+        val targetCodes = targets.mapNotNull { it.dartCorpCode?.trim()?.takeIf(String::isNotEmpty) }.toSet()
+        val corpIndex = fetchCorpCodeIndex(apiKey, targetNames, targetCodes)
         if (corpIndex.isEmpty()) return emptyMap()
 
         val currentYear = Year.now(clock.withZone(SEOUL)).value
@@ -72,7 +74,11 @@ class OpenDartCompanyFinancialsFetcher(
         return corpIndex[normalized]
     }
 
-    private fun fetchCorpCodeIndex(apiKey: String): Map<String, DartCorpEntry> {
+    private fun fetchCorpCodeIndex(
+        apiKey: String,
+        targetNames: Set<String>,
+        targetCodes: Set<String>,
+    ): Map<String, DartCorpEntry> {
         return try {
             val zipBytes = client.get()
                 .uri { it.path("/corpCode.xml").queryParam("crtfc_key", apiKey).build() }
@@ -80,7 +86,7 @@ class OpenDartCompanyFinancialsFetcher(
                 .body(ByteArray::class.java)
                 ?: return emptyMap()
 
-            parseCorpCodeZip(zipBytes)
+            parseCorpCodeZip(zipBytes, targetNames, targetCodes)
         } catch (ex: Exception) {
             log.warn("Failed to download DART corpCode.xml: {}", ex.message)
             emptyMap()
@@ -155,42 +161,85 @@ class OpenDartCompanyFinancialsFetcher(
         }
     }
 
-    internal fun parseCorpCodeZip(zipBytes: ByteArray): Map<String, DartCorpEntry> {
-        val xmlBytes = ZipInputStream(ByteArrayInputStream(zipBytes)).use { zis ->
+    /**
+     * DART corpCode.xml ZIP은 11만 건 이상(수십 MB)이므로 DOM 대신 StAX 스트리밍으로 파싱해
+     * 힙 메모리를 일정하게 유지하고 대상 기업 항목만 추려냅니다.
+     */
+    internal fun parseCorpCodeZip(
+        zipBytes: ByteArray,
+        targetNames: Set<String>? = null,
+        targetCodes: Set<String> = emptySet(),
+    ): Map<String, DartCorpEntry> {
+        val factory = XMLInputFactory.newInstance().apply {
+            setProperty(XMLInputFactory.SUPPORT_DTD, false)
+            setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false)
+        }
+        val map = mutableMapOf<String, DartCorpEntry>()
+
+        ZipInputStream(ByteArrayInputStream(zipBytes)).use { zis ->
             var entry = zis.nextEntry
             while (entry != null) {
                 if (entry.name.endsWith(".xml", ignoreCase = true)) {
-                    return@use zis.readAllBytes()
+                    val reader = factory.createXMLStreamReader(zis, Charsets.UTF_8.name())
+                    try {
+                        var corpCode = ""
+                        var corpName = ""
+                        var stockCode = ""
+                        var currentTag = ""
+
+                        while (reader.hasNext()) {
+                            when (reader.next()) {
+                                XMLStreamConstants.START_ELEMENT -> {
+                                    currentTag = reader.localName
+                                    if (currentTag == "list") {
+                                        corpCode = ""
+                                        corpName = ""
+                                        stockCode = ""
+                                    }
+                                }
+                                XMLStreamConstants.CHARACTERS, XMLStreamConstants.CDATA -> {
+                                    val text = reader.text
+                                    when (currentTag) {
+                                        "corp_code" -> corpCode += text
+                                        "corp_name" -> corpName += text
+                                        "stock_code" -> stockCode += text
+                                    }
+                                }
+                                XMLStreamConstants.END_ELEMENT -> {
+                                    val ended = reader.localName
+                                    currentTag = ""
+                                    if (ended == "list") {
+                                        val code = corpCode.trim()
+                                        val name = corpName.trim()
+                                        val stock = stockCode.trim()
+                                        if (code.isNotEmpty() && name.isNotEmpty()) {
+                                            val key = normalizeCorpName(name)
+                                            val matchesTarget = targetNames == null ||
+                                                key in targetNames ||
+                                                code in targetCodes
+                                            if (matchesTarget) {
+                                                val candidate = DartCorpEntry(
+                                                    corpCode = code,
+                                                    corpName = name,
+                                                    stockCode = stock,
+                                                )
+                                                val existing = map[key]
+                                                // 동명 법인이 있을 때는 상장 법인(stock_code 보유)을 우선합니다.
+                                                if (existing == null || (existing.stockCode.isBlank() && candidate.stockCode.isNotBlank())) {
+                                                    map[key] = candidate
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } finally {
+                        reader.close()
+                    }
+                    break
                 }
                 entry = zis.nextEntry
-            }
-            null
-        } ?: return emptyMap()
-
-        val factory = DocumentBuilderFactory.newInstance().apply {
-            setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true)
-            setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
-            setFeature("http://xml.org/sax/features/external-general-entities", false)
-            setFeature("http://xml.org/sax/features/external-parameter-entities", false)
-            isExpandEntityReferences = false
-        }
-        val doc = factory.newDocumentBuilder().parse(ByteArrayInputStream(xmlBytes))
-        val nodes = doc.getElementsByTagName("list")
-        val map = mutableMapOf<String, DartCorpEntry>()
-
-        for (i in 0 until nodes.length) {
-            val el = nodes.item(i) as? org.w3c.dom.Element ?: continue
-            val corpCode = el.getElementsByTagName("corp_code").item(0)?.textContent?.trim().orEmpty()
-            val corpName = el.getElementsByTagName("corp_name").item(0)?.textContent?.trim().orEmpty()
-            val stockCode = el.getElementsByTagName("stock_code").item(0)?.textContent?.trim().orEmpty()
-            if (corpCode.isEmpty() || corpName.isEmpty()) continue
-
-            val key = normalizeCorpName(corpName)
-            val candidate = DartCorpEntry(corpCode = corpCode, corpName = corpName, stockCode = stockCode)
-            val existing = map[key]
-            // 동명 법인이 있을 때는 상장 법인(stock_code 보유)을 우선합니다.
-            if (existing == null || (existing.stockCode.isBlank() && candidate.stockCode.isNotBlank())) {
-                map[key] = candidate
             }
         }
         return map
