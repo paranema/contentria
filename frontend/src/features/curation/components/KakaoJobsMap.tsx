@@ -23,6 +23,7 @@ interface KakaoMarkerInstance {
 
 interface KakaoCustomOverlayInstance {
   setMap(map: KakaoMapInstance | null): void;
+  setZIndex?(zIndex: number): void;
 }
 
 interface KakaoClustererInstance {
@@ -66,14 +67,22 @@ declare global {
 interface KakaoJobsMapProps {
   companies: JobCompanySummary[];
   selectedCompany: string | null;
+  hoveredCompany?: string | null;
   selectedRegion: string | null;
   onSelectCompany: (slug: string | null) => void;
   onSelectRegion: (region: string | null) => void;
 }
 
+const DEFAULT_BADGE_CLASS =
+  'rounded-full border border-gray-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-gray-800 shadow-sm transition-colors hover:border-indigo-300 hover:text-indigo-600';
+const ACTIVE_BADGE_CLASS =
+  'rounded-full bg-indigo-600 px-2.5 py-1 text-[11px] font-bold text-white shadow-md ring-2 ring-white';
+const HOVERED_BADGE_CLASS =
+  'animate-job-marker-float rounded-full bg-indigo-600 px-2.5 py-1 text-[11px] font-bold text-white shadow-lg ring-2 ring-white';
+
 let kakaoScriptPromise: Promise<void> | null = null;
 
-function loadKakaoMapsScript(appKey: string): Promise<void> {
+export function loadKakaoMapsScript(appKey: string): Promise<void> {
   if (typeof window === 'undefined') return Promise.reject(new Error('SSR'));
   if (window.kakao?.maps) return Promise.resolve();
   if (kakaoScriptPromise) return kakaoScriptPromise;
@@ -104,6 +113,7 @@ function loadKakaoMapsScript(appKey: string): Promise<void> {
 export default function KakaoJobsMap({
   companies,
   selectedCompany,
+  hoveredCompany = null,
   selectedRegion,
   onSelectCompany,
   onSelectRegion,
@@ -113,6 +123,12 @@ export default function KakaoJobsMap({
   const mapRef = useRef<KakaoMapInstance | null>(null);
   const clustererRef = useRef<KakaoClustererInstance | null>(null);
   const overlaysRef = useRef<KakaoCustomOverlayInstance[]>([]);
+  const overlayEntriesRef = useRef<
+    Map<
+      string,
+      { overlay: KakaoCustomOverlayInstance; badge: HTMLButtonElement; isActive: boolean }
+    >
+  >(new Map());
   const [sdkStatus, setSdkStatus] = useState<'idle' | 'ready' | 'error'>(
     kakaoMapAppKey ? 'idle' : 'error'
   );
@@ -187,6 +203,7 @@ export default function KakaoJobsMap({
       overlay.setMap(null);
     }
     overlaysRef.current = [];
+    overlayEntriesRef.current.clear();
 
     const visibleCompanies = selectedRegion
       ? companies.filter((c) => c.officeRegion === selectedRegion)
@@ -205,9 +222,7 @@ export default function KakaoJobsMap({
       const badge = document.createElement('button');
       badge.type = 'button';
       badge.textContent = `${company.nameKo} ${company.openCount}`;
-      badge.className = isActive
-        ? 'rounded-full bg-indigo-600 px-2.5 py-1 text-[11px] font-bold text-white shadow-md ring-2 ring-white'
-        : 'rounded-full border border-gray-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-gray-800 shadow-sm hover:border-indigo-300 hover:text-indigo-600';
+      badge.className = isActive ? ACTIVE_BADGE_CLASS : DEFAULT_BADGE_CLASS;
       badge.onclick = () => {
         onSelectCompany(isActive ? null : company.slug);
       };
@@ -220,6 +235,7 @@ export default function KakaoJobsMap({
       });
       overlay.setMap(map);
       overlaysRef.current.push(overlay);
+      overlayEntriesRef.current.set(company.slug, { overlay, badge, isActive });
     }
 
     clusterer.addMarkers(markers);
@@ -233,6 +249,23 @@ export default function KakaoJobsMap({
       map.panTo(new maps.LatLng(focused.latitude, focused.longitude));
     }
   }, [companies, onSelectCompany, sdkStatus, selectedCompany, selectedRegion]);
+
+  // 1단계 목록 호버 시 지도 카메라는 고정한 채 해당 마커 배지만 부드럽게 강조합니다.
+  useEffect(() => {
+    for (const [slug, entry] of overlayEntriesRef.current.entries()) {
+      const isHovered = hoveredCompany === slug;
+      if (isHovered) {
+        entry.badge.className = HOVERED_BADGE_CLASS;
+        entry.overlay.setZIndex?.(10);
+      } else if (entry.isActive) {
+        entry.badge.className = ACTIVE_BADGE_CLASS;
+        entry.overlay.setZIndex?.(5);
+      } else {
+        entry.badge.className = DEFAULT_BADGE_CLASS;
+        entry.overlay.setZIndex?.(2);
+      }
+    }
+  }, [hoveredCompany]);
 
   if (!kakaoMapAppKey || sdkStatus === 'error') {
     return (
