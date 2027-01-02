@@ -158,9 +158,11 @@ class JobPosting(
             "데이터",
             "인프라",
             "모바일",
+            "임베디드",
+            "하드웨어",
             "보안",
             "QA",
-            "엔지니어링",
+            "기타",
         )
 
         fun serializeTechTags(tags: List<String>): String =
