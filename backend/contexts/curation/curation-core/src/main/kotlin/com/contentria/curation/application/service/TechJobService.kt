@@ -24,6 +24,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.stereotype.Service
 import org.springframework.transaction.support.TransactionTemplate
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.concurrent.Executors
@@ -43,6 +44,10 @@ class TechJobService @Autowired constructor(
 ) : TechJobQuery, CollectTechJobsUseCase {
 
     private val log = LoggerFactory.getLogger(javaClass)
+    private val snapshotLock = Any()
+
+    @Volatile
+    private var cachedSnapshot: OpenJobsSnapshot? = null
 
     override fun getOpenJobs(
         region: String?,
@@ -52,14 +57,78 @@ class TechJobService @Autowired constructor(
         query: String?,
         limit: Int,
     ): TechJobsPage {
+        val snapshot = currentSnapshot()
+        if (snapshot.items.isEmpty()) {
+            return TechJobsPage(
+                totalOpenCount = 0,
+                lastUpdatedAt = null,
+                regions = emptyList(),
+                families = emptyList(),
+                topTechTags = emptyList(),
+                companies = emptyList(),
+                items = emptyList(),
+            )
+        }
+
+        val normalizedRegion = region?.trim()?.takeIf(String::isNotEmpty)
+        val normalizedFamily = family?.trim()?.takeIf(String::isNotEmpty)
+        val normalizedCompany = company?.trim()?.takeIf(String::isNotEmpty)
+        val normalizedTech = tech?.trim()?.takeIf(String::isNotEmpty)
+        val normalizedQuery = query?.trim()?.lowercase()?.takeIf(String::isNotEmpty)
+        val clampedLimit = limit.coerceIn(1, MAX_LIMIT)
+
+        val filtered = snapshot.items.filter { item ->
+            val matchesRegion = normalizedRegion == null || item.officeRegion.equals(normalizedRegion, ignoreCase = true)
+            val matchesFamily = normalizedFamily == null || item.jobFamily.equals(normalizedFamily, ignoreCase = true)
+            val matchesCompany = normalizedCompany == null || item.companySlug.equals(normalizedCompany, ignoreCase = true)
+            val matchesTech = normalizedTech == null || item.techTags.any { it.equals(normalizedTech, ignoreCase = true) }
+            val matchesQuery = normalizedQuery == null ||
+                item.title.lowercase().contains(normalizedQuery) ||
+                item.companyNameKo.lowercase().contains(normalizedQuery) ||
+                item.companyNameEn.lowercase().contains(normalizedQuery) ||
+                item.department.lowercase().contains(normalizedQuery)
+            matchesRegion && matchesFamily && matchesCompany && matchesTech && matchesQuery
+        }
+
+        return TechJobsPage(
+            totalOpenCount = filtered.size,
+            lastUpdatedAt = snapshot.lastUpdatedAt,
+            regions = snapshot.regions,
+            families = snapshot.families,
+            topTechTags = snapshot.topTechTags,
+            companies = snapshot.companies,
+            items = filtered.take(clampedLimit),
+        )
+    }
+
+    private fun currentSnapshot(): OpenJobsSnapshot {
+        val now = clock.instant()
+        val cached = cachedSnapshot
+        if (cached != null && now.isBefore(cached.expiresAt)) {
+            return cached
+        }
+        synchronized(snapshotLock) {
+            val currentNow = clock.instant()
+            val rechecked = cachedSnapshot
+            if (rechecked != null && currentNow.isBefore(rechecked.expiresAt)) {
+                return rechecked
+            }
+            val loaded = loadSnapshot(currentNow)
+            cachedSnapshot = loaded
+            return loaded
+        }
+    }
+
+    private fun loadSnapshot(now: Instant): OpenJobsSnapshot {
+        val expiresAt = now.plus(SNAPSHOT_CACHE_TTL)
         val companiesBySlug = companyRepository.findAllByIsActiveTrueOrderByNameKoAsc()
             .associateBy { it.slug }
         val openPostings = postingRepository.findAllByIsOpenTrueOrderByPublishedAtDescCreatedAtDesc()
             .filter { it.companySlug in companiesBySlug }
 
         if (openPostings.isEmpty()) {
-            return TechJobsPage(
-                totalOpenCount = 0,
+            return OpenJobsSnapshot(
+                expiresAt = expiresAt,
                 lastUpdatedAt = null,
                 regions = emptyList(),
                 families = emptyList(),
@@ -109,28 +178,7 @@ class TechJobService @Autowired constructor(
             .take(TOP_TECH_LIMIT)
             .map { TechTagCount(tag = it.key, count = it.value) }
 
-        val normalizedRegion = region?.trim()?.takeIf(String::isNotEmpty)
-        val normalizedFamily = family?.trim()?.takeIf(String::isNotEmpty)
-        val normalizedCompany = company?.trim()?.takeIf(String::isNotEmpty)
-        val normalizedTech = tech?.trim()?.takeIf(String::isNotEmpty)
-        val normalizedQuery = query?.trim()?.lowercase()?.takeIf(String::isNotEmpty)
-        val clampedLimit = limit.coerceIn(1, MAX_LIMIT)
-
-        val filtered = openPostings.filter { posting ->
-            val comp = companiesBySlug[posting.companySlug] ?: return@filter false
-            val matchesRegion = normalizedRegion == null || comp.officeRegion.equals(normalizedRegion, ignoreCase = true)
-            val matchesFamily = normalizedFamily == null || posting.jobFamily.equals(normalizedFamily, ignoreCase = true)
-            val matchesCompany = normalizedCompany == null || comp.slug.equals(normalizedCompany, ignoreCase = true)
-            val matchesTech = normalizedTech == null || posting.techTagList().any { it.equals(normalizedTech, ignoreCase = true) }
-            val matchesQuery = normalizedQuery == null ||
-                posting.title.lowercase().contains(normalizedQuery) ||
-                comp.nameKo.lowercase().contains(normalizedQuery) ||
-                comp.nameEn.lowercase().contains(normalizedQuery) ||
-                posting.department.lowercase().contains(normalizedQuery)
-            matchesRegion && matchesFamily && matchesCompany && matchesTech && matchesQuery
-        }
-
-        val items = filtered.take(clampedLimit).map { posting ->
+        val items = openPostings.map { posting ->
             val comp = companiesBySlug.getValue(posting.companySlug)
             TechJobItem(
                 id = posting.id.toString(),
@@ -157,8 +205,8 @@ class TechJobService @Autowired constructor(
             )
         }
 
-        return TechJobsPage(
-            totalOpenCount = filtered.size,
+        return OpenJobsSnapshot(
+            expiresAt = expiresAt,
             lastUpdatedAt = lastUpdatedAt,
             regions = regions,
             families = families,
@@ -166,6 +214,10 @@ class TechJobService @Autowired constructor(
             companies = companies,
             items = items,
         )
+    }
+
+    private fun invalidateSnapshotCache() {
+        cachedSnapshot = null
     }
 
     override fun collectDaily(
@@ -238,6 +290,7 @@ class TechJobService @Autowired constructor(
         } ?: 0L
 
         refreshCompanyFinancials(activeCompanies, now)
+        invalidateSnapshotCache()
         onProgress?.invoke(activeCompanies.size, activeCompanies.size, "완료")
 
         log.info(
@@ -473,11 +526,22 @@ class TechJobService @Autowired constructor(
         )
     }
 
+    private class OpenJobsSnapshot(
+        val expiresAt: Instant,
+        val lastUpdatedAt: Instant?,
+        val regions: List<String>,
+        val families: List<String>,
+        val topTechTags: List<TechTagCount>,
+        val companies: List<JobCompanySummary>,
+        val items: List<TechJobItem>,
+    )
+
     companion object {
         private const val MAX_LIMIT = 1000
         private const val TOP_TECH_LIMIT = 12
         private const val CLOSED_RETENTION_DAYS = 30L
         private const val FINANCIALS_REFRESH_DAYS = 30L
         private const val MIN_JD_TEXT_LENGTH = 40
+        internal val SNAPSHOT_CACHE_TTL: Duration = Duration.ofMinutes(5)
     }
 }
