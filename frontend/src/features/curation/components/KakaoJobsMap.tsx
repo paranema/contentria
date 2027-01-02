@@ -68,9 +68,9 @@ interface KakaoJobsMapProps {
   companies: JobCompanySummary[];
   selectedCompany: string | null;
   hoveredCompany?: string | null;
-  selectedRegion: string | null;
+  selectedRegions: string[];
   onSelectCompany: (slug: string | null) => void;
-  onSelectRegion: (region: string | null) => void;
+  onToggleRegion: (region: string) => void;
 }
 
 const DEFAULT_BADGE_CLASS =
@@ -114,9 +114,9 @@ export default function KakaoJobsMap({
   companies,
   selectedCompany,
   hoveredCompany = null,
-  selectedRegion,
+  selectedRegions,
   onSelectCompany,
-  onSelectRegion,
+  onToggleRegion,
 }: KakaoJobsMapProps) {
   const { kakaoMapAppKey } = usePublicConfig();
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -205,9 +205,10 @@ export default function KakaoJobsMap({
     overlaysRef.current = [];
     overlayEntriesRef.current.clear();
 
-    const visibleCompanies = selectedRegion
-      ? companies.filter((c) => c.officeRegion === selectedRegion)
-      : companies;
+    const visibleCompanies =
+      selectedRegions.length > 0
+        ? companies.filter((c) => selectedRegions.includes(c.officeRegion))
+        : companies;
 
     const markers: KakaoMarkerInstance[] = [];
     for (const company of visibleCompanies) {
@@ -248,7 +249,7 @@ export default function KakaoJobsMap({
     if (focused) {
       map.panTo(new maps.LatLng(focused.latitude, focused.longitude));
     }
-  }, [companies, onSelectCompany, sdkStatus, selectedCompany, selectedRegion]);
+  }, [companies, onSelectCompany, sdkStatus, selectedCompany, selectedRegions]);
 
   // 1단계 목록 호버 시 지도 카메라는 고정한 채 해당 마커 배지만 부드럽게 강조합니다.
   useEffect(() => {
@@ -280,12 +281,12 @@ export default function KakaoJobsMap({
 
         <div className="mt-4 space-y-2">
           {regionGroups.map(([region, info]) => {
-            const isSelected = selectedRegion === region;
+            const isSelected = selectedRegions.includes(region);
             return (
               <button
                 key={region}
                 type="button"
-                onClick={() => onSelectRegion(isSelected ? null : region)}
+                onClick={() => onToggleRegion(region)}
                 className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
                   isSelected
                     ? 'border-indigo-500 bg-indigo-50/70'

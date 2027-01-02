@@ -7,8 +7,6 @@ import {
   Briefcase,
   ChevronRight,
   ExternalLink,
-  List,
-  Map as MapIcon,
   MapPin,
   PenSquare,
   Sparkles,
@@ -16,6 +14,7 @@ import {
 } from 'lucide-react';
 import { PATHS } from '@/shared/constants/paths';
 import type { JobCompanySummary, TechJobItem, TechJobsPage } from '../types';
+import JobsFilterBar from './JobsFilterBar';
 import KakaoCompanyMiniMap from './KakaoCompanyMiniMap';
 import KakaoJobsMap from './KakaoJobsMap';
 
@@ -230,9 +229,11 @@ export default function JobsExplorer({
   initialCompany = null,
 }: JobsExplorerProps) {
   const [mobileView, setMobileView] = useState<'list' | 'map'>(initialView);
-  const [selectedRegion, setSelectedRegion] = useState<string | null>(initialRegion);
+  const [selectedRegions, setSelectedRegions] = useState<string[]>(() =>
+    initialRegion ? [initialRegion] : []
+  );
   const [selectedFamily, setSelectedFamily] = useState<string | null>(initialFamily);
-  const [selectedCareer, setSelectedCareer] = useState<string | null>(null);
+  const [selectedCareers, setSelectedCareers] = useState<string[]>([]);
   const [selectedCompany, setSelectedCompany] = useState<string | null>(initialCompany);
   const [hoveredCompany, setHoveredCompany] = useState<string | null>(null);
   const [selectedJob, setSelectedJob] = useState<TechJobItem | null>(null);
@@ -307,12 +308,17 @@ export default function JobsExplorer({
 
   const filteredByFacet = useMemo(() => {
     return initialData.items.filter((item) => {
-      if (selectedRegion && item.officeRegion !== selectedRegion) return false;
+      if (selectedRegions.length > 0 && !selectedRegions.includes(item.officeRegion)) return false;
       if (selectedFamily && item.jobFamily !== selectedFamily) return false;
-      if (selectedCareer && item.careerLevel !== selectedCareer) return false;
+      if (
+        selectedCareers.length > 0 &&
+        (!item.careerLevel || !selectedCareers.includes(item.careerLevel))
+      ) {
+        return false;
+      }
       return true;
     });
-  }, [initialData.items, selectedCareer, selectedFamily, selectedRegion]);
+  }, [initialData.items, selectedCareers, selectedFamily, selectedRegions]);
 
   const companyEntries = useMemo<CompanyEntry[]>(() => {
     const jobsBySlug = new Map<string, TechJobItem[]>();
@@ -360,12 +366,22 @@ export default function JobsExplorer({
     return selectedEntry.jobs[0] ?? null;
   }, [selectedEntry, selectedJob]);
 
-  const activeFilterCount = [selectedRegion, selectedFamily, selectedCareer].filter(Boolean).length;
-
   const resetFilters = () => {
-    setSelectedRegion(null);
+    setSelectedRegions([]);
     setSelectedFamily(null);
-    setSelectedCareer(null);
+    setSelectedCareers([]);
+    selectCompany(null);
+  };
+
+  const handleChangeRegions = (regions: string[]) => {
+    setSelectedRegions(regions);
+    selectCompany(null);
+  };
+
+  const handleToggleRegion = (region: string) => {
+    setSelectedRegions((prev) =>
+      prev.includes(region) ? prev.filter((r) => r !== region) : [...prev, region]
+    );
     selectCompany(null);
   };
 
@@ -376,137 +392,23 @@ export default function JobsExplorer({
 
   return (
     <div>
-      {/* 직군 필터 + 요약/모바일 전환 */}
-      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setSelectedFamily(null)}
-            className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-              selectedFamily === null
-                ? 'bg-gray-900 text-white'
-                : 'border border-gray-200 bg-white text-gray-600 hover:border-gray-300'
-            }`}
-          >
-            전체 직군
-          </button>
-          {initialData.families.map((family) => (
-            <button
-              key={family}
-              type="button"
-              onClick={() => setSelectedFamily(selectedFamily === family ? null : family)}
-              className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                selectedFamily === family
-                  ? 'bg-indigo-600 text-white'
-                  : 'border border-gray-200 bg-white text-gray-600 hover:border-indigo-200 hover:text-indigo-600'
-              }`}
-            >
-              {family}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-gray-500">
-            기업{' '}
-            <strong className="font-bold tabular-nums text-gray-900">
-              {companyEntries.length}
-            </strong>
-            곳 · 공고{' '}
-            <strong className="font-bold tabular-nums text-gray-900">
-              {filteredByFacet.length.toLocaleString()}
-            </strong>
-            건
-          </span>
-
-          {activeFilterCount > 0 && (
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50"
-            >
-              <X className="h-3.5 w-3.5" />
-              <span>초기화</span>
-            </button>
-          )}
-
-          {!selectedEntry && (
-            <div
-              role="tablist"
-              aria-label="보기 전환"
-              className="inline-flex rounded-xl bg-gray-100 p-1 lg:hidden"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={mobileView === 'list'}
-                onClick={() => setMobileView('list')}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold ${
-                  mobileView === 'list' ? 'shadow-xs bg-white text-indigo-600' : 'text-gray-600'
-                }`}
-              >
-                <List className="h-3.5 w-3.5" />
-                <span>목록</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={mobileView === 'map'}
-                onClick={() => setMobileView('map')}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold ${
-                  mobileView === 'map' ? 'shadow-xs bg-white text-indigo-600' : 'text-gray-600'
-                }`}
-              >
-                <MapIcon className="h-3.5 w-3.5" />
-                <span>지도</span>
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* 지역 + 경력 필터 */}
-      {(initialData.regions.length > 0 || availableCareers.length > 0) && (
-        <div className="mb-5 flex flex-wrap items-center gap-1.5">
-          {initialData.regions.map((region) => (
-            <button
-              key={region}
-              type="button"
-              onClick={() => {
-                setSelectedRegion(selectedRegion === region ? null : region);
-                selectCompany(null);
-              }}
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
-                selectedRegion === region
-                  ? 'bg-slate-800 text-white'
-                  : 'border border-gray-200/80 bg-white text-gray-600 hover:border-slate-300'
-              }`}
-            >
-              <MapPin className="h-3 w-3" />
-              <span>{region}</span>
-            </button>
-          ))}
-
-          {initialData.regions.length > 0 && availableCareers.length > 0 && (
-            <span className="mx-1 hidden h-3.5 w-px bg-gray-200 sm:inline-block" aria-hidden />
-          )}
-
-          {availableCareers.map((career) => (
-            <button
-              key={career}
-              type="button"
-              onClick={() => setSelectedCareer(selectedCareer === career ? null : career)}
-              className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
-                selectedCareer === career
-                  ? 'bg-emerald-600 text-white'
-                  : 'border border-emerald-200/80 bg-emerald-50/50 text-emerald-700 hover:border-emerald-300'
-              }`}
-            >
-              {career}
-            </button>
-          ))}
-        </div>
-      )}
+      <JobsFilterBar
+        families={initialData.families}
+        regions={initialData.regions}
+        careers={availableCareers}
+        selectedFamily={selectedFamily}
+        selectedRegions={selectedRegions}
+        selectedCareers={selectedCareers}
+        companyCount={companyEntries.length}
+        jobCount={filteredByFacet.length}
+        hasSelectedCompany={Boolean(selectedEntry)}
+        mobileView={mobileView}
+        onSelectFamily={setSelectedFamily}
+        onChangeRegions={handleChangeRegions}
+        onChangeCareers={setSelectedCareers}
+        onResetFilters={resetFilters}
+        onChangeMobileView={setMobileView}
+      />
 
       {selectedEntry ? (
         /* 2단계: Master-Detail (좌측 공고 리스트 + 우측 공고 상세 패널 & 단일 기업 미니 지도) */
@@ -724,15 +626,12 @@ export default function JobsExplorer({
               companies={mapCompanies}
               selectedCompany={selectedCompany}
               hoveredCompany={hoveredCompany}
-              selectedRegion={selectedRegion}
+              selectedRegions={selectedRegions}
               onSelectCompany={(slug) => {
                 selectCompany(slug);
                 if (slug) setMobileView('list');
               }}
-              onSelectRegion={(region) => {
-                setSelectedRegion(region);
-                selectCompany(null);
-              }}
+              onToggleRegion={handleToggleRegion}
             />
           </aside>
         </div>
