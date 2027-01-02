@@ -15,6 +15,7 @@
 | 0007 | [열린국회정보 Open API 기반 발의 법률안 큐레이션 및 중립 요약 설계](0007-curation-assembly-bills-open-api.md) | Accepted | `curation`    |
 | 0008 | [테크 기업 엔지니어링 채용 큐레이션 및 지도 뷰 도입](0008-tech-jobs-curation-and-map.md) | Accepted | `curation`    |
 | 0009 | [테크 기업 채용 공고 기업 단위 병렬 수집과 트랜잭션 경계 분리](0009-tech-jobs-parallel-collection-and-transaction-boundary.md) | Accepted | `curation`    |
+| 0010 | [1Gi 컨테이너 환경의 JVM 힙 상한(MaxRAMPercentage) 50% 설정](0010-jvm-container-heap-sizing.md) | Accepted | `공통`        |
 
 ## 관리 원칙
 
