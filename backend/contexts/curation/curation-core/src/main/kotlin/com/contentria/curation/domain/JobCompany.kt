@@ -85,18 +85,26 @@ class JobCompany(
     @Column(name = "avg_salary_krw")
     var avgSalaryKrw: Long? = null,
 
+    @Column(name = "dart_audit_rcept_no", length = 20)
+    var dartAuditRceptNo: String? = null,
+
+    @Column(name = "dart_audit_report_name", length = 128)
+    var dartAuditReportName: String? = null,
+
     @Column(name = "financials_updated_at")
     var financialsUpdatedAt: Instant? = null,
 ) {
     fun updateFinancials(
         corpCode: String,
-        fiscalYear: Int,
+        fiscalYear: Int?,
         revenueKrw: Long?,
         prevRevenueKrw: Long?,
         operatingProfitKrw: Long?,
         netIncomeKrw: Long?,
         employeeCount: Int?,
         avgSalaryKrw: Long?,
+        auditRceptNo: String? = null,
+        auditReportName: String? = null,
         updatedAt: Instant,
     ) {
         this.dartCorpCode = corpCode
@@ -107,6 +115,8 @@ class JobCompany(
         this.netIncomeKrw = netIncomeKrw
         this.employeeCount = employeeCount
         this.avgSalaryKrw = avgSalaryKrw
+        this.dartAuditRceptNo = auditRceptNo
+        this.dartAuditReportName = auditReportName
         this.financialsUpdatedAt = updatedAt
     }
 

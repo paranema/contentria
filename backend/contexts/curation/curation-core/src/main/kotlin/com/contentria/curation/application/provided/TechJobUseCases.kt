@@ -37,13 +37,15 @@ data class TechTagCount(
 )
 
 data class CompanyFinancialsSummary(
-    val fiscalYear: Int,
-    val revenueKrw: Long?,
-    val revenueGrowthPct: Double?,
-    val operatingProfitKrw: Long?,
-    val netIncomeKrw: Long?,
-    val employeeCount: Int?,
-    val avgSalaryKrw: Long?,
+    val fiscalYear: Int? = null,
+    val revenueKrw: Long? = null,
+    val revenueGrowthPct: Double? = null,
+    val operatingProfitKrw: Long? = null,
+    val netIncomeKrw: Long? = null,
+    val employeeCount: Int? = null,
+    val avgSalaryKrw: Long? = null,
+    val auditReportUrl: String? = null,
+    val auditReportName: String? = null,
 )
 
 data class JobCompanySummary(

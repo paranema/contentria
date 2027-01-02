@@ -440,6 +440,8 @@ class TechJobService @Autowired constructor(
                 netIncomeKrw = fin.netIncomeKrw,
                 employeeCount = fin.employeeCount,
                 avgSalaryKrw = fin.avgSalaryKrw,
+                auditRceptNo = fin.auditRceptNo,
+                auditReportName = fin.auditReportName,
                 updatedAt = now,
             )
             updated.add(company)
@@ -453,16 +455,21 @@ class TechJobService @Autowired constructor(
     }
 
     private fun JobCompany.toFinancialsSummary(): CompanyFinancialsSummary? {
-        val year = fiscalYear ?: return null
-        if (revenueKrw == null && operatingProfitKrw == null && netIncomeKrw == null) return null
+        val hasNumeric = fiscalYear != null &&
+            (revenueKrw != null || operatingProfitKrw != null || netIncomeKrw != null)
+        val auditUrl = dartAuditRceptNo?.trim()?.takeIf(String::isNotEmpty)
+            ?.let { "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=$it" }
+        if (!hasNumeric && auditUrl == null) return null
         return CompanyFinancialsSummary(
-            fiscalYear = year,
+            fiscalYear = if (hasNumeric) fiscalYear else null,
             revenueKrw = revenueKrw,
             revenueGrowthPct = revenueGrowthPct(),
             operatingProfitKrw = operatingProfitKrw,
             netIncomeKrw = netIncomeKrw,
             employeeCount = employeeCount,
             avgSalaryKrw = avgSalaryKrw,
+            auditReportUrl = auditUrl,
+            auditReportName = dartAuditReportName,
         )
     }
 

@@ -96,13 +96,15 @@ export interface TechTagCount {
 }
 
 export interface CompanyFinancialsSummary {
-  fiscalYear: number;
+  fiscalYear?: number | null;
   revenueKrw?: number | null;
   revenueGrowthPct?: number | null;
   operatingProfitKrw?: number | null;
   netIncomeKrw?: number | null;
   employeeCount?: number | null;
   avgSalaryKrw?: number | null;
+  auditReportUrl?: string | null;
+  auditReportName?: string | null;
 }
 
 export interface JobCompanySummary {

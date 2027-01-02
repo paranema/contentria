@@ -37,13 +37,15 @@ interface CompanyFinancialsFetcher {
 
 data class FetchedCompanyFinancials(
     val corpCode: String,
-    val fiscalYear: Int,
-    val revenueKrw: Long?,
-    val prevRevenueKrw: Long?,
-    val operatingProfitKrw: Long?,
-    val netIncomeKrw: Long?,
-    val employeeCount: Int?,
-    val avgSalaryKrw: Long?,
+    val fiscalYear: Int? = null,
+    val revenueKrw: Long? = null,
+    val prevRevenueKrw: Long? = null,
+    val operatingProfitKrw: Long? = null,
+    val netIncomeKrw: Long? = null,
+    val employeeCount: Int? = null,
+    val avgSalaryKrw: Long? = null,
+    val auditRceptNo: String? = null,
+    val auditReportName: String? = null,
 )
 
 /** 채용 공고 JD 본문을 분석해 해결하는 문제·주요 역할·기대 경험·블로그 주제를 추출하는 포트입니다. */

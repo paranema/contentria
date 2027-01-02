@@ -92,4 +92,21 @@ class OpenDartCompanyFinancialsFetcherTest {
         assertThat(index["카카오페이"]?.stockCode).isEqualTo("377300")
         assertThat(index["무신사"]?.corpCode).isEqualTo("01112233")
     }
+
+    @Test
+    fun `비상장 외감법인의 공시 목록에서 연결감사보고서를 우선해 최신 감사보고서를 추출한다`() {
+        val json = """
+            {
+              "status": "000",
+              "list": [
+                {"rcept_no": "20260410000111", "report_nm": "감사보고서 (2025.12)"},
+                {"rcept_no": "20260410000222", "report_nm": "연결감사보고서 (2025.12)"}
+              ]
+            }
+        """.trimIndent()
+
+        val parsed = fetcher.parseAuditReportListJson(json)!!
+        assertThat(parsed.rceptNo).isEqualTo("20260410000222")
+        assertThat(parsed.reportName).isEqualTo("연결감사보고서 (2025.12)")
+    }
 }
