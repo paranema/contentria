@@ -1,5 +1,6 @@
 package com.contentria.curation.adapter.required.dart
 
+import com.contentria.curation.adapter.required.http.CurationHttpClients
 import com.contentria.curation.application.required.CompanyFinancialsFetcher
 import com.contentria.curation.application.required.FetchedCompanyFinancials
 import com.contentria.curation.config.CurationProperties
@@ -10,6 +11,7 @@ import org.springframework.web.client.RestClient
 import tools.jackson.databind.ObjectMapper
 import java.io.ByteArrayInputStream
 import java.time.Clock
+import java.time.Duration
 import java.time.Year
 import java.time.ZoneId
 import java.util.zip.ZipInputStream
@@ -30,7 +32,10 @@ class OpenDartCompanyFinancialsFetcher(
 
     private val log = LoggerFactory.getLogger(javaClass)
 
-    private val client: RestClient = RestClient.builder()
+    private val client: RestClient = CurationHttpClients.restClientBuilder(
+        connectTimeout = Duration.ofSeconds(10),
+        readTimeout = Duration.ofSeconds(30),
+    )
         .baseUrl(properties.dart.baseUrl)
         .build()
 

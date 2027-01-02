@@ -1,5 +1,6 @@
 package com.contentria.curation.adapter.required.jobs
 
+import com.contentria.curation.adapter.required.http.CurationHttpClients
 import com.contentria.curation.application.required.FetchedTechJob
 import com.contentria.curation.application.required.TechJobFetcher
 import com.contentria.curation.domain.AtsType
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Component
 import org.springframework.web.client.RestClient
 import tools.jackson.databind.ObjectMapper
 import java.net.URI
+import java.time.Duration
 import java.time.Instant
 import java.time.OffsetDateTime
 
@@ -26,7 +28,10 @@ class PublicAtsJobFetcher(
 
     private val log = LoggerFactory.getLogger(javaClass)
 
-    private val client: RestClient = RestClient.builder()
+    private val client: RestClient = CurationHttpClients.restClientBuilder(
+        connectTimeout = Duration.ofSeconds(10),
+        readTimeout = Duration.ofSeconds(25),
+    )
         .defaultHeader(HttpHeaders.USER_AGENT, USER_AGENT)
         .build()
 

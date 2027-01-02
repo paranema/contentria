@@ -1,11 +1,13 @@
 package com.contentria.curation.adapter.required.github
 
+import com.contentria.curation.adapter.required.http.CurationHttpClients
 import com.contentria.curation.application.required.GithubReadmeFetcher
 import com.contentria.curation.config.CurationProperties
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpHeaders
 import org.springframework.stereotype.Component
 import org.springframework.web.client.RestClient
+import java.time.Duration
 
 /**
  * GitHub 공식 README API(`application/vnd.github.raw+json`)로 저장소 README 원문을 조회해
@@ -18,7 +20,10 @@ class HttpGithubReadmeFetcher(
 
     private val log = LoggerFactory.getLogger(javaClass)
 
-    private val client: RestClient = RestClient.builder()
+    private val client: RestClient = CurationHttpClients.restClientBuilder(
+        connectTimeout = Duration.ofSeconds(5),
+        readTimeout = Duration.ofSeconds(15),
+    )
         .baseUrl(properties.github.apiBaseUrl)
         .defaultHeader(HttpHeaders.USER_AGENT, "Contentria-Curation-Bot/1.0")
         .defaultHeader(HttpHeaders.ACCEPT, "application/vnd.github.raw+json")

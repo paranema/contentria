@@ -1,5 +1,6 @@
 package com.contentria.curation.adapter.required.policy
 
+import com.contentria.curation.adapter.required.http.CurationHttpClients
 import com.contentria.curation.application.required.FetchedPolicyNews
 import com.contentria.curation.application.required.PolicyNewsFetcher
 import com.contentria.curation.config.CurationProperties
@@ -12,6 +13,7 @@ import org.springframework.web.client.RestClient
 import java.net.URI
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -29,7 +31,10 @@ class DataGoKrPolicyNewsFetcher(
 
     private val log = LoggerFactory.getLogger(javaClass)
 
-    private val client: RestClient = RestClient.builder()
+    private val client: RestClient = CurationHttpClients.restClientBuilder(
+        connectTimeout = Duration.ofSeconds(10),
+        readTimeout = Duration.ofSeconds(20),
+    )
         .defaultHeader(HttpHeaders.USER_AGENT, USER_AGENT)
         .build()
 
