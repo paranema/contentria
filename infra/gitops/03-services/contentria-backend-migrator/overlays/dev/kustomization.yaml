@@ -8,4 +8,4 @@ namespace: contentria
 
 images:
   - name: ghcr.io/paranema/contentria-migrator
-    newTag: sha-f1a79beca0c0
+    newTag: sha-45b0b298a0e3
