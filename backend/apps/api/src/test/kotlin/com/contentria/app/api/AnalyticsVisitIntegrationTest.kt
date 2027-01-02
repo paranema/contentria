@@ -110,6 +110,31 @@ class AnalyticsVisitIntegrationTest : ApiIntegrationTest() {
         assertThat(reader.post("/analytics/visits", """{"postId":"x"}""").field("code")).isEqualTo("INVALID_REQUEST")
     }
 
+    @Test
+    @DisplayName("관리자 계정의 방문은 플랫폼 메뉴와 타인 블로그·게시글 조회수 집계에서 모두 제외된다")
+    fun `admin visits are excluded from platform and blog analytics`() {
+        val blog = blogger()
+        val post = publish(blog)
+        val admin = signInOrSignUpSeedAdmin()
+        val member = TestBrowser(port).also { it.signUpAsNewMember(codes) }
+
+        val platformBefore = platformVisitsOf("jobs")
+
+        assertThat(visitPlatform(admin, "jobs").statusCode()).isEqualTo(204)
+        assertThat(visit(admin, blog.id, null).statusCode()).isEqualTo(204)
+        assertThat(visit(admin, blog.id, post).statusCode()).isEqualTo(204)
+
+        assertThat(platformVisitsOf("jobs")).isEqualTo(platformBefore)
+        assertThat(visitsTo(blog.id, null)).isZero()
+        assertThat(visitsTo(blog.id, post)).isZero()
+
+        assertThat(visitPlatform(member, "jobs", userAgent = "Member Browser/1.0").statusCode()).isEqualTo(204)
+        assertThat(visit(member, blog.id, post, userAgent = "Member Browser/1.0").statusCode()).isEqualTo(204)
+
+        assertThat(platformVisitsOf("jobs")).isEqualTo(platformBefore + 1)
+        assertThat(visitsTo(blog.id, post)).isEqualTo(1)
+    }
+
     private class Blog(val owner: TestBrowser, val slug: String, val id: UUID)
 
     private fun blogger(): Blog {
@@ -134,6 +159,36 @@ class AnalyticsVisitIntegrationTest : ApiIntegrationTest() {
             """{"blogId":"$blogId","postId":${postId?.let { "\"$it\"" } ?: "null"},"referrer":${referrer?.let { "\"$it\"" } ?: "null"}}""",
             mapOf("User-Agent" to userAgent),
         )
+
+    private fun visitPlatform(browser: TestBrowser, pageKey: String, referrer: String? = null, userAgent: String = "Reader Browser/1.0") =
+        browser.post(
+            "/analytics/visits",
+            """{"pageKey":"$pageKey","referrer":${referrer?.let { "\"$it\"" } ?: "null"}}""",
+            mapOf("User-Agent" to userAgent),
+        )
+
+    private fun platformVisitsOf(pageKey: String): Long =
+        ApiTestEnvironment.row("select count(*) as n from analytics.platform_page_visits where page_key = ?", pageKey)!!["n"] as Long
+
+    private fun signInOrSignUpSeedAdmin(): TestBrowser {
+        val browser = TestBrowser(port)
+        val email = ApiTestEnvironment.SEED_ADMIN_EMAIL
+        val exists = ApiTestEnvironment.row("select id from member.accounts where email = ?", email) != null
+        if (!exists) {
+            browser.signUpAsNewMember(codes, email)
+            return browser
+        }
+        val attemptId = browser.post(
+            "/auth/login/code/start",
+            """{"email":"$email","recaptchaV3Token":"${FakeHumanVerifier.HUMAN}"}""",
+        ).field("attemptId")
+        val completed = browser.post(
+            "/auth/login/code/complete",
+            """{"attemptId":"$attemptId","code":"${codes.lastCodeFor(email)}"}""",
+        )
+        check(completed.statusCode() == 200) { "Code login failed: ${completed.body()}" }
+        return browser
+    }
 
     private fun visitsTo(blogId: UUID, postId: UUID?): Long {
         val row = if (postId == null) {
