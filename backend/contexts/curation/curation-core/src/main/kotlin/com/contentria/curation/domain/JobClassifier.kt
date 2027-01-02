@@ -225,6 +225,8 @@ object JobClassifier {
     private val MOBILE_REGEX = Regex("\\b(ios|android|flutter)\\b", RegexOption.IGNORE_CASE)
     private val QA_REGEX = Regex("\\b(qa|sdet)\\b", RegexOption.IGNORE_CASE)
     private val BACKEND_REGEX = Regex("\\b(backend|back-end|dba)\\b", RegexOption.IGNORE_CASE)
+    private val EMBEDDED_REGEX = Regex("\\b(firmware|embedded|rtos|bsp|robotics)\\b", RegexOption.IGNORE_CASE)
+    private val HARDWARE_REGEX = Regex("\\b(hardware|fpga|rtl|asic|soc|silicon|pcb|vlsi)\\b", RegexOption.IGNORE_CASE)
 
     fun classifyJobFamily(title: String, department: String = ""): String {
         val titleLower = title.lowercase()
@@ -237,6 +239,10 @@ object JobClassifier {
                 "프론트엔드"
             MOBILE_REGEX.containsMatchIn(titleLower) || containsAny(titleLower, "mobile", "react native", "모바일", "안드로이드") ->
                 "모바일"
+            EMBEDDED_REGEX.containsMatchIn(titleLower) || containsAny(titleLower, "펌웨어", "임베디드", "로보틱스", "자율주행", "device driver") ->
+                "임베디드"
+            HARDWARE_REGEX.containsMatchIn(titleLower) || containsAny(titleLower, "하드웨어", "반도체", "회로") ->
+                "하드웨어"
             AI_ML_REGEX.containsMatchIn(text) || containsAny(text, "machine learning", "deep learning", "research scientist", "applied scientist", "머신러닝", "인공지능", "딥러닝", "모델링", "compiler") ->
                 "AI"
             containsAny(text, "data engineer", "data scientist", "analytics", "data platform", "데이터", "분석") ->
@@ -245,6 +251,10 @@ object JobClassifier {
                 "프론트엔드"
             MOBILE_REGEX.containsMatchIn(text) || containsAny(text, "mobile", "react native", "모바일", "안드로이드") ->
                 "모바일"
+            EMBEDDED_REGEX.containsMatchIn(text) || containsAny(text, "펌웨어", "임베디드", "로보틱스", "자율주행", "device driver") ->
+                "임베디드"
+            HARDWARE_REGEX.containsMatchIn(text) || containsAny(text, "하드웨어", "반도체", "회로") ->
+                "하드웨어"
             INFRA_REGEX.containsMatchIn(text) || containsAny(text, "infra", "cloud", "kubernetes", "network", "site reliability", "platform engineer", "인프라", "클라우드", "데브옵스", "시스템 엔지니어") ->
                 "인프라"
             containsAny(text, "security", "secops", "appsec", "infosec", "보안") ->
@@ -253,7 +263,7 @@ object JobClassifier {
                 "QA"
             BACKEND_REGEX.containsMatchIn(text) || containsAny(text, "server", "distributed", "database", "백엔드", "서버") ->
                 "백엔드"
-            else -> "엔지니어링"
+            else -> "기타"
         }
     }
 

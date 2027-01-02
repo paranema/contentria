@@ -91,4 +91,14 @@ class JobClassifierTest {
         assertThat(JobClassifier.extractCareerInfo("Software Engineer, New Grad"))
             .isEqualTo(JobClassifier.CareerInfo("신입", "신입"))
     }
+
+    @Test
+    fun `임베디드·하드웨어 직군을 단일 관심사로 분리하고 나머지 일반 개발 직군은 기타로 분류한다`() {
+        assertThat(JobClassifier.classifyJobFamily("Firmware Engineer - BIST FW Development")).isEqualTo("임베디드")
+        assertThat(JobClassifier.classifyJobFamily("Embedded Software Engineer (RTOS)")).isEqualTo("임베디드")
+        assertThat(JobClassifier.classifyJobFamily("RTL Design Engineer (NPU)")).isEqualTo("하드웨어")
+        assertThat(JobClassifier.classifyJobFamily("ASIC Verification Engineer")).isEqualTo("하드웨어")
+        assertThat(JobClassifier.classifyJobFamily("Software Engineer")).isEqualTo("기타")
+        assertThat(JobClassifier.classifyJobFamily("Solutions Architect")).isEqualTo("기타")
+    }
 }
