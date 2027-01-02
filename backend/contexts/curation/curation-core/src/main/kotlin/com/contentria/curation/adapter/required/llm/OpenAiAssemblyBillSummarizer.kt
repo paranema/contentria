@@ -3,36 +3,20 @@ package com.contentria.curation.adapter.required.llm
 import com.contentria.curation.application.required.AssemblyBillSummarizer
 import com.contentria.curation.application.required.AssemblyBillSummaryResult
 import com.contentria.curation.application.required.AssemblyBillSummaryTarget
-import com.contentria.curation.config.CurationProperties
 import com.contentria.curation.domain.AssemblyBillEntry
-import org.slf4j.LoggerFactory
-import org.springframework.http.HttpHeaders
-import org.springframework.http.MediaType
 import org.springframework.stereotype.Component
-import org.springframework.web.client.RestClient
-import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.JsonNode
 
 /**
  * 국회 발의 법률안을 일반 국민이 이해하기 쉬운 중립적 2~3줄 요약과 분야 카테고리로 정리하는 어댑터입니다.
  */
 @Component
 class OpenAiAssemblyBillSummarizer(
-    private val properties: CurationProperties,
-    private val objectMapper: ObjectMapper,
+    private val chatClient: OpenAiChatClient,
 ) : AssemblyBillSummarizer {
 
-    private val log = LoggerFactory.getLogger(javaClass)
-
-    private val client: RestClient by lazy {
-        RestClient.builder()
-            .baseUrl(properties.llm.baseUrl.trimEnd('/'))
-            .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer ${properties.llm.apiKey}")
-            .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-            .build()
-    }
-
     override fun summarize(target: AssemblyBillSummaryTarget): AssemblyBillSummaryResult? {
-        if (properties.llm.apiKey.isBlank()) {
+        if (!chatClient.isEnabled()) {
             return null
         }
 
@@ -46,54 +30,30 @@ class OpenAiAssemblyBillSummarizer(
             }
         }
 
-        val requestBody = mapOf(
-            "model" to properties.llm.model,
-            "response_format" to mapOf("type" to "json_object"),
-            "messages" to listOf(
-                mapOf("role" to "system", "content" to SYSTEM_PROMPT),
-                mapOf("role" to "user", "content" to userPrompt),
-            ),
-        )
-
-        val responseBody = client.post()
-            .uri("/chat/completions")
-            .body(requestBody)
-            .retrieve()
-            .body(String::class.java)
-            ?: return null
-
-        return parseCompletionJson(responseBody)
+        val payload = chatClient.completeJson(SYSTEM_PROMPT, userPrompt) ?: return null
+        return parsePayload(payload)
     }
 
-    internal fun parseCompletionJson(responseBody: String): AssemblyBillSummaryResult? =
-        try {
-            val root = objectMapper.readTree(responseBody)
-            val content = root.path("choices").path(0).path("message").path("content").asText("")
-            if (content.isBlank()) return null
+    internal fun parsePayload(payload: JsonNode): AssemblyBillSummaryResult? {
+        val summaryKo = payload.path("summaryKo").asText("").trim()
+        if (summaryKo.isBlank()) return null
 
-            val payload = objectMapper.readTree(content)
-            val summaryKo = payload.path("summaryKo").asText("").trim()
-            if (summaryKo.isBlank()) return null
-
-            val easyTitle = payload.path("easyTitle").asText("").trim().takeIf(String::isNotEmpty)
-            val category = AssemblyBillEntry.normalizeCategory(payload.path("category").asText(""))
-            val tagsNode = payload.path("tags")
-            val tags = if (tagsNode.isArray) {
-                tagsNode.mapNotNull { it.asText("").trim().takeIf(String::isNotEmpty) }.take(3)
-            } else {
-                emptyList()
-            }
-
-            AssemblyBillSummaryResult(
-                easyTitle = easyTitle,
-                summaryKo = summaryKo,
-                category = category,
-                tags = tags,
-            )
-        } catch (ex: Exception) {
-            log.warn("Failed to parse LLM assembly bill summary response: {}", ex.message)
-            null
+        val easyTitle = payload.path("easyTitle").asText("").trim().takeIf(String::isNotEmpty)
+        val category = AssemblyBillEntry.normalizeCategory(payload.path("category").asText(""))
+        val tagsNode = payload.path("tags")
+        val tags = if (tagsNode.isArray) {
+            tagsNode.mapNotNull { it.asText("").trim().takeIf(String::isNotEmpty) }.take(3)
+        } else {
+            emptyList()
         }
+
+        return AssemblyBillSummaryResult(
+            easyTitle = easyTitle,
+            summaryKo = summaryKo,
+            category = category,
+            tags = tags,
+        )
+    }
 
     companion object {
         private val SYSTEM_PROMPT = """

@@ -1,5 +1,6 @@
 package com.contentria.curation.adapter.required.hackernews
 
+import com.contentria.curation.adapter.required.http.CurationHttpClients
 import com.contentria.curation.application.required.FetchedHackerNewsStory
 import com.contentria.curation.application.required.HackerNewsFetcher
 import org.slf4j.LoggerFactory
@@ -8,6 +9,7 @@ import org.springframework.stereotype.Component
 import org.springframework.web.client.RestClient
 import tools.jackson.databind.ObjectMapper
 import java.net.URI
+import java.time.Duration
 import java.time.Instant
 
 /**
@@ -21,7 +23,10 @@ class HttpHackerNewsFetcher(
 
     private val log = LoggerFactory.getLogger(javaClass)
 
-    private val client: RestClient = RestClient.builder()
+    private val client: RestClient = CurationHttpClients.restClientBuilder(
+        connectTimeout = Duration.ofSeconds(5),
+        readTimeout = Duration.ofSeconds(15),
+    )
         .baseUrl(BASE_URL)
         .defaultHeader(HttpHeaders.USER_AGENT, USER_AGENT)
         .build()

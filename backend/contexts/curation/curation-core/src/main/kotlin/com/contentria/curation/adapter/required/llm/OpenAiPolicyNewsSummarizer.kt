@@ -3,36 +3,20 @@ package com.contentria.curation.adapter.required.llm
 import com.contentria.curation.application.required.PolicyNewsSummarizer
 import com.contentria.curation.application.required.PolicyNewsSummaryResult
 import com.contentria.curation.application.required.PolicyNewsSummaryTarget
-import com.contentria.curation.config.CurationProperties
 import com.contentria.curation.domain.PolicyNewsEntry
-import org.slf4j.LoggerFactory
-import org.springframework.http.HttpHeaders
-import org.springframework.http.MediaType
 import org.springframework.stereotype.Component
-import org.springframework.web.client.RestClient
-import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.JsonNode
 
 /**
  * 대한민국 정책브리핑 공식 발표 내용을 중립적·객관적 2~3줄 핵심 요약과 분야 카테고리로 정리하는 어댑터입니다.
  */
 @Component
 class OpenAiPolicyNewsSummarizer(
-    private val properties: CurationProperties,
-    private val objectMapper: ObjectMapper,
+    private val chatClient: OpenAiChatClient,
 ) : PolicyNewsSummarizer {
 
-    private val log = LoggerFactory.getLogger(javaClass)
-
-    private val client: RestClient by lazy {
-        RestClient.builder()
-            .baseUrl(properties.llm.baseUrl.trimEnd('/'))
-            .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer ${properties.llm.apiKey}")
-            .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-            .build()
-    }
-
     override fun summarize(target: PolicyNewsSummaryTarget): PolicyNewsSummaryResult? {
-        if (properties.llm.apiKey.isBlank()) {
+        if (!chatClient.isEnabled()) {
             return null
         }
 
@@ -45,52 +29,28 @@ class OpenAiPolicyNewsSummarizer(
             }
         }
 
-        val requestBody = mapOf(
-            "model" to properties.llm.model,
-            "response_format" to mapOf("type" to "json_object"),
-            "messages" to listOf(
-                mapOf("role" to "system", "content" to SYSTEM_PROMPT),
-                mapOf("role" to "user", "content" to userPrompt),
-            ),
-        )
-
-        val responseBody = client.post()
-            .uri("/chat/completions")
-            .body(requestBody)
-            .retrieve()
-            .body(String::class.java)
-            ?: return null
-
-        return parseCompletionJson(responseBody)
+        val payload = chatClient.completeJson(SYSTEM_PROMPT, userPrompt) ?: return null
+        return parsePayload(payload)
     }
 
-    internal fun parseCompletionJson(responseBody: String): PolicyNewsSummaryResult? =
-        try {
-            val root = objectMapper.readTree(responseBody)
-            val content = root.path("choices").path(0).path("message").path("content").asText("")
-            if (content.isBlank()) return null
+    internal fun parsePayload(payload: JsonNode): PolicyNewsSummaryResult? {
+        val summaryKo = payload.path("summaryKo").asText("").trim()
+        if (summaryKo.isBlank()) return null
 
-            val payload = objectMapper.readTree(content)
-            val summaryKo = payload.path("summaryKo").asText("").trim()
-            if (summaryKo.isBlank()) return null
-
-            val category = PolicyNewsEntry.normalizeCategory(payload.path("category").asText(""))
-            val tagsNode = payload.path("tags")
-            val tags = if (tagsNode.isArray) {
-                tagsNode.mapNotNull { it.asText("").trim().takeIf(String::isNotEmpty) }.take(3)
-            } else {
-                emptyList()
-            }
-
-            PolicyNewsSummaryResult(
-                summaryKo = summaryKo,
-                category = category,
-                tags = tags,
-            )
-        } catch (ex: Exception) {
-            log.warn("Failed to parse LLM policy news summary response: {}", ex.message)
-            null
+        val category = PolicyNewsEntry.normalizeCategory(payload.path("category").asText(""))
+        val tagsNode = payload.path("tags")
+        val tags = if (tagsNode.isArray) {
+            tagsNode.mapNotNull { it.asText("").trim().takeIf(String::isNotEmpty) }.take(3)
+        } else {
+            emptyList()
         }
+
+        return PolicyNewsSummaryResult(
+            summaryKo = summaryKo,
+            category = category,
+            tags = tags,
+        )
+    }
 
     companion object {
         private val SYSTEM_PROMPT = """

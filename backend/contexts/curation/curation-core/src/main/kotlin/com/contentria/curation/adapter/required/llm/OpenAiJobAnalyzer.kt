@@ -3,13 +3,9 @@ package com.contentria.curation.adapter.required.llm
 import com.contentria.curation.application.required.TechJobAnalysisResult
 import com.contentria.curation.application.required.TechJobAnalysisTarget
 import com.contentria.curation.application.required.TechJobAnalyzer
-import com.contentria.curation.config.CurationProperties
 import org.slf4j.LoggerFactory
-import org.springframework.http.HttpHeaders
-import org.springframework.http.MediaType
 import org.springframework.stereotype.Component
-import org.springframework.web.client.RestClient
-import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.JsonNode
 
 /**
  * OpenAI 호환 Chat Completions API를 호출해 채용 공고 JD 본문에서
@@ -17,22 +13,13 @@ import tools.jackson.databind.ObjectMapper
  */
 @Component
 class OpenAiJobAnalyzer(
-    private val properties: CurationProperties,
-    private val objectMapper: ObjectMapper,
+    private val chatClient: OpenAiChatClient,
 ) : TechJobAnalyzer {
 
     private val log = LoggerFactory.getLogger(javaClass)
 
-    private val client: RestClient by lazy {
-        RestClient.builder()
-            .baseUrl(properties.llm.baseUrl.trimEnd('/'))
-            .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer ${properties.llm.apiKey}")
-            .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-            .build()
-    }
-
     override fun analyze(target: TechJobAnalysisTarget): TechJobAnalysisResult? {
-        if (properties.llm.apiKey.isBlank() || target.descriptionText.isBlank()) {
+        if (!chatClient.isEnabled() || target.descriptionText.isBlank()) {
             return null
         }
 
@@ -44,64 +31,39 @@ class OpenAiJobAnalyzer(
             appendLine(target.descriptionText.take(MAX_JD_CHARS))
         }
 
-        val requestBody = mapOf(
-            "model" to properties.llm.model,
-            "response_format" to mapOf("type" to "json_object"),
-            "messages" to listOf(
-                mapOf("role" to "system", "content" to SYSTEM_PROMPT),
-                mapOf("role" to "user", "content" to userPrompt),
-            ),
-        )
-
         return try {
-            val responseBody = client.post()
-                .uri("/chat/completions")
-                .body(requestBody)
-                .retrieve()
-                .body(ByteArray::class.java)
-                ?.toString(Charsets.UTF_8)
-                ?: return null
-            parseCompletionJson(responseBody)
+            val payload = chatClient.completeJson(SYSTEM_PROMPT, userPrompt) ?: return null
+            parsePayload(payload)
         } catch (ex: Exception) {
             log.warn("Failed to analyze JD for {} - {}: {}", target.companyName, target.title, ex.message)
             null
         }
     }
 
-    internal fun parseCompletionJson(responseBody: String): TechJobAnalysisResult? {
-        return try {
-            val root = objectMapper.readTree(responseBody)
-            val content = root.path("choices").path(0).path("message").path("content").asText("")
-            if (content.isBlank()) return null
+    internal fun parsePayload(payload: JsonNode): TechJobAnalysisResult? {
+        val problemKo = payload.path("problemKo").asText("").trim()
+        if (problemKo.isBlank()) return null
 
-            val payload = objectMapper.readTree(content)
-            val problemKo = payload.path("problemKo").asText("").trim()
-            if (problemKo.isBlank()) return null
-
-            val roleKo = payload.path("roleKo").asText("").trim().takeIf(String::isNotEmpty)
-            val expNode = payload.path("expectations")
-            val expectations = if (expNode.isArray) {
-                expNode.mapNotNull { it.asText("").trim().takeIf(String::isNotEmpty) }.take(3)
-            } else {
-                emptyList()
-            }
-            val blogTopicKo = payload.path("blogTopicKo").asText("").trim().takeIf(String::isNotEmpty)
-            val rawCareerLevel = payload.path("careerLevel").asText("").trim()
-            val careerLevel = rawCareerLevel.takeIf { it in ALLOWED_CAREER_LEVELS }
-            val careerLabel = payload.path("careerLabel").asText("").trim().takeIf(String::isNotEmpty)
-
-            TechJobAnalysisResult(
-                problemKo = problemKo,
-                roleKo = roleKo,
-                expectations = expectations,
-                blogTopicKo = blogTopicKo,
-                careerLevel = careerLevel,
-                careerLabel = careerLabel,
-            )
-        } catch (ex: Exception) {
-            log.warn("Failed to parse LLM job analysis response: {}", ex.message)
-            null
+        val roleKo = payload.path("roleKo").asText("").trim().takeIf(String::isNotEmpty)
+        val expNode = payload.path("expectations")
+        val expectations = if (expNode.isArray) {
+            expNode.mapNotNull { it.asText("").trim().takeIf(String::isNotEmpty) }.take(3)
+        } else {
+            emptyList()
         }
+        val blogTopicKo = payload.path("blogTopicKo").asText("").trim().takeIf(String::isNotEmpty)
+        val rawCareerLevel = payload.path("careerLevel").asText("").trim()
+        val careerLevel = rawCareerLevel.takeIf { it in ALLOWED_CAREER_LEVELS }
+        val careerLabel = payload.path("careerLabel").asText("").trim().takeIf(String::isNotEmpty)
+
+        return TechJobAnalysisResult(
+            problemKo = problemKo,
+            roleKo = roleKo,
+            expectations = expectations,
+            blogTopicKo = blogTopicKo,
+            careerLevel = careerLevel,
+            careerLabel = careerLabel,
+        )
     }
 
     companion object {

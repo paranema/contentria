@@ -3,14 +3,9 @@ package com.contentria.curation.adapter.required.llm
 import com.contentria.curation.application.required.NewsSummarizer
 import com.contentria.curation.application.required.NewsSummaryResult
 import com.contentria.curation.application.required.NewsSummaryTarget
-import com.contentria.curation.config.CurationProperties
 import com.contentria.curation.domain.HackerNewsEntry
-import org.slf4j.LoggerFactory
-import org.springframework.http.HttpHeaders
-import org.springframework.http.MediaType
 import org.springframework.stereotype.Component
-import org.springframework.web.client.RestClient
-import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.JsonNode
 
 /**
  * OpenAI 호환 Chat Completions API를 호출해 영문 개발 뉴스를 한국어 제목·2~3줄 요약·카테고리·태그로 정리합니다.
@@ -18,22 +13,11 @@ import tools.jackson.databind.ObjectMapper
  */
 @Component
 class OpenAiNewsSummarizer(
-    private val properties: CurationProperties,
-    private val objectMapper: ObjectMapper,
+    private val chatClient: OpenAiChatClient,
 ) : NewsSummarizer {
 
-    private val log = LoggerFactory.getLogger(javaClass)
-
-    private val client: RestClient by lazy {
-        RestClient.builder()
-            .baseUrl(properties.llm.baseUrl.trimEnd('/'))
-            .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer ${properties.llm.apiKey}")
-            .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-            .build()
-    }
-
     override fun summarize(target: NewsSummaryTarget): NewsSummaryResult? {
-        if (properties.llm.apiKey.isBlank()) {
+        if (!chatClient.isEnabled()) {
             return null
         }
 
@@ -45,54 +29,30 @@ class OpenAiNewsSummarizer(
             }
         }
 
-        val requestBody = mapOf(
-            "model" to properties.llm.model,
-            "response_format" to mapOf("type" to "json_object"),
-            "messages" to listOf(
-                mapOf("role" to "system", "content" to SYSTEM_PROMPT),
-                mapOf("role" to "user", "content" to userPrompt),
-            ),
-        )
-
-        val responseBody = client.post()
-            .uri("/chat/completions")
-            .body(requestBody)
-            .retrieve()
-            .body(String::class.java)
-            ?: return null
-
-        return parseCompletionJson(responseBody)
+        val payload = chatClient.completeJson(SYSTEM_PROMPT, userPrompt) ?: return null
+        return parsePayload(payload)
     }
 
-    internal fun parseCompletionJson(responseBody: String): NewsSummaryResult? =
-        try {
-            val root = objectMapper.readTree(responseBody)
-            val content = root.path("choices").path(0).path("message").path("content").asText("")
-            if (content.isBlank()) return null
+    internal fun parsePayload(payload: JsonNode): NewsSummaryResult? {
+        val titleKo = payload.path("titleKo").asText("").trim()
+        val summaryKo = payload.path("summaryKo").asText("").trim()
+        if (titleKo.isBlank() || summaryKo.isBlank()) return null
 
-            val payload = objectMapper.readTree(content)
-            val titleKo = payload.path("titleKo").asText("").trim()
-            val summaryKo = payload.path("summaryKo").asText("").trim()
-            if (titleKo.isBlank() || summaryKo.isBlank()) return null
-
-            val category = HackerNewsEntry.normalizeCategory(payload.path("category").asText(""))
-            val tagsNode = payload.path("tags")
-            val tags = if (tagsNode.isArray) {
-                tagsNode.mapNotNull { it.asText("").trim().takeIf(String::isNotEmpty) }.take(3)
-            } else {
-                emptyList()
-            }
-
-            NewsSummaryResult(
-                titleKo = titleKo,
-                summaryKo = summaryKo,
-                category = category,
-                tags = tags,
-            )
-        } catch (ex: Exception) {
-            log.warn("Failed to parse LLM news summary response: {}", ex.message)
-            null
+        val category = HackerNewsEntry.normalizeCategory(payload.path("category").asText(""))
+        val tagsNode = payload.path("tags")
+        val tags = if (tagsNode.isArray) {
+            tagsNode.mapNotNull { it.asText("").trim().takeIf(String::isNotEmpty) }.take(3)
+        } else {
+            emptyList()
         }
+
+        return NewsSummaryResult(
+            titleKo = titleKo,
+            summaryKo = summaryKo,
+            category = category,
+            tags = tags,
+        )
+    }
 
     companion object {
         private val SYSTEM_PROMPT = """

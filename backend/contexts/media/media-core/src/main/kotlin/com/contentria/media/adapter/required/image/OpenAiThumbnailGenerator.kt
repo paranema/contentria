@@ -5,9 +5,12 @@ import com.contentria.media.config.MediaProperties
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
+import org.springframework.http.client.JdkClientHttpRequestFactory
 import org.springframework.stereotype.Component
 import org.springframework.web.client.RestClient
 import tools.jackson.databind.ObjectMapper
+import java.net.http.HttpClient
+import java.time.Duration
 import java.util.Base64
 import java.util.concurrent.ThreadLocalRandom
 
@@ -24,14 +27,31 @@ class OpenAiThumbnailGenerator(
     private val log = LoggerFactory.getLogger(javaClass)
 
     private val client: RestClient by lazy {
-        RestClient.builder()
+        restClientBuilder(
+            connectTimeout = Duration.ofSeconds(10),
+            readTimeout = Duration.ofSeconds(60),
+        )
             .baseUrl(properties.thumbnailAi.baseUrl.trimEnd('/'))
             .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer ${properties.thumbnailAi.apiKey}")
             .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
             .build()
     }
 
-    private val downloadClient: RestClient = RestClient.builder().build()
+    private val downloadClient: RestClient = restClientBuilder(
+        connectTimeout = Duration.ofSeconds(10),
+        readTimeout = Duration.ofSeconds(30),
+    ).build()
+
+    private fun restClientBuilder(connectTimeout: Duration, readTimeout: Duration): RestClient.Builder {
+        val httpClient = HttpClient.newBuilder()
+            .connectTimeout(connectTimeout)
+            .followRedirects(HttpClient.Redirect.NORMAL)
+            .build()
+        val requestFactory = JdkClientHttpRequestFactory(httpClient).apply {
+            setReadTimeout(readTimeout)
+        }
+        return RestClient.builder().requestFactory(requestFactory)
+    }
 
     override val isEnabled: Boolean
         get() = properties.thumbnailAi.apiKey.isNotBlank()

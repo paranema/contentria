@@ -3,8 +3,11 @@ package com.contentria.notification.infra.push
 import com.contentria.notification.config.NotificationProperties
 import org.slf4j.LoggerFactory
 import org.springframework.http.MediaType
+import org.springframework.http.client.JdkClientHttpRequestFactory
 import org.springframework.stereotype.Component
 import org.springframework.web.client.RestClient
+import java.net.http.HttpClient
+import java.time.Duration
 
 data class ExpoPushMessage(
     val to: String,
@@ -24,7 +27,18 @@ class ExpoPushClient(
 ) {
 
     private val log = LoggerFactory.getLogger(javaClass)
-    private val restClient = RestClient.create()
+    private val restClient: RestClient = RestClient.builder()
+        .requestFactory(
+            JdkClientHttpRequestFactory(
+                HttpClient.newBuilder()
+                    .connectTimeout(Duration.ofSeconds(5))
+                    .followRedirects(HttpClient.Redirect.NORMAL)
+                    .build(),
+            ).apply {
+                setReadTimeout(Duration.ofSeconds(15))
+            },
+        )
+        .build()
 
     fun send(messages: List<ExpoPushMessage>): Set<String> {
         if (!properties.push.enabled || messages.isEmpty()) return emptySet()

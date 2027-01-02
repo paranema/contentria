@@ -3,13 +3,8 @@ package com.contentria.curation.adapter.required.llm
 import com.contentria.curation.application.required.RepoSummarizer
 import com.contentria.curation.application.required.RepoSummaryResult
 import com.contentria.curation.application.required.RepoSummaryTarget
-import com.contentria.curation.config.CurationProperties
-import org.slf4j.LoggerFactory
-import org.springframework.http.HttpHeaders
-import org.springframework.http.MediaType
 import org.springframework.stereotype.Component
-import org.springframework.web.client.RestClient
-import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.JsonNode
 
 /**
  * OpenAI 호환 Chat Completions API를 호출해 GitHub 저장소를 한국어 2~3줄로 요약하는 어댑터입니다.
@@ -17,22 +12,11 @@ import tools.jackson.databind.ObjectMapper
  */
 @Component
 class OpenAiRepoSummarizer(
-    private val properties: CurationProperties,
-    private val objectMapper: ObjectMapper,
+    private val chatClient: OpenAiChatClient,
 ) : RepoSummarizer {
 
-    private val log = LoggerFactory.getLogger(javaClass)
-
-    private val client: RestClient by lazy {
-        RestClient.builder()
-            .baseUrl(properties.llm.baseUrl.trimEnd('/'))
-            .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer ${properties.llm.apiKey}")
-            .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-            .build()
-    }
-
     override fun summarize(target: RepoSummaryTarget): RepoSummaryResult? {
-        if (properties.llm.apiKey.isBlank()) {
+        if (!chatClient.isEnabled()) {
             return null
         }
 
@@ -46,61 +30,37 @@ class OpenAiRepoSummarizer(
             }
         }
 
-        val requestBody = mapOf(
-            "model" to properties.llm.model,
-            "response_format" to mapOf("type" to "json_object"),
-            "messages" to listOf(
-                mapOf("role" to "system", "content" to SYSTEM_PROMPT),
-                mapOf("role" to "user", "content" to userPrompt),
-            ),
-        )
-
-        val responseBody = client.post()
-            .uri("/chat/completions")
-            .body(requestBody)
-            .retrieve()
-            .body(String::class.java)
-            ?: return null
-
-        return parseCompletionJson(responseBody)
+        val payload = chatClient.completeJson(SYSTEM_PROMPT, userPrompt) ?: return null
+        return parsePayload(payload)
     }
 
-    internal fun parseCompletionJson(responseBody: String): RepoSummaryResult? {
-        return try {
-            val root = objectMapper.readTree(responseBody)
-            val content = root.path("choices").path(0).path("message").path("content").asText("")
-            if (content.isBlank()) return null
+    internal fun parsePayload(payload: JsonNode): RepoSummaryResult? {
+        val summaryKo = payload.path("summaryKo").asText("").trim()
+        if (summaryKo.isBlank()) return null
 
-            val payload = objectMapper.readTree(content)
-            val summaryKo = payload.path("summaryKo").asText("").trim()
-            if (summaryKo.isBlank()) return null
-
-            val backgroundKo = payload.path("backgroundKo").asText("").trim().takeIf(String::isNotEmpty)
-            val problemKo = payload.path("problemKo").asText("").trim().takeIf(String::isNotEmpty)
-            val useCasesNode = payload.path("useCases")
-            val useCases = if (useCasesNode.isArray) {
-                useCasesNode.mapNotNull { it.asText("").trim().takeIf(String::isNotEmpty) }.take(3)
-            } else {
-                emptyList()
-            }
-
-            val tagsNode = payload.path("tags")
-            val tags = if (tagsNode.isArray) {
-                tagsNode.mapNotNull { it.asText("").trim().takeIf(String::isNotEmpty) }.take(3)
-            } else {
-                emptyList()
-            }
-            RepoSummaryResult(
-                summaryKo = summaryKo,
-                backgroundKo = backgroundKo,
-                problemKo = problemKo,
-                useCases = useCases,
-                tags = tags,
-            )
-        } catch (ex: Exception) {
-            log.warn("Failed to parse LLM summary response: {}", ex.message)
-            null
+        val backgroundKo = payload.path("backgroundKo").asText("").trim().takeIf(String::isNotEmpty)
+        val problemKo = payload.path("problemKo").asText("").trim().takeIf(String::isNotEmpty)
+        val useCasesNode = payload.path("useCases")
+        val useCases = if (useCasesNode.isArray) {
+            useCasesNode.mapNotNull { it.asText("").trim().takeIf(String::isNotEmpty) }.take(3)
+        } else {
+            emptyList()
         }
+
+        val tagsNode = payload.path("tags")
+        val tags = if (tagsNode.isArray) {
+            tagsNode.mapNotNull { it.asText("").trim().takeIf(String::isNotEmpty) }.take(3)
+        } else {
+            emptyList()
+        }
+
+        return RepoSummaryResult(
+            summaryKo = summaryKo,
+            backgroundKo = backgroundKo,
+            problemKo = problemKo,
+            useCases = useCases,
+            tags = tags,
+        )
     }
 
     companion object {
