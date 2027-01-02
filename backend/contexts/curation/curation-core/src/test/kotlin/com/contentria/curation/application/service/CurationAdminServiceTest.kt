@@ -91,6 +91,103 @@ class CurationAdminServiceTest {
             assertThat(finalStatus.message).contains("10건")
         } finally {
             pool.shutdownNow()
+            service.destroy()
+        }
+    }
+
+    @Test
+    fun `서로 다른 큐레이션 유형을 동시에 요청해도 기본 단일 워커에서 순차 실행된다`() {
+        val firstStarted = CountDownLatch(1)
+        val releaseFirst = CountDownLatch(1)
+        val secondDone = CountDownLatch(1)
+        val activeCount = AtomicInteger(0)
+        val maxConcurrent = AtomicInteger(0)
+
+        val service = CurationAdminService(
+            githubTrends = object : CollectGithubTrendsUseCase {
+                override fun collectDaily(targetDate: LocalDate?): CollectGithubTrendsResult {
+                    val active = activeCount.incrementAndGet()
+                    maxConcurrent.accumulateAndGet(active, ::maxOf)
+                    firstStarted.countDown()
+                    releaseFirst.await(3, TimeUnit.SECONDS)
+                    activeCount.decrementAndGet()
+                    return CollectGithubTrendsResult(LocalDate.of(2026, 12, 28), 3, 1, 2, 0)
+                }
+            },
+            hackerNews = object : CollectHackerNewsUseCase {
+                override fun collectDaily(targetDate: LocalDate?): CollectHackerNewsResult {
+                    val active = activeCount.incrementAndGet()
+                    maxConcurrent.accumulateAndGet(active, ::maxOf)
+                    activeCount.decrementAndGet()
+                    secondDone.countDown()
+                    return CollectHackerNewsResult(LocalDate.of(2026, 12, 28), 5, 2, 3, 0)
+                }
+            },
+            policyNews = object : CollectPolicyNewsUseCase {
+                override fun collectDaily(targetDate: LocalDate?) =
+                    CollectPolicyNewsResult(LocalDate.of(2026, 12, 28), 0, 0, 0, 0)
+            },
+            assemblyBills = object : CollectAssemblyBillsUseCase {
+                override fun collectDaily(targetDate: LocalDate?) =
+                    CollectAssemblyBillsResult(LocalDate.of(2026, 12, 28), 0, 0, 0, 0)
+            },
+            techJobs = object : CollectTechJobsUseCase {
+                override fun collectDaily(onProgress: ((Int, Int, String) -> Unit)?) =
+                    CollectTechJobsResult(0, 0, 0, 0)
+            },
+            clock = clock,
+        )
+
+        try {
+            service.trigger("github-trends")
+            assertThat(firstStarted.await(3, TimeUnit.SECONDS)).isTrue()
+            service.trigger("hacker-news")
+
+            releaseFirst.countDown()
+            assertThat(secondDone.await(3, TimeUnit.SECONDS)).isTrue()
+            assertThat(maxConcurrent.get()).isEqualTo(1)
+        } finally {
+            service.destroy()
+        }
+    }
+
+    @Test
+    fun `작업 제출이 거부되면 RUNNING에 고착되지 않고 FAILED 상태로 전환된다`() {
+        val service = CurationAdminService(
+            githubTrends = object : CollectGithubTrendsUseCase {
+                override fun collectDaily(targetDate: LocalDate?) =
+                    CollectGithubTrendsResult(LocalDate.of(2026, 12, 28), 0, 0, 0, 0)
+            },
+            hackerNews = object : CollectHackerNewsUseCase {
+                override fun collectDaily(targetDate: LocalDate?) =
+                    CollectHackerNewsResult(LocalDate.of(2026, 12, 28), 0, 0, 0, 0)
+            },
+            policyNews = object : CollectPolicyNewsUseCase {
+                override fun collectDaily(targetDate: LocalDate?) =
+                    CollectPolicyNewsResult(LocalDate.of(2026, 12, 28), 0, 0, 0, 0)
+            },
+            assemblyBills = object : CollectAssemblyBillsUseCase {
+                override fun collectDaily(targetDate: LocalDate?) =
+                    CollectAssemblyBillsResult(LocalDate.of(2026, 12, 28), 0, 0, 0, 0)
+            },
+            techJobs = object : CollectTechJobsUseCase {
+                override fun collectDaily(onProgress: ((Int, Int, String) -> Unit)?) =
+                    CollectTechJobsResult(0, 0, 0, 0)
+            },
+            clock = clock,
+        )
+        service.executor = java.util.concurrent.Executor {
+            throw java.util.concurrent.RejectedExecutionException("shutting down")
+        }
+
+        try {
+            val result = service.trigger("github-trends")
+            assertThat(result.status).isEqualTo(CurationRunStatus.FAILED)
+            assertThat(result.message).contains("shutting down")
+            assertThat(service.getStatuses().first { it.type == "github-trends" }.status)
+                .isEqualTo(CurationRunStatus.FAILED)
+        } finally {
+            service.destroy()
         }
     }
 }
